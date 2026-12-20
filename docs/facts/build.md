@@ -84,5 +84,10 @@ Facts about how the fork is built and tested. Format: `docs/facts/README.md`.
 - **Source:** `.github/workflows/ci.yml`; `tools/check-mit-header.sh`;
   `dcr-engine/test/smoke.test.ts`.
 - **Spec:** none.
-- **Commit:** measured on the pull request that introduced the workflow; the
-  run is named there.
+- **Commit:** `9df12828858f499df3e6937b3053195c053aa908`, workflow run
+  `50645983784` of pull request #1: both jobs success.
+- **Red probe of the header check:** commit
+  `f7ce6c0b730d002da50335527ccf30fdaf3343e0` added
+  `docs/facts/header-probe.txt` without the header; workflow run
+  `50646145684`, job "MIT header on new files" failed with
+  `MISSING  docs/facts/header-probe.txt`. The next commit removed the file.
