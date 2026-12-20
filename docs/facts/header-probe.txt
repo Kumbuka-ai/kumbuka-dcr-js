@@ -1,0 +1,1 @@
+This file deliberately carries no header. It probes the MIT header check and is removed again.
