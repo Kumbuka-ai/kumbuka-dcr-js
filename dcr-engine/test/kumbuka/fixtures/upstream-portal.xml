@@ -1,0 +1,192 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<dcrgraph title="Bestellung">
+  <specification>
+    <resources>
+      <events>
+        <event id="bestellen">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="liefern">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="abschluss__region" type="nesting">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <event id="abschluss">
+            <custom>
+              <visualization>
+                <location xLoc="0" yLoc="0"></location>
+                <size height="150" width="130"></size>
+              </visualization>
+              <eventData></eventData>
+            </custom>
+          </event>
+          <event id="archiv">
+            <custom>
+              <visualization>
+                <location xLoc="0" yLoc="0"></location>
+                <size height="150" width="130"></size>
+              </visualization>
+              <eventData></eventData>
+            </custom>
+          </event>
+        </event>
+        <event id="storno">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="runde" multiInstance="true">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <dcrgraph title="runde">
+            <specification>
+              <resources>
+                <events>
+                  <event id="runde__arbeit">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                </events>
+                <subProcesses></subProcesses>
+                <labels></labels>
+                <labelMappings></labelMappings>
+                <expressions></expressions>
+                <variables></variables>
+                <variableAccesses>
+                  <writeAccesses></writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions></conditions>
+                <responses></responses>
+                <coresponses></coresponses>
+                <excludes></excludes>
+                <includes></includes>
+                <milestones></milestones>
+                <updates></updates>
+                <spawns></spawns>
+                <templateSpawns></templateSpawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <globalStore></globalStore>
+                <executed></executed>
+                <included>
+                  <event id="runde__arbeit"></event>
+                </included>
+                <pendingResponses>
+                  <event id="runde__arbeit"></event>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+        <expression id="g1" value="bestellen___eilig"></expression>
+      </expressions>
+      <variables>
+        <variable id="bestellen___eilig"></variable>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess eventId="bestellen" variableId="bestellen___eilig"></writeAccess>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="bestellen" targetId="liefern">
+          <custom>
+            <id id="condition_bestellen_liefern"></id>
+          </custom>
+        </condition>
+      </conditions>
+      <responses>
+        <response expressionId="g1" sourceId="bestellen" targetId="liefern">
+          <custom>
+            <id id="response_bestellen_liefern"></id>
+          </custom>
+        </response>
+      </responses>
+      <coresponses></coresponses>
+      <excludes>
+        <exclude sourceId="storno" targetId="abschluss__region">
+          <custom>
+            <id id="exclude_storno_abschluss__region"></id>
+          </custom>
+        </exclude>
+      </excludes>
+      <includes>
+        <include sourceId="liefern" targetId="storno">
+          <custom>
+            <id id="include_liefern_storno"></id>
+          </custom>
+        </include>
+      </includes>
+      <milestones></milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="bestellen" targetId="runde">
+          <custom>
+            <id id="spawn_bestellen_runde"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="bestellen"></event>
+        <event id="liefern"></event>
+        <event id="abschluss"></event>
+        <event id="archiv"></event>
+      </included>
+      <pendingResponses></pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

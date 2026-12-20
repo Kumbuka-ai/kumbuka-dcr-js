@@ -67,6 +67,18 @@ import {
   type Relation,
   type ExtractionConfig,
 } from "./src/extraction";
+import { importProcessModel, decideMode, type ImportOptions } from "./src/kumbuka/importProcessModel";
+import { DEFAULT_LIMITS, type Limits, type LimitName } from "./src/kumbuka/limits";
+import type {
+  ImportResult,
+  Finding,
+  KumbukaGraph,
+  KumbukaData,
+  DeclaredRelation,
+  Variable,
+  VariableDomain,
+  CallInfo,
+} from "./src/kumbuka/types";
 
 export {
   type DCRGraph,
@@ -141,4 +153,18 @@ export {
   SAXParser,
   evaluateGuard,
   validateGuardSyntax,
+  importProcessModel,
+  decideMode,
+  DEFAULT_LIMITS,
+  type ImportOptions,
+  type ImportResult,
+  type Finding,
+  type Limits,
+  type LimitName,
+  type KumbukaGraph,
+  type KumbukaData,
+  type DeclaredRelation,
+  type Variable,
+  type VariableDomain,
+  type CallInfo,
 };

@@ -1,0 +1,103 @@
+// Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+// SPDX-License-Identifier: MIT
+
+// Finds the namespace declarations of the root element without parsing the
+// document, so that the mode can be decided before anything else is read
+// (FORMAT 2, fork specification section 1). The bytes are decoded leniently
+// here, only to find the root; the strict reading of a Kumbuka model follows
+// in safeRead.ts.
+
+export interface NamespaceDeclaration {
+  prefix: string | null; // null for a default namespace declaration
+  uri: string;
+}
+
+export interface Prolog {
+  doctype: boolean;
+  rootDeclarations: NamespaceDeclaration[] | null; // null when no root start tag was found
+}
+
+function decodeUtf32(bytes: Uint8Array, littleEndian: boolean): string {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let out = "";
+  for (let i = 4; i + 4 <= bytes.length; i += 4) {
+    const cp = view.getUint32(i, littleEndian);
+    out += cp <= 0x10ffff ? String.fromCodePoint(cp) : "\ufffd";
+  }
+  return out;
+}
+
+export function decodeLeniently(bytes: Uint8Array): string {
+  const [b0, b1, b2, b3] = bytes;
+  if (b0 === 0xff && b1 === 0xfe && b2 === 0 && b3 === 0) return decodeUtf32(bytes, true);
+  if (b0 === 0 && b1 === 0 && b2 === 0xfe && b3 === 0xff) return decodeUtf32(bytes, false);
+  if (b0 === 0xff && b1 === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (b0 === 0xfe && b1 === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  if (b0 === 0x3c && b1 === 0) return new TextDecoder("utf-16le").decode(bytes);
+  if (b0 === 0 && b1 === 0x3c) return new TextDecoder("utf-16be").decode(bytes);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+// The end of a markup declaration that starts at `from` with "<!", quotes and
+// an internal subset in brackets taken into account; -1 when it does not end.
+function endOfDeclaration(text: string, from: number): number {
+  let quote: string | null = null;
+  let brackets = 0;
+  for (let i = from + 2; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === "[") brackets++;
+    else if (c === "]") brackets--;
+    else if (c === ">" && brackets <= 0) return i;
+  }
+  return -1;
+}
+
+const ATTRIBUTE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+
+export function scanProlog(text: string): Prolog {
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+  let doctype = false;
+  while (i < text.length) {
+    if (/\s/.test(text[i])) {
+      i++;
+    } else if (text.startsWith("<?", i)) {
+      const end = text.indexOf("?>", i + 2);
+      if (end < 0) break;
+      i = end + 2;
+    } else if (text.startsWith("<!--", i)) {
+      const end = text.indexOf("-->", i + 4);
+      if (end < 0) break;
+      i = end + 3;
+    } else if (text.startsWith("<!", i)) {
+      if (/^<!DOCTYPE/i.test(text.slice(i, i + 9))) doctype = true;
+      const end = endOfDeclaration(text, i);
+      if (end < 0) break;
+      i = end + 1;
+    } else if (text[i] === "<") {
+      let end = i + 1;
+      let quote: string | null = null;
+      for (; end < text.length; end++) {
+        const c = text[end];
+        if (quote) {
+          if (c === quote) quote = null;
+        } else if (c === '"' || c === "'") quote = c;
+        else if (c === ">") break;
+      }
+      const tag = text.slice(i + 1, end);
+      const declarations: NamespaceDeclaration[] = [];
+      for (const m of tag.matchAll(ATTRIBUTE)) {
+        const [, name, dq, sq] = m;
+        const uri = dq ?? sq ?? "";
+        if (name === "xmlns") declarations.push({ prefix: null, uri });
+        else if (name.startsWith("xmlns:")) declarations.push({ prefix: name.slice(6), uri });
+      }
+      return { doctype, rootDeclarations: declarations };
+    } else {
+      break;
+    }
+  }
+  return { doctype, rootDeclarations: null };
+}

@@ -1,0 +1,97 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Pruefung">
+  <k:process id="pruefung" language="de" name="Pruefung" version="1">
+    <k:context ref="einkauf" schema="kontext-einkauf/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="pruefen" k:class="activity" k:id="pruefen">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="zaehlen" k:class="platform" k:id="zaehlen">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="melden" k:class="activity" k:id="melden">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses></subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions></expressions>
+      <variables>
+        <variable id="pruefen___eilig" k:domain="bool" k:name="pruefen.eilig"></variable>
+        <variable id="pruefen___outcome" k:domain="enum" k:name="pruefen.outcome" k:values="ok nok offen"></variable>
+        <variable id="sys___zaehlen___runden" k:domain="int" k:max="3" k:min="0" k:name="sys.zaehlen.runden"></variable>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess eventId="pruefen" variableId="pruefen___eilig"></writeAccess>
+          <writeAccess eventId="pruefen" variableId="pruefen___outcome"></writeAccess>
+          <writeAccess eventId="zaehlen" variableId="sys___zaehlen___runden"></writeAccess>
+          <writeAccess eventId="pruefen" variableId="sys___zaehlen___runden"></writeAccess>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="pruefen" targetId="melden">
+          <custom>
+            <id id="condition_pruefen_melden"></id>
+          </custom>
+        </condition>
+      </conditions>
+      <responses></responses>
+      <coresponses></coresponses>
+      <excludes></excludes>
+      <includes></includes>
+      <milestones></milestones>
+      <updates></updates>
+      <spawns></spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="pruefen"></event>
+        <event id="zaehlen"></event>
+        <event id="melden"></event>
+      </included>
+      <pendingResponses></pendingResponses>
+    </marking>
+  </runtime>
+  <k:admission>
+    <k:activity event="pruefen" kind="review">
+      <k:executor role="einkauf"></k:executor>
+    </k:activity>
+    <k:activity event="melden" kind="review">
+      <k:executor role="einkauf"></k:executor>
+    </k:activity>
+  </k:admission>
+</dcrgraph>
