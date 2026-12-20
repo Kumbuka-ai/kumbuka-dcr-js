@@ -1,0 +1,53 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# SPDX-License-Identifier: MIT
+
+name: Deviation from upstream behaviour
+description: A graph without the Kumbuka namespace at its root gives a different result here than in upstream dcr-js.
+labels: [upstream-deviation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The fork only extends dcr-js: a graph without the Kumbuka namespace at its
+        root must run with the same result as upstream. Report any case where it does not.
+  - type: textarea
+    id: graph
+    attributes:
+      label: Graph
+      description: The graph (without the Kumbuka namespace at its root), as small as possible.
+      render: xml
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you ran, in both repositories (function or command, inputs, trace).
+    validations:
+      required: true
+  - type: textarea
+    id: upstream-result
+    attributes:
+      label: Result in upstream dcr-js
+    validations:
+      required: true
+  - type: input
+    id: upstream-commit
+    attributes:
+      label: Upstream commit
+      description: The full commit hash of hugoalopez-dtu/dcr-js you ran against.
+    validations:
+      required: true
+  - type: textarea
+    id: fork-result
+    attributes:
+      label: Result in this fork
+    validations:
+      required: true
+  - type: input
+    id: fork-commit
+    attributes:
+      label: Fork commit
+      description: The full commit hash of this repository you ran against.
+    validations:
+      required: true

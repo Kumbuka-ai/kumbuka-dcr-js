@@ -1,3 +1,27 @@
+# kumbuka-dcr-js
+
+This repository is a fork of [dcr-js](https://github.com/hugoalopez-dtu/dcr-js)
+(base commit `723b0c42614dfc35693100bd10ac6b732e9079cc`). It only extends
+dcr-js: a graph without the Kumbuka namespace at its root runs here with the
+same result as upstream. On top of the DCR engine (`dcr-engine`) it will add:
+
+* import of the Kumbuka process model into DCR graphs,
+* guards, for a defined subset of expressions,
+* instances: executing a graph with a persistent marking per instance,
+* a model checker for process models,
+* a command line.
+
+So far nothing is extended; the fork carries its own CI, a test runner for
+`dcr-engine` and its documentation. Facts about the validator, each with its
+evidence, are in [`docs/facts/`](docs/facts/README.md); extensions, deviations
+and abstractions with their published sources in
+[`docs/methodology/facts.md`](docs/methodology/facts.md). How to contribute and
+how the fork follows upstream: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+The upstream README follows unchanged.
+
+---
+
 # Process-DoCtoR: an open-source process modelling and mining environment for DCR graphs
 
 [Try it live!](https://hugoalopez-dtu.github.io/dcr-js/)
