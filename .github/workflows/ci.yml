@@ -1,0 +1,49 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# SPDX-License-Identifier: MIT
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  dcr-engine:
+    name: dcr-engine (install, typecheck, test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node LTS
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      - name: Install dependencies (yarn classic, root yarn.lock)
+        run: yarn install --frozen-lockfile
+
+      - name: Typecheck dcr-engine
+        run: yarn workspace dcr-engine typecheck
+
+      - name: Test dcr-engine
+        run: yarn workspace dcr-engine test
+
+  mit-header:
+    name: MIT header on new files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check MIT header of files new against upstream
+        run: tools/check-mit-header.sh 723b0c42614dfc35693100bd10ac6b732e9079cc HEAD

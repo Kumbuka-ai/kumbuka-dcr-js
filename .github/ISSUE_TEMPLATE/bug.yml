@@ -1,0 +1,42 @@
+# Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+# SPDX-License-Identifier: MIT
+
+name: Bug
+description: The validator or engine produces a wrong result or fails on a graph.
+labels: [bug]
+body:
+  - type: textarea
+    id: graph
+    attributes:
+      label: Graph
+      description: The DCR graph that shows the defect, as small as possible (XML or JSON, or a link to the file).
+      render: xml
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you ran (function or command, inputs, trace).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed result
+      description: Output, error message or stack trace.
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: The full commit hash of this repository you ran against.
+    validations:
+      required: true
