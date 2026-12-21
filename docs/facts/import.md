@@ -259,7 +259,9 @@ Unless a fact names another, **Commit** is
   relations are held in `kumbuka.spawnsTo`, not in the five relation maps. Every
   relation is also kept as declared, before nests are resolved, in
   `kumbuka.relations`, with `expressionId` and the text of its expression as
-  `guard`; `guardMap` is not set, a guard is neither parsed nor evaluated (V1.2).
+  `guard`, and since stage V1.2 with the parsed guard as `parsedGuard`
+  (`docs/facts/guards.md` G-F6); `guardMap` is not set, the engine does not
+  evaluate a guard (V2).
   A relation whose source is a sub-process is imported like any other. The
   attributes of events (`k:id`, `k:class`, `k:label`), of nests and of sub-processes
   (`k:multiplicity`, `multiInstance`, `k:max`, `k:spawned-by`, `k:over`,
@@ -332,12 +334,14 @@ Unless a fact names another, **Commit** is
   | `relation-duplicate` | 5 | two relations of one type between one pair |
   | `call-event-unknown`, `call-section-missing`, `call-section-graph`, `call-embedded-missing`, `call-cycle`, `call-expansion` | 6 | I10 |
   | `upstream-import` | 7 | the upstream path refused a graph without the root declaration |
-  | `upstream-guards-dropped` | 7 | warning: the upstream path drops the guards of a graph without the root declaration |
+  | `upstream-guards-dropped` | 7 | warning: the upstream path drops the guards of a graph without the root declaration; `expressions` names them (`guards.md` G-F10) |
+  | `G1`, `G1v`, `G1b`, `G1i`, `G1e` | V1.2 | a guard outside the subset of FORMAT 10b, one rule per part (`guards.md` G-F3) |
 
 - **Source:** `dcr-engine/src/kumbuka/safeRead.ts`, `profile.ts`, `model.ts`,
   `importProcessModel.ts`. Tests: each rule is asserted in one of the files of
   `test/kumbuka/`.
-- **Spec:** `check.py` (first word of its messages) for the rules of 10c.
+- **Spec:** `check.py` (first word of its messages) for the rules of 10c and the
+  guard rules.
 
 ## I12 Measurement over the corpus
 
@@ -360,6 +364,16 @@ Unless a fact names another, **Commit** is
   sub-process attributes `name`, `template`, `isRefer`, `instanceId`) and the
   attribute `k:guard`, which FORMAT version 3 does not know (FORMAT 5.2, choice
   F14); they are refused by I7.
+  Since stage V1.2 the script also measures the guards: every document of
+  `v2/hostile/` whose `.expected.json` names `G1`, `G1v`, `G1b`, `G1i` or `G1e`
+  (expected: refused with that rule; it prints how many there are), and for every
+  accepted Kumbuka model the number of guarded relations with a parsed guard;
+  for `format/example-*.xml` every guard must be parsed. At the specification
+  commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (code at
+  `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`): 76 files, 63 agree; no hostile
+  document names a guard rule; the three examples are accepted with 5 of 5, 3 of 3
+  and 16 of 16 guards parsed; the six documents of `v2/limits/` are accepted; not
+  agreeing are the thirteen named above.
 - **Source:** `dcr-engine/scripts/measure-corpus.ts`; `dcr-engine/package.json`,
   script `measure-corpus`. Guard: none; a measurement.
 - **Spec:** build concept section 8, stage V1; FORMAT 16.1 T3.
