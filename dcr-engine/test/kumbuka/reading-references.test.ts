@@ -62,6 +62,11 @@ describe("character references in the namespace value of the root", () => {
       expect(result.ok && result.mode).toBe("kumbuka");
     });
 
+  for (const ref of ["&#xZZ;", "&#0;", "&#xD800;", "&#x110000;"])
+    it(`refuses the reference ${ref}, which no XML parser accepts, as a syntax error`, async () => {
+      await refusedWith(change("urn:kumbuka:process-model:1", `urn:kumbuka:process-model:${ref}`), "10c-syntax");
+    });
+
   it("refuses a reference that gives another version", async () => {
     const findings = await refusedWith(change("urn:kumbuka:process-model:1", "urn:kumbuka:process-model:&#x32;"), "10c-namespace");
     expect(findings[0].message).toContain("urn:kumbuka:process-model:2");

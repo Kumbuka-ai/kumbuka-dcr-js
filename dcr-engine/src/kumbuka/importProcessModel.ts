@@ -18,7 +18,7 @@ import { checkProfile } from "./profile";
 import { attributeValue, decodeLeniently, scanProlog } from "./rootSniff";
 import { readSafely } from "./safeRead";
 import type { Finding, ImportResult } from "./types";
-import { KUMBUKA_NS, KUMBUKA_NS_FAMILY } from "./types";
+import { KUMBUKA_NS_FAMILY } from "./types";
 import { upstreamImport } from "./upstreamPath";
 
 export interface ImportOptions {
@@ -28,9 +28,13 @@ export interface ImportOptions {
 
 export type Mode = "kumbuka" | "upstream";
 
-// The mode, and for a root that declares another version of the Kumbuka
-// namespace the refusal (FORMAT 10d, operator decision E-M4).
-export function decideMode(xml: string | Uint8Array): { mode: Mode; refusal?: Finding } {
+// The mode (FORMAT 2, 10d, operator decision E-M4). A root whose namespace
+// value, read as a parser reads it, starts with urn:kumbuka:process-model: is
+// read as a Kumbuka model; whether that value is exactly version 1, another
+// version (10c-namespace) or a reference no XML parser accepts (10c-syntax) is
+// decided by the strict reading, on the value the parser gives, as check.py
+// decides it after parsing.
+export function decideMode(xml: string | Uint8Array): { mode: Mode } {
   const text = typeof xml === "string" ? xml : decodeLeniently(xml);
   const prolog = scanProlog(text);
   // a document type declaration that cannot be stepped over hides the root;
@@ -38,17 +42,7 @@ export function decideMode(xml: string | Uint8Array): { mode: Mode; refusal?: Fi
   // Kumbuka mode, whose reading refuses the declaration (10c-doctype)
   if (prolog.doctype && prolog.rootDeclarations === null && KUMBUKA_ANYWHERE.test(attributeValue(text))) return { mode: "kumbuka" };
   const declarations = prolog.rootDeclarations ?? [];
-  if (declarations.some((d) => d.uri === KUMBUKA_NS)) return { mode: "kumbuka" };
-  const other = declarations.find((d) => d.uri.startsWith(KUMBUKA_NS_FAMILY));
-  if (other)
-    return {
-      mode: "kumbuka",
-      refusal: {
-        rule: "10c-namespace",
-        message: `10c-namespace: the root declares ${other.uri}; this reader knows the version ${KUMBUKA_NS} only`,
-        element: "dcrgraph",
-      },
-    };
+  if (declarations.some((d) => d.uri.startsWith(KUMBUKA_NS_FAMILY))) return { mode: "kumbuka" };
   return { mode: "upstream" };
 }
 
@@ -61,8 +55,7 @@ export async function importProcessModel(
   limits?: Partial<Limits>,
   options: ImportOptions = {}
 ): Promise<ImportResult> {
-  const { mode, refusal } = decideMode(xml);
-  if (refusal) return { ok: false, mode, findings: [refusal] };
+  const { mode } = decideMode(xml);
   if (mode === "upstream") {
     const text = typeof xml === "string" ? xml : decodeLeniently(xml);
     const warnings: Finding[] = [];
