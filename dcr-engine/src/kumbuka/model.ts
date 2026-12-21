@@ -11,7 +11,7 @@ import type { DCRGraphS, SubProcess } from "../types";
 import type { Limits } from "./limits";
 import type { XElement } from "./safeRead";
 import { nameOf } from "./profile";
-import { parseKumbukaGuard, pythonRepr, renameGuardVariables } from "./guards";
+import { ownRecord, parseKumbukaGuard, pythonRepr, renameGuardVariables } from "./guards";
 import type {
   CallInfo,
   DeclaredRelation,
@@ -301,7 +301,7 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
 // model alone.
 function checkGuards(model: ModelRead, findings: Finding[]) {
   for (const expression of model.expressions) {
-    const visible: { [id: string]: VariableDomain } = {};
+    const visible: { [id: string]: VariableDomain } = ownRecord([]);
     for (let graph = expression.container; ; graph = model.items.get(graph)!.container) {
       for (const v of model.variables.values()) if (v.scope === graph) visible[v.id] = v.domain;
       if (graph === null) break;
@@ -361,8 +361,9 @@ function emptyGraph(): KumbukaGraph {
       subProcesses: {},
       relations: [],
       spawnsTo: {},
-      variables: {},
-      writes: {},
+      // without prototype: a variable or an event may be called `__proto__`
+      variables: ownRecord([]),
+      writes: ownRecord([]),
       calls: [],
     },
   };

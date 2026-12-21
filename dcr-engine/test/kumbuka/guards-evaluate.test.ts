@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { evaluateKumbukaGuard, parseKumbukaGuard } from "../../index";
+import { ownRecord } from "../../src/kumbuka/guards";
 import type { GuardAssignment, ParsedGuard, VariableDomain } from "../../index";
 
 const VARIABLES: { [id: string]: VariableDomain } = {
@@ -156,5 +157,71 @@ describe("parsing guards on their own", () => {
     expect(parseKumbukaGuard("x___n = 1   ", VARIABLES).ok).toBe(true);
     expect(parseKumbukaGuard("  x___n   =   1", VARIABLES).ok).toBe(true);
     expect(parseKumbukaGuard("x___n=1&&!x___ok", VARIABLES).ok).toBe(true);
+  });
+});
+
+// Names of the properties of Object.prototype: `constructor` is a valid
+// identifier of the guard grammar and must be read like any other name, never
+// as an inherited member; the others (`toString`, `__proto__`, ...) are no
+// identifiers (upper-case letter, leading `_`) and are refused when lexed (G1),
+// as check.py refuses them.
+describe("names of Object.prototype as variables", () => {
+  const NO_IDENTIFIER = ["toString", "__proto__", "hasOwnProperty", "valueOf"];
+
+  it("refuses constructor as an undeclared variable (G1v)", () => {
+    for (const text of ["constructor", "constructor = 1", "constructor < 3", "x___ok && constructor"]) {
+      const result = parseKumbukaGuard(text, VARIABLES);
+      expect(result.ok ? null : [result.rule, result.variable, result.message], text).toEqual([
+        "G1v",
+        "constructor",
+        "variable constructor not declared in its graph or a graph enclosing it",
+      ]);
+    }
+  });
+
+  it("refuses the other names when lexed (G1), declared or not", () => {
+    for (const name of NO_IDENTIFIER) {
+      const declared = ownRecord<VariableDomain>([[name, { type: "bool" }]]);
+      for (const variables of [{}, declared]) {
+        const result = parseKumbukaGuard(name, variables);
+        expect(result.ok ? null : result.rule, name).toBe("G1");
+      }
+    }
+  });
+
+  it("accepts constructor declared as bool, evaluates it and reports it missing", () => {
+    const result = parseKumbukaGuard("constructor && x___ok", { ...VARIABLES, ...ownRecord<VariableDomain>([["constructor", { type: "bool" }]]) });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(Object.keys(result.guard.variables)).toEqual(["constructor", "x___ok"]);
+    expect(evaluateKumbukaGuard(result.guard, { constructor: true, x___ok: true } as GuardAssignment)).toEqual({ ok: true, value: true });
+    expect(evaluateKumbukaGuard(result.guard, { constructor: false, x___ok: true } as GuardAssignment)).toEqual({ ok: true, value: false });
+    expect(evaluateKumbukaGuard(result.guard, { x___ok: true })).toEqual({ ok: false, reason: "missing", missing: ["constructor"] });
+    // a value is never taken from the prototype of the assignment
+    expect(evaluateKumbukaGuard(result.guard, Object.create({ constructor: true, x___ok: true }))).toEqual({
+      ok: false,
+      reason: "missing",
+      missing: ["constructor", "x___ok"],
+    });
+  });
+
+  it("accepts constructor declared as int, evaluates it and reports it missing", () => {
+    const result = parseKumbukaGuard("constructor + 1 < 3", ownRecord<VariableDomain>([["constructor", { type: "int", min: 0, max: 9 }]]));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.guard.variables.constructor).toEqual({ type: "int", min: 0, max: 9 });
+    expect(evaluateKumbukaGuard(result.guard, { constructor: 1 } as GuardAssignment)).toEqual({ ok: true, value: true });
+    expect(evaluateKumbukaGuard(result.guard, { constructor: 2 } as GuardAssignment)).toEqual({ ok: true, value: false });
+    expect(evaluateKumbukaGuard(result.guard, {})).toEqual({ ok: false, reason: "missing", missing: ["constructor"] });
+    expect(evaluateKumbukaGuard(result.guard, { constructor: 10 } as GuardAssignment)).toEqual({
+      ok: false,
+      reason: "invalid",
+      invalid: ["constructor"],
+    });
+  });
+
+  it("refuses constructor when only the prototype of the variables declares it", () => {
+    const result = parseKumbukaGuard("constructor", Object.create({ constructor: { type: "bool" } }));
+    expect(result.ok ? null : result.rule).toBe("G1v");
   });
 });

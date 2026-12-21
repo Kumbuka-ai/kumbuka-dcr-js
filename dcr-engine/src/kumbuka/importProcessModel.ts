@@ -10,6 +10,7 @@
 //   goes the unchanged upstream path (upstreamPath.ts).
 // There is no mixed mode.
 
+import sax from "sax";
 import type { DCRGraphS } from "../types";
 import type { Limits } from "./limits";
 import { resolveLimits } from "./limits";
@@ -48,35 +49,81 @@ export function decideMode(xml: string | Uint8Array): { mode: Mode } {
 
 const KUMBUKA_ANYWHERE = /xmlns(:[^\s=]+)?\s*=\s*["']urn:kumbuka:process-model:/;
 
-const GUARDED_RELATION = /<(?:condition|response|include|exclude|milestone|spawn)\b[^>]*\bexpressionId\s*=\s*(["'])(.*?)\1/g;
-const EXPRESSION = /<expression\b[^>]*>/g;
-const ATTRIBUTE = (name: string) => new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`);
-
-// the text of an attribute value with its references resolved, for a warning
-const unescape = (value: string) =>
-  value.replace(/&(lt|gt|amp|quot|apos|#x[0-9a-fA-F]+|#[0-9]+);/g, (_, ref: string) =>
-    ref === "lt" ? "<" : ref === "gt" ? ">" : ref === "amp" ? "&" : ref === "quot" ? '"' : ref === "apos" ? "'"
-      : String.fromCodePoint(ref[1] === "x" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10))
-  );
+const RELATIONS: { [container: string]: string } = {
+  conditions: "condition",
+  responses: "response",
+  includes: "include",
+  excludes: "exclude",
+  milestones: "milestone",
+  spawns: "spawn",
+};
 
 // The guards a graph without the root declaration names (fork specification
 // section 1): the upstream path drops them, the warning names them. Read from
-// the text, as the upstream path gets it; the graph itself is not touched.
+// the structure of the document, as the upstream path reads it: `sax` in strict
+// mode without namespaces and with its default entities, the parser and the
+// options under the `xml2js` of the portal converter, so that what that path
+// reads this reading reads too. A relation is an element `condition`,
+// `response`, `include`, `exclude`, `milestone` or `spawn` in its container
+// (`conditions`, ...) with an `expressionId`; it names the `expression` of that
+// id in the `expressions` of its own `dcrgraph`. Comments, processing
+// instructions and character data are no elements. The graph is not touched.
 function droppedGuards(text: string): Finding | null {
-  const ids = [...text.matchAll(GUARDED_RELATION)].map((m) => unescape(m[2]));
-  if (ids.length === 0) return null;
-  const values = new Map<string, string>();
-  for (const [tag] of text.matchAll(EXPRESSION)) {
-    const id = tag.match(ATTRIBUTE("id"));
-    const value = tag.match(ATTRIBUTE("value"));
-    if (id && value && !values.has(unescape(id[2]))) values.set(unescape(id[2]), unescape(value[2]));
+  interface Graph {
+    expressions: Map<string, string>;
+    named: string[];
   }
-  const expressions = [...new Set(ids)];
-  const named = expressions.map((id) => (values.has(id) ? `${id} = ${JSON.stringify(values.get(id))}` : id)).join(", ");
+  const graphs: Graph[] = [];
+  const open: Array<{ name: string; graph: Graph | undefined }> = [];
+  const parser = sax.parser(true, {});
+  parser.onerror = (e: Error) => {
+    throw e;
+  };
+  parser.onopentag = (tag: sax.Tag | sax.QualifiedTag) => {
+    const name = tag.name;
+    const attribute = (key: string) => {
+      const value = Object.prototype.hasOwnProperty.call(tag.attributes, key) ? tag.attributes[key] : undefined;
+      return typeof value === "string" ? value : value?.value;
+    };
+    const parent = open[open.length - 1];
+    let graph = parent?.graph;
+    if (name === "dcrgraph") {
+      graph = { expressions: new Map(), named: [] };
+      graphs.push(graph);
+    } else if (graph && parent.name === "expressions" && name === "expression") {
+      const id = attribute("id");
+      const value = attribute("value");
+      if (id !== undefined && value !== undefined && !graph.expressions.has(id)) graph.expressions.set(id, value);
+    } else if (graph && parent && Object.prototype.hasOwnProperty.call(RELATIONS, parent.name) && RELATIONS[parent.name] === name) {
+      const id = attribute("expressionId");
+      if (id !== undefined) graph.named.push(id);
+    }
+    open.push({ name, graph });
+  };
+  parser.onclosetag = () => {
+    open.pop();
+  };
+  try {
+    parser.write(text).close();
+  } catch (e) {
+    return {
+      rule: "upstream-guards-unread",
+      message: `upstream-guards-unread: the relations and expressions of the graph could not be read (${((e as Error).message ?? String(e)).split("\n")[0]}); the upstream import drops any guard it has`,
+    };
+  }
+  const relations = graphs.reduce((n, g) => n + g.named.length, 0);
+  if (relations === 0) return null;
+  const expressions: string[] = [];
+  const named: string[] = [];
+  for (const graph of graphs)
+    for (const id of new Set(graph.named)) {
+      expressions.push(id);
+      named.push(graph.expressions.has(id) ? `${id} = ${JSON.stringify(graph.expressions.get(id))}` : id);
+    }
   return {
     rule: "upstream-guards-dropped",
     expressions,
-    message: `upstream-guards-dropped: ${ids.length} relation(s) name a guard expression; the upstream import drops them: ${named}`,
+    message: `upstream-guards-dropped: ${relations} relation(s) name a guard expression; the upstream import drops them: ${named.join(", ")}`,
   };
 }
 

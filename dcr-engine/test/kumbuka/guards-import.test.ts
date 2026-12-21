@@ -255,3 +255,108 @@ describe("a graph without the root declaration: guards dropped with a warning", 
     expect(result.warnings.map((w) => w.expressions)).toEqual([["g1"]]);
   });
 });
+
+describe("Kumbuka model: names of Object.prototype as variables", () => {
+  // `constructor` is an identifier of the grammar; `toString`, `__proto__`,
+  // `hasOwnProperty`, `valueOf` are not (upper-case letter, leading `_`)
+  const withVariables = (...variables: string[]) =>
+    variant(
+      GUARDS,
+      '<variable id="pruefen___eilig" k:domain="bool" k:name="pruefen.eilig"></variable>',
+      ['<variable id="pruefen___eilig" k:domain="bool" k:name="pruefen.eilig"></variable>', ...variables].join("\n        ")
+    );
+
+  it("refuses constructor as an undeclared variable (G1v), in the main graph and in an embedded model", async () => {
+    expect(await ruleOf("g1", "constructor")).toEqual(["G1v"]);
+    expect(await ruleOf("g3", "constructor < 3")).toEqual(["G1v"]);
+    expect(await ruleOf("t1", "constructor")).toEqual(["G1v"]);
+  });
+
+  it("refuses toString, __proto__, hasOwnProperty and valueOf when lexed (G1)", async () => {
+    for (const name of ["toString", "__proto__", "hasOwnProperty", "valueOf"]) expect(await ruleOf("g1", name), name).toEqual(["G1"]);
+  });
+
+  it("accepts constructor declared as bool and evaluates it", async () => {
+    const xml = withVariables('<variable id="constructor" k:domain="bool" k:name="x.constructor"></variable>');
+    const graph = await accepted(withGuards({ g1: "constructor && pruefen___eilig" }, xml));
+    const g1 = graph.kumbuka.relations.find((r) => r.expressionId === "g1")!.parsedGuard!;
+    expect(Object.keys(g1.variables)).toEqual(["constructor", "pruefen___eilig"]);
+    expect(evaluateKumbukaGuard(g1, { constructor: true, pruefen___eilig: true } as any)).toEqual({ ok: true, value: true });
+    expect(evaluateKumbukaGuard(g1, { constructor: false, pruefen___eilig: true } as any)).toEqual({ ok: true, value: false });
+    expect(evaluateKumbukaGuard(g1, { pruefen___eilig: true })).toEqual({ ok: false, reason: "missing", missing: ["constructor"] });
+  });
+
+  it("accepts constructor declared as int and evaluates it", async () => {
+    const xml = withVariables('<variable id="constructor" k:domain="int" k:max="9" k:min="0" k:name="x.constructor"></variable>');
+    const graph = await accepted(withGuards({ g3: "constructor < 3" }, xml));
+    const g3 = graph.kumbuka.relations.find((r) => r.expressionId === "g3")!.parsedGuard!;
+    expect(evaluateKumbukaGuard(g3, { constructor: 2 } as any)).toEqual({ ok: true, value: true });
+    expect(evaluateKumbukaGuard(g3, { constructor: 3 } as any)).toEqual({ ok: true, value: false });
+    expect(evaluateKumbukaGuard(g3, {})).toEqual({ ok: false, reason: "missing", missing: ["constructor"] });
+  });
+
+  it("holds variables named constructor and __proto__ in the graph as own entries", async () => {
+    const xml = withVariables(
+      '<variable id="constructor" k:domain="bool" k:name="x.constructor"></variable>',
+      '<variable id="__proto__" k:domain="int" k:max="9" k:min="0" k:name="x.proto"></variable>'
+    );
+    const graph = await accepted(xml);
+    for (const name of ["constructor", "__proto__"])
+      expect(Object.prototype.hasOwnProperty.call(graph.kumbuka.variables, name), name).toBe(true);
+    expect(graph.kumbuka.variables["__proto__"].domain).toEqual({ type: "int", min: 0, max: 9 });
+    expect(graph.kumbuka.variables["constructor"].domain).toEqual({ type: "bool" });
+  });
+});
+
+describe("a graph without the root declaration: the warning comes from the structure, not the text", () => {
+  it("names no expression for relation markup inside a comment", async () => {
+    const xml = variant(
+      "upstream-k-below-root.xml",
+      "      <conditions>\n",
+      '      <!-- <condition expressionId="fake" sourceId="bestellen" targetId="liefern"> -->\n      <conditions>\n'
+    );
+    const result = await importProcessModel(xml);
+    expect(result.ok && result.mode).toBe("upstream");
+    if (!result.ok) return;
+    expect(result.graph).toEqual(await upstreamReference(xml));
+    expect(result.warnings.map((w) => w.expressions)).toEqual([["g1"]]);
+    expect(result.warnings[0].message).not.toContain("fake");
+  });
+
+  it("names the whole text of an expression with > in its value", async () => {
+    const xml = variant("upstream-k-below-root.xml", '<expression id="g1" value="bestellen___eilig">', '<expression id="g1" value="x > 1">');
+    const result = await importProcessModel(xml);
+    expect(result.ok && result.mode).toBe("upstream");
+    if (!result.ok) return;
+    expect(result.graph).toEqual(await upstreamReference(xml));
+    expect(result.warnings).toEqual([
+      {
+        rule: "upstream-guards-dropped",
+        expressions: ["g1"],
+        message: 'upstream-guards-dropped: 1 relation(s) name a guard expression; the upstream import drops them: g1 = "x > 1"',
+      },
+    ]);
+  });
+
+  it("resolves an expression in the graph of its relation", async () => {
+    // the sub-process graph gets an expression g1 of its own; the relation of the main graph names the main g1
+    const xml = variant(
+      "upstream-k-below-root.xml",
+      "                <expressions></expressions>",
+      '                <expressions><expression id="g1" value="anders"></expression></expressions>'
+    );
+    const result = await importProcessModel(xml);
+    expect(result.ok && result.mode).toBe("upstream");
+    if (!result.ok) return;
+    expect(result.warnings[0].message).toContain('g1 = "bestellen___eilig"');
+  });
+
+  it("warns that the guards could not be read when the structural reading fails", async () => {
+    const xml = fixture("upstream-k-below-root.xml").replace("</dcrgraph>\n", "");
+    const graph = await upstreamReference(fixture("upstream-k-below-root.xml"));
+    const result = await importProcessModel(xml, undefined, { upstream: async () => graph });
+    expect(result.ok && result.mode).toBe("upstream");
+    if (!result.ok) return;
+    expect(result.warnings.map((w) => w.rule)).toEqual(["upstream-guards-unread"]);
+  });
+});

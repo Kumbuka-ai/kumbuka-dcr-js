@@ -31,7 +31,9 @@ export interface ParsedGuard {
   // the guard as written in the model document
   text: string;
   root: GuardNode;
-  // every variable the guard names, in the order of first mention, with its domain
+  // every variable the guard names, in the order of first mention, with its
+  // domain; an object without prototype, so that a variable may be called
+  // `constructor` or `__proto__` like any other name
   variables: { [id: string]: VariableDomain };
 }
 
@@ -46,6 +48,20 @@ const COMPARE = ["=", "!=", "<", "<=", ">", ">="];
 const IDENTIFIER = /^[a-z][a-z0-9_]*$/;
 // a token after any number of spaces (U+0020 only: a tab or a line break is no separator)
 const LEXEME = / *(\|\||&&|!=|<=|>=|[=<>!()+\-]|[0-9]+|[a-z][a-z0-9_]*)/y;
+
+// A name is read only as an own property: the names of Object.prototype
+// (`constructor`, `toString`, `__proto__`, ...) are valid identifiers of the
+// grammar and must never find an inherited member.
+export function ownValue<T>(record: { [name: string]: T }, name: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
+}
+
+// a record without prototype from its entries, in their order
+export function ownRecord<T>(entries: Iterable<[string, T]>): { [name: string]: T } {
+  const record: { [name: string]: T } = Object.create(null);
+  for (const [name, value] of entries) record[name] = value;
+  return record;
+}
 
 class GuardError extends Error {
   constructor(readonly rule: GuardRule, message: string, readonly variable?: string) {
@@ -76,7 +92,7 @@ class Parser {
   private toks: string[] = [];
   private i = 0;
   private depth = -1;
-  readonly used: { [id: string]: VariableDomain } = {};
+  readonly used = new Map<string, VariableDomain>();
 
   constructor(text: string, private readonly domains: { [id: string]: VariableDomain }) {
     text = text.replace(/ +$/, "");
@@ -135,9 +151,9 @@ class Parser {
   }
 
   private variable(t: string): VariableDomain {
-    const domain = this.domains[t];
+    const domain = ownValue(this.domains, t);
     if (domain === undefined) throw new GuardError("G1v", `variable ${t} not declared in its graph or a graph enclosing it`, t);
-    this.used[t] ??= domain;
+    if (!this.used.has(t)) this.used.set(t, domain);
     return domain;
   }
 
@@ -163,7 +179,7 @@ class Parser {
       // a parenthesised guard, or the start of a comparison over a parenthesised sum
       const save = this.i;
       const depth = this.depth;
-      const used = { ...this.used };
+      const used = new Set(this.used.keys());
       try {
         this.take("(");
         const inner = this.disjunction();
@@ -175,7 +191,7 @@ class Parser {
       }
       this.i = save;
       this.depth = depth;
-      for (const k of Object.keys(this.used)) if (!(k in used)) delete this.used[k];
+      for (const k of [...this.used.keys()]) if (!used.has(k)) this.used.delete(k);
       return this.comparison();
     }
     if (t !== undefined && IDENTIFIER.test(t)) {
@@ -250,7 +266,7 @@ export function parseKumbukaGuard(text: string, variables: { [id: string]: Varia
   try {
     const parser = new Parser(text, variables);
     const root = parser.parse();
-    return { ok: true, guard: { text, root, variables: { ...parser.used } } };
+    return { ok: true, guard: { text, root, variables: ownRecord(parser.used) } };
   } catch (e) {
     if (!(e instanceof GuardError)) throw e;
     return { ok: false, rule: e.rule, message: e.message, ...(e.variable !== undefined ? { variable: e.variable } : {}) };
@@ -276,8 +292,7 @@ export function renameGuardVariables(guard: ParsedGuard, rename: (id: string) =>
         return { ...n, left: sum(n.left), right: sum(n.right) };
     }
   };
-  const variables: { [id: string]: VariableDomain } = {};
-  for (const [id, domain] of Object.entries(guard.variables)) variables[rename(id)] = domain;
+  const variables = ownRecord(Object.entries(guard.variables).map(([id, domain]): [string, VariableDomain] => [rename(id), domain]));
   return { text: guard.text, root: node(guard.root), variables };
 }
 
@@ -313,9 +328,10 @@ function inDomain(value: GuardValue, domain: VariableDomain): boolean {
 // means (M 5.5) is the engine's, stage V2.
 export function evaluateKumbukaGuard(guard: ParsedGuard, assignment: GuardAssignment): GuardEvaluation {
   const names = Object.keys(guard.variables);
-  const missing = names.filter((v) => !Object.prototype.hasOwnProperty.call(assignment, v) || assignment[v] === undefined);
+  const value = (v: string) => ownValue(assignment, v);
+  const missing = names.filter((v) => value(v) === undefined);
   if (missing.length) return { ok: false, reason: "missing", missing };
-  const invalid = names.filter((v) => !inDomain(assignment[v]!, guard.variables[v]));
+  const invalid = names.filter((v) => !inDomain(value(v)!, ownValue(guard.variables, v)!));
   if (invalid.length) return { ok: false, reason: "invalid", invalid };
 
   const sum = (n: SumNode): bigint => {
@@ -323,7 +339,7 @@ export function evaluateKumbukaGuard(guard: ParsedGuard, assignment: GuardAssign
       case "integer":
         return n.value;
       case "variable":
-        return integer(assignment[n.variable]!)!;
+        return integer(value(n.variable)!)!;
       case "add":
         return sum(n.left) + sum(n.right);
       case "subtract":
@@ -335,7 +351,7 @@ export function evaluateKumbukaGuard(guard: ParsedGuard, assignment: GuardAssign
       case "constant":
         return n.value;
       case "variable":
-        return assignment[n.variable] as boolean;
+        return value(n.variable) as boolean;
       case "not":
         return !node(n.operand);
       case "and":
