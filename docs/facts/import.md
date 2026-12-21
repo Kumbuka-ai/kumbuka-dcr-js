@@ -56,6 +56,32 @@ Unless a fact names another, **Commit** is
   it, because FORMAT 2 places it in 10c ("A reader refuses a namespace it does
   not know (10c)").
 
+## I2a The mode decision steps over a document type declaration and reads the namespace value as parsed
+
+- **Statement:** To find the root, a document type declaration is stepped over
+  with its literals in quotes and, in its internal subset, with its comments and
+  processing instructions: no `[`, `]`, quote or `>` inside them ends the
+  declaration or the subset. When the declaration cannot be stepped over (an
+  unterminated literal, comment or processing instruction), a declaration of a URI
+  `urn:kumbuka:process-model:...` anywhere in the document decides for the Kumbuka
+  mode, whose reading refuses the declaration with `10c-doctype` (I4). So every
+  document whose root declares the Kumbuka namespace and that carries a document
+  type declaration is refused with `10c-doctype`. The value of a namespace
+  declaration on the root is compared as a parser reads it: character references
+  and the five predefined entities resolved, a literal tab, line feed or carriage
+  return read as a space (XML 1.0, 3.3.3); `urn:kumbuka:process-model:&#x31;` and
+  `&#49;` are version 1, `&#x32;` is version 2 and refused (`10c-namespace`).
+- **Source:** `dcr-engine/src/kumbuka/rootSniff.ts`, `endOfDeclaration`,
+  `attributeValue`, `scanProlog`; `dcr-engine/src/kumbuka/importProcessModel.ts`,
+  `decideMode`. Tests: `test/kumbuka/reading-references.test.ts`, "a document
+  type declaration does not falsify the mode" (a comment with `[`, `]`, `]>` and an
+  apostrophe, entity values with `[` and `]>` in quotes, processing instructions
+  with `[` and `]>`, a system literal with `]>`, an unterminated literal) and
+  "character references in the namespace value of the root".
+- **Spec:** FORMAT 2, 10c, 10d; `check.py` compares the parsed `root.nsmap` and
+  refuses a document type declaration after parsing.
+- **Commit:** `974f23cc540477c086886a2e62ce559aa82d412f`.
+
 ## I3 The upstream path is the unchanged path of dcr-js
 
 - **Statement:** In upstream mode the text goes through
@@ -106,6 +132,27 @@ Unless a fact names another, **Commit** is
   reports `10c-doctype`, because it refuses every document type declaration on the
   text before parsing, as the order prescribes for a parser that processes a
   declaration silently. Both refuse.
+
+## I4a Character references hide no refused character and no text outside NFC
+
+- **Statement:** Besides the checks on the written text (I4), `10c-chars` and
+  `10c-nfc` are checked on every attribute value (namespace declarations
+  included) and every text as the parser resolved them: character references and
+  the predefined entities resolved, the text around comments and processing
+  instructions joined as for `max-text` (I6), CDATA sections part of the text. A
+  refused character or a sequence outside NFC written as references
+  (`title="Pru&#x85;efung"`, `Pr&#x75;&#x308;efung`) refuses the model with the
+  same rules, the message naming the attribute or the element of the text. These
+  findings are reported together with those of the limits and namespaces.
+- **Source:** `dcr-engine/src/kumbuka/safeRead.ts`, `parseChecked` (`resolved`).
+  Tests: `test/kumbuka/reading-references.test.ts`, "character references do not
+  hide refused characters or text outside NFC" (a C1 control, a bidirectional
+  control and U+200B each as a reference in an attribute value and in a text, a
+  decomposed sequence by references in both, a decomposed sequence across a
+  comment, references to permitted characters accepted).
+- **Spec:** FORMAT 10c ("anywhere in the text"), 10 (G-7: what a character
+  reference hides in the written form is refused).
+- **Commit:** `974f23cc540477c086886a2e62ce559aa82d412f`.
 
 ## I5 The parser resolves no entity, loads no DTD and fetches nothing
 
