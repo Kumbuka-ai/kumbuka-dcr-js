@@ -156,6 +156,20 @@ function parseChecked(text: string, limits: Limits): ReadResult {
       ...(at ? { line: at.line, column: at.column, element: at.local } : {}),
     });
 
+  // FORMAT 10c and 10 (G-7): a character reference must not hide a refused
+  // character or a text outside NFC, so the checks of the written form are
+  // made again on every value as the parser resolved it
+  const resolved = (value: string, where: string, at?: XElement) => {
+    const position = at ? { line: at.line, column: at.column, element: at.local } : {};
+    const forbidden = FORBIDDEN.exec(value);
+    if (forbidden) {
+      const cp = forbidden[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
+      findings.push({ rule: "10c-chars", message: `10c-chars: the character U+${cp} in ${where}`, ...position });
+    }
+    if (value.normalize("NFC") !== value)
+      findings.push({ rule: "10c-nfc", message: `10c-nfc: ${where} is not in Unicode normalisation form NFC`, ...position });
+  };
+
   const stack: Open[] = [];
   const declarations: Array<[string, string]> = [];
   let root: XElement | null = null;
@@ -175,9 +189,11 @@ function parseChecked(text: string, limits: Limits): ReadResult {
   const flush = () => {
     // a text is the character data between two tags; comments and processing
     // instructions are removed and split nothing; indentation is not counted
+    const at = stack[stack.length - 1]?.element;
+    if (run !== "") resolved(run, `a text of ${at?.name ?? "the document"}`, at);
     if (run.replace(/[ \t\r\n]/g, "") !== "") {
       const n = codePoints(run);
-      if (n > limits["max-text"]) tooLongTexts.push([n, stack[stack.length - 1]?.element]);
+      if (n > limits["max-text"]) tooLongTexts.push([n, at]);
     }
     run = "";
   };
@@ -218,6 +234,7 @@ function parseChecked(text: string, limits: Limits): ReadResult {
       line: parser.line + 1,
       column: parser.column,
     };
+    for (const a of Object.values(node.attributes)) resolved(a.value, `the value of ${a.name} on ${node.name}`, element);
     const parent = stack[stack.length - 1];
     if (parent) parent.element.children.push(element);
     else root = element;

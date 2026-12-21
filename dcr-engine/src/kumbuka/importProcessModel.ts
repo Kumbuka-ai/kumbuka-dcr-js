@@ -15,7 +15,7 @@ import type { Limits } from "./limits";
 import { resolveLimits } from "./limits";
 import { buildGraph } from "./model";
 import { checkProfile } from "./profile";
-import { decodeLeniently, scanProlog } from "./rootSniff";
+import { attributeValue, decodeLeniently, scanProlog } from "./rootSniff";
 import { readSafely } from "./safeRead";
 import type { Finding, ImportResult } from "./types";
 import { KUMBUKA_NS, KUMBUKA_NS_FAMILY } from "./types";
@@ -32,7 +32,12 @@ export type Mode = "kumbuka" | "upstream";
 // namespace the refusal (FORMAT 10d, operator decision E-M4).
 export function decideMode(xml: string | Uint8Array): { mode: Mode; refusal?: Finding } {
   const text = typeof xml === "string" ? xml : decodeLeniently(xml);
-  const declarations = scanProlog(text).rootDeclarations ?? [];
+  const prolog = scanProlog(text);
+  // a document type declaration that cannot be stepped over hides the root;
+  // a declaration of the Kumbuka namespace anywhere then decides for the
+  // Kumbuka mode, whose reading refuses the declaration (10c-doctype)
+  if (prolog.doctype && prolog.rootDeclarations === null && KUMBUKA_ANYWHERE.test(attributeValue(text))) return { mode: "kumbuka" };
+  const declarations = prolog.rootDeclarations ?? [];
   if (declarations.some((d) => d.uri === KUMBUKA_NS)) return { mode: "kumbuka" };
   const other = declarations.find((d) => d.uri.startsWith(KUMBUKA_NS_FAMILY));
   if (other)
@@ -46,6 +51,8 @@ export function decideMode(xml: string | Uint8Array): { mode: Mode; refusal?: Fi
     };
   return { mode: "upstream" };
 }
+
+const KUMBUKA_ANYWHERE = /xmlns(:[^\s=]+)?\s*=\s*["']urn:kumbuka:process-model:/;
 
 const GUARDED_RELATION = /<(condition|response|include|exclude|milestone|spawn)\b[^>]*\bexpressionId\s*=/g;
 

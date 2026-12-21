@@ -38,21 +38,56 @@ export function decodeLeniently(bytes: Uint8Array): string {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
-// The end of a markup declaration that starts at `from` with "<!", quotes and
-// an internal subset in brackets taken into account; -1 when it does not end.
+// The end of the markup declaration that starts at `from` with "<!": its
+// literals in quotes are stepped over, and of a document type declaration the
+// internal subset in brackets, with the comments, processing instructions and
+// literals inside it, so that no bracket, quote or ">" in them ends anything
+// early. -1 when it does not end.
 function endOfDeclaration(text: string, from: number): number {
-  let quote: string | null = null;
-  let brackets = 0;
-  for (let i = from + 2; i < text.length; i++) {
+  let subset = false;
+  let i = from + 2;
+  while (i < text.length) {
     const c = text[i];
-    if (quote) {
-      if (c === quote) quote = null;
-    } else if (c === '"' || c === "'") quote = c;
-    else if (c === "[") brackets++;
-    else if (c === "]") brackets--;
-    else if (c === ">" && brackets <= 0) return i;
+    if (c === '"' || c === "'") {
+      const close = text.indexOf(c, i + 1);
+      if (close < 0) return -1;
+      i = close + 1;
+    } else if (subset && text.startsWith("<!--", i)) {
+      const close = text.indexOf("-->", i + 4);
+      if (close < 0) return -1;
+      i = close + 3;
+    } else if (subset && text.startsWith("<?", i)) {
+      const close = text.indexOf("?>", i + 2);
+      if (close < 0) return -1;
+      i = close + 2;
+    } else if (c === "[" && !subset) {
+      subset = true;
+      i++;
+    } else if (c === "]" && subset) {
+      subset = false;
+      i++;
+    } else if (c === ">" && !subset) {
+      return i;
+    } else {
+      i++;
+    }
   }
   return -1;
+}
+
+// An attribute value as a parser reads it (XML 1.0, 3.3.3): character
+// references and the five predefined entities resolved, a literal tab, line
+// feed or carriage return read as a space. Another entity reference is left
+// as written; the strict reader refuses it.
+export function attributeValue(raw: string): string {
+  return raw
+    .replace(/\r\n/g, " ")
+    .replace(/[\t\n\r]/g, " ")
+    .replace(/&(#x[0-9a-fA-F]+|#[0-9]+|lt|gt|amp|quot|apos);/g, (whole, ref: string) => {
+      if (ref[0] !== "#") return { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" }[ref as "lt"];
+      const cp = ref[1] === "x" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : whole;
+    });
 }
 
 const ATTRIBUTE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
@@ -90,7 +125,7 @@ export function scanProlog(text: string): Prolog {
       const declarations: NamespaceDeclaration[] = [];
       for (const m of tag.matchAll(ATTRIBUTE)) {
         const [, name, dq, sq] = m;
-        const uri = dq ?? sq ?? "";
+        const uri = attributeValue(dq ?? sq ?? "");
         if (name === "xmlns") declarations.push({ prefix: null, uri });
         else if (name.startsWith("xmlns:")) declarations.push({ prefix: name.slice(6), uri });
       }
