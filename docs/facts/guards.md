@@ -7,7 +7,9 @@ SPDX-License-Identifier: MIT
 
 Facts about how the fork reads and evaluates the guards of a Kumbuka model
 (FORMAT 5.2, 5.3, 10b, 14 step 4; M 4.3). Format: `docs/facts/README.md`.
-**Commit** of every fact: `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`.
+**Commit** of every fact:
+`a34c4d962e28de3869f3022f8846a195a13462cc` (first written at
+`827298bcaf620f20fa97ed3fbd18fd1c23a3f400`).
 
 The reference for meaning and message is `design/process-corpus/format/check.py`
 of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
@@ -32,12 +34,18 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   variable of each domain), run through both parsers: rule and message equal
   for all 23,473 (1,658 accepted, 18,752 `G1`, 1,142 `G1v`, 781 `G1b`, 711
   `G1e`, 429 `G1i`); the measurement script is no part of the repository.
-- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `LEXEME` (line 48), `Parser`
-  (line 75), `parseKumbukaGuard` (line 249). Tests:
+  A name is `[a-z][a-z0-9_]*`: of the members of `Object.prototype` only
+  `constructor` is one, and it is a variable like any other (G-F12); `toString`,
+  `valueOf`, `hasOwnProperty` (upper-case letter) and `__proto__` (leading `_`)
+  are no token and refuse the guard (`G1`), as in check.py.
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `LEXEME` (line 50), `Parser`
+  (line 91), `parseKumbukaGuard` (line 265). Tests:
   `test/kumbuka/guards-import.test.ts` "G1 refuses a tab ..." (line 79), "G1
   refuses a line break ..." (line 83), "G1 refuses syntax outside the grammar"
   (line 103); `test/kumbuka/guards-evaluate.test.ts` "accepts trailing spaces
-  ..." (line 155).
+  ..." (line 156), "refuses the other names when lexed (G1), declared or not"
+  (line 182); `guards-import.test.ts` "refuses toString, __proto__,
+  hasOwnProperty and valueOf when lexed (G1)" (line 275).
 - **Spec:** FORMAT 10b; M 4.3.
 
 ## G-F2 Depth and negation
@@ -46,7 +54,7 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   parentheses around a guard and around a sum both count; 33 refuse (`G1`,
   "nested deeper than 32 parentheses"). Any number of `!` is allowed; negations
   are counted, not recursed into.
-- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `MAX_GUARD_DEPTH` (line 43),
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `MAX_GUARD_DEPTH` (line 45),
   `Parser.deeper`, `Parser.unary`. Tests: `guards-import.test.ts` "G1 accepts 32
   parentheses and refuses 33" (line 89), "G1 accepts any number of negations"
   (line 98).
@@ -68,11 +76,15 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   The message is `<rule>: guard <expression id> = <guard as a Python string
   literal>: <reason>`, as check.py writes it. The parser stops at the first
   violation of a guard, so a guard yields one finding.
-- **Source:** `dcr-engine/src/kumbuka/guards.ts`, lines 139 (`G1v`), 187 (`G1i`),
-  189 and 211 (`G1e`), 240 (`G1b`); `dcr-engine/src/kumbuka/model.ts`,
+  A name is declared only by an own entry of the variables in view: `constructor`
+  undeclared is `G1v`, never a member of `Object.prototype` (G-F12).
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, lines 155 (`G1v`), 203 (`G1i`),
+  205 and 227 (`G1e`), 256 (`G1b`); `dcr-engine/src/kumbuka/model.ts`,
   `checkGuards` (line 302). Tests: `guards-import.test.ts` lines 65 to 166, one
-  refused probe per rule in a Kumbuka model; `guards-evaluate.test.ts` "refuses
-  with the rule and the message check.py gives" (line 140).
+  refused probe per rule in a Kumbuka model, and line 269 (`constructor`
+  undeclared, `G1v`); `guards-evaluate.test.ts` "refuses with the rule and the
+  message check.py gives" (line 141), "refuses constructor as an undeclared
+  variable (G1v)" (line 171).
 - **Spec:** FORMAT 10b (last paragraph), 14 step 4; check.py `GUARD_RULES`.
 
 ## G-F4 What a guard may read: its graph, the graphs around it, its own model
@@ -90,7 +102,7 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   FORMAT 10b ("within the same model") and 10a (an embedded model is a complete
   model) say.
 - **Source:** `dcr-engine/src/kumbuka/model.ts`, `checkGuards` (line 302), called
-  per model in `buildGraph` (lines 557, 570). Tests: `guards-import.test.ts`
+  per model in `buildGraph` (lines 558, 571). Tests: `guards-import.test.ts`
   "G1v refuses the variable of a sub-process read in the main graph" (line
   123), "G1v accepts the variable of the main graph read in a sub-process"
   (line 129), "G1v refuses a variable of the caller read in an embedded model"
@@ -122,14 +134,14 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   text `guard` (`docs/facts/import.md` I8), the parsed guard `parsedGuard`
   (`ParsedGuard`: `text`, the tree `root` of `GuardNode` and `SumNode`, and
   `variables`, every variable it names with its domain, in the order of first
-  mention). For a relation of a model placed at a call the variables are
+  mention, a record without prototype, G-F12). For a relation of a model placed at a call the variables are
   renamed with the prefix of the placement, so they are the keys of
   `graph.kumbuka.variables`. The engine of dcr-js does not see the guard
   (`guardMap` stays unset): what a guard does to a relation is stage V2.
 - **Source:** `dcr-engine/src/kumbuka/types.ts`, `DeclaredRelation`;
   `dcr-engine/src/kumbuka/guards.ts`, `ParsedGuard` (line 30),
-  `renameGuardVariables` (line 261); `dcr-engine/src/kumbuka/model.ts`, `place`
-  (line 472). Tests: `guards-import.test.ts` "hangs the parsed guard at every
+  `renameGuardVariables` (line 277); `dcr-engine/src/kumbuka/model.ts`, `place`
+  (line 473). Tests: `guards-import.test.ts` "hangs the parsed guard at every
   guarded relation ..." (line 190); `import-graph.test.ts` "keeps the guard text
   and its expression at the relation, and evaluates nothing".
 - **Spec:** FORMAT 5.2 (choice F14); M 4.3.
@@ -144,12 +156,14 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   integer addition and subtraction (left-associative), `&&`, `||`, `!` the
   boolean operations, `true` and `false` the constants. The result is
   `{ ok: true, value }` with `value` `true` or `false`. The function is exported
-  from `dcr-engine` and called by nothing in the engine.
+  from `dcr-engine` and called by nothing in the engine. A value is read only
+  as an own property of the assignment (G-F12).
 - **Source:** `dcr-engine/src/kumbuka/guards.ts`, `evaluateKumbukaGuard` (line
-  314); `dcr-engine/index.ts`. Tests: `guards-evaluate.test.ts`, the table
+  329); `dcr-engine/index.ts`. Tests: `guards-evaluate.test.ts`, the table
   `CASES` (one line per evaluation, every operator once true and once false,
   checked by "covers every operator with a true and a false evaluation", line
-  80); `guards-import.test.ts` "evaluates the guards of the imported graph ..."
+  81); "accepts constructor declared as bool ..." (line 192) and "... as int
+  ..." (line 208); `guards-import.test.ts` "evaluates the guards of the imported graph ..."
   (line 209). Measured besides: 4,974 evaluations of 1,658 accepted guards over
   random assignments, against an independent translation into Python
   expressions: all equal; the measurement script is no part of the repository.
@@ -164,8 +178,8 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   `x = 1`, where the same comparison in doubles is false.
 - **Source:** `dcr-engine/src/kumbuka/guards.ts`, `SumNode` (`integer` as
   `bigint`), `evaluateKumbukaGuard`. Tests: `guards-evaluate.test.ts` "compares
-  sums above 2^53 exactly" (line 94), "compares near 10^15 with a sum above it,
-  exactly" (line 104), "takes an int as a number or a bigint" (line 110);
+  sums above 2^53 exactly" (line 95), "compares near 10^15 with a sum above it,
+  exactly" (line 105), "takes an int as a number or a bigint" (line 111);
   `guards-import.test.ts` line 209 (guard `g4` of the fixture, bound 15 digits).
 - **Spec:** FORMAT 5.3 (bounds of at most 15 digits, compared exactly).
 
@@ -178,12 +192,15 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   it (`true || x` with `x` missing is reported missing). A value that is not of
   the domain of its variable (a non-boolean for `bool`, an ordinal outside 1 to
   the number of keys for `enum`, a non-integer or a value outside `k:min` to
-  `k:max` for `int`) gives `{ ok: false, reason: "invalid", invalid }`. What a
+  `k:max` for `int`) gives `{ ok: false, reason: "invalid", invalid }`. A value
+  the assignment only inherits (from its prototype) counts as missing. What a
   guard that reads a gap means (M 5.5, undecided) is stage V2.
-- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `GuardEvaluation` (line 292),
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `GuardEvaluation` (line 307),
   `evaluateKumbukaGuard`. Tests: `guards-evaluate.test.ts` "reports the missing
-  variables and does not evaluate" (line 117), "reports a value outside the
-  domain of its variable" (line 129).
+  variables and does not evaluate" (line 118), "reports a value outside the
+  domain of its variable" (line 130), "accepts constructor declared as bool,
+  evaluates it and reports it missing" (line 192, a value only on the prototype
+  is missing).
 - **Spec:** M 4.3, 5.5.
 
 ## G-F10 A graph without the root declaration: guards dropped, named in the warning
@@ -191,15 +208,29 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
 - **Statement:** A graph without the root declaration goes the unchanged upstream
   path (`docs/facts/import.md`); its guards are not parsed or checked, and the
   upstream path drops them. The import warns with `upstream-guards-dropped`,
-  whose `expressions` lists the ids of the expressions the relations name and
-  whose message names each with its text. The graph is the upstream result, also
-  for a graph with guards and `k:` attributes below the root, and also when a
-  guard is outside the subset.
+  whose `expressions` lists, graph by graph, the ids of the expressions the
+  relations name, and whose message names each with its whole text. The warning
+  comes from a structural reading of the document with `sax` in strict mode,
+  without namespaces and with its default entities: the parser and the options
+  under the `xml2js` that the portal converter of upstream reads with, so that
+  this reading reads what the upstream path reads. A relation is an element
+  `condition`, `response`, `include`, `exclude`, `milestone` or `spawn` in its
+  container (`conditions`, ...) with an `expressionId`; it names the
+  `expression` of that id in the `expressions` of its own `dcrgraph`. Relation
+  markup in a comment names nothing; a `>` in a value is part of the text. When
+  the reading fails, the import warns with `upstream-guards-unread` instead and
+  names no expression. The graph is the upstream result, also for a graph with
+  guards and `k:` attributes below the root, and also when a guard is outside
+  the subset.
 - **Source:** `dcr-engine/src/kumbuka/importProcessModel.ts`, `droppedGuards`
-  (line 65). Tests: `guards-import.test.ts` "imports a foreign graph with guards
+  (line 71). Tests: `guards-import.test.ts` "imports a foreign graph with guards
   and k: attributes below the root with the upstream result and names the
   dropped guards" (line 227), "does not check the guards of a foreign graph ..."
-  (line 243); `mode.test.ts`.
+  (line 243), "names no expression for relation markup inside a comment" (line
+  312), "names the whole text of an expression with > in its value" (line 326),
+  "resolves an expression in the graph of its relation" (line 341), "warns that
+  the guards could not be read when the structural reading fails" (line 354);
+  `mode.test.ts`.
 - **Spec:** fork specification section 1; M 11.1.
 
 ## G-F11 A function call is read as a name
@@ -211,3 +242,22 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
 - **Source:** `dcr-engine/src/kumbuka/guards.ts`, `Parser.positive`. Tests:
   `guards-import.test.ts` lines 103 and 115.
 - **Spec:** FORMAT 10b; check.py `Guard.unary`.
+
+## G-F12 Names are read only as own properties
+
+- **Statement:** Wherever a variable is looked up by its name - the variables a
+  guard may read, the variables of a parsed guard, the assignment of an
+  evaluation, `graph.kumbuka.variables` and `graph.kumbuka.writes` - only an own
+  entry counts: the records are created without prototype (`ownRecord`), the
+  parser collects in a `Map`, and every read goes through `ownValue`
+  (`hasOwnProperty`). A variable called `constructor` (the one member of
+  `Object.prototype` that is a name of the grammar) is declared, read,
+  evaluated and reported missing like any other; undeclared it is `G1v`. A
+  variable whose identifier is `__proto__` is held in the graph as an own entry
+  (a guard cannot name it, G-F1).
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `ownValue` (line 55),
+  `ownRecord` (line 60), `Parser.variable`, `parseKumbukaGuard`,
+  `renameGuardVariables`, `evaluateKumbukaGuard`; `dcr-engine/src/kumbuka/model.ts`,
+  `checkGuards`, `emptyGraph` (line 365). Tests: `guards-evaluate.test.ts` lines
+  168 to 226; `guards-import.test.ts` lines 259 to 309.
+- **Spec:** FORMAT 10b (a name of the grammar is a variable or nothing).

@@ -335,6 +335,7 @@ Unless a fact names another, **Commit** is
   | `call-event-unknown`, `call-section-missing`, `call-section-graph`, `call-embedded-missing`, `call-cycle`, `call-expansion` | 6 | I10 |
   | `upstream-import` | 7 | the upstream path refused a graph without the root declaration |
   | `upstream-guards-dropped` | 7 | warning: the upstream path drops the guards of a graph without the root declaration; `expressions` names them (`guards.md` G-F10) |
+  | `upstream-guards-unread` | 7 | warning: the relations and expressions of a graph without the root declaration could not be read structurally (`guards.md` G-F10) |
   | `G1`, `G1v`, `G1b`, `G1i`, `G1e` | V1.2 | a guard outside the subset of FORMAT 10b, one rule per part (`guards.md` G-F3) |
 
 - **Source:** `dcr-engine/src/kumbuka/safeRead.ts`, `profile.ts`, `model.ts`,
@@ -370,7 +371,8 @@ Unless a fact names another, **Commit** is
   accepted Kumbuka model the number of guarded relations with a parsed guard;
   for `format/example-*.xml` every guard must be parsed. At the specification
   commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (code at
-  `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`): 76 files, 63 agree; no hostile
+  `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`, the table unchanged at
+  `a34c4d962e28de3869f3022f8846a195a13462cc`): 76 files, 63 agree; no hostile
   document names a guard rule; the three examples are accepted with 5 of 5, 3 of 3
   and 16 of 16 guards parsed; the six documents of `v2/limits/` are accepted; not
   agreeing are the thirteen named above.
