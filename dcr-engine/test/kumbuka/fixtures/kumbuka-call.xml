@@ -1,0 +1,298 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Haupt">
+  <k:process id="haupt" language="de" name="Haupt" version="1">
+    <k:context ref="einkauf" schema="kontext-einkauf/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="pruefen" k:class="activity" k:id="pruefen">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="aufruf" k:class="platform" k:id="aufruf">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="aufruf__return" k:class="platform" k:id="aufruf/return">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="aufruf__section" k:spawned-by="aufruf" k:id="aufruf/section" k:multiplicity="section">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions></expressions>
+      <variables></variables>
+      <variableAccesses>
+        <writeAccesses></writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="aufruf" targetId="aufruf__return">
+          <custom>
+            <id id="condition_aufruf_aufruf__return"></id>
+          </custom>
+        </condition>
+        <condition sourceId="pruefen" targetId="aufruf">
+          <custom>
+            <id id="condition_pruefen_aufruf"></id>
+          </custom>
+        </condition>
+      </conditions>
+      <responses></responses>
+      <coresponses></coresponses>
+      <excludes></excludes>
+      <includes></includes>
+      <milestones>
+        <milestone sourceId="aufruf" targetId="aufruf__return">
+          <custom>
+            <id id="milestone_aufruf_aufruf__return"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="aufruf__section" targetId="aufruf__return">
+          <custom>
+            <id id="milestone_aufruf__section_aufruf__return"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="aufruf" targetId="aufruf__section">
+          <custom>
+            <id id="spawn_aufruf_aufruf__section"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="pruefen"></event>
+        <event id="aufruf"></event>
+        <event id="aufruf__return"></event>
+      </included>
+      <pendingResponses></pendingResponses>
+    </marking>
+  </runtime>
+  <k:admission>
+    <k:activity event="pruefen" kind="review">
+      <k:executor role="einkauf"></k:executor>
+    </k:activity>
+  </k:admission>
+  <k:schedule>
+    <k:call event="aufruf" process="teil" sha256="079d727ccc3bcf90c30c1c6372ebbbc416e41de3d3c451ad5417b5f247974e05" version="1"></k:call>
+  </k:schedule>
+  <k:embedded>
+    <k:model process="detail" sha256="2bbc46805eccbbf9674aa28c509037a6aa03a95d5a401ef8bb446a16216ee51b" version="1">
+      <dcrgraph title="Detail">
+        <k:process id="detail" language="de" name="Detail" version="1">
+          <k:context ref="einkauf" schema="kontext-einkauf/1"></k:context>
+          <k:start mode="person"></k:start>
+        </k:process>
+        <specification>
+          <resources>
+            <events>
+              <event id="detail" k:class="activity" k:id="detail">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+            </events>
+            <subProcesses></subProcesses>
+            <labels></labels>
+            <labelMappings></labelMappings>
+            <expressions></expressions>
+            <variables></variables>
+            <variableAccesses>
+              <writeAccesses></writeAccesses>
+            </variableAccesses>
+          </resources>
+          <constraints>
+            <conditions></conditions>
+            <responses></responses>
+            <coresponses></coresponses>
+            <excludes></excludes>
+            <includes></includes>
+            <milestones></milestones>
+            <updates></updates>
+            <spawns></spawns>
+            <templateSpawns></templateSpawns>
+          </constraints>
+        </specification>
+        <runtime>
+          <marking>
+            <globalStore></globalStore>
+            <executed></executed>
+            <included>
+              <event id="detail"></event>
+            </included>
+            <pendingResponses></pendingResponses>
+          </marking>
+        </runtime>
+        <k:admission>
+          <k:activity event="detail" kind="review">
+            <k:executor role="einkauf"></k:executor>
+          </k:activity>
+        </k:admission>
+      </dcrgraph>
+    </k:model>
+    <k:model process="teil" sha256="079d727ccc3bcf90c30c1c6372ebbbc416e41de3d3c451ad5417b5f247974e05" version="1">
+      <dcrgraph title="Teil">
+        <k:process id="teil" language="de" name="Teil" version="1">
+          <k:context ref="einkauf" schema="kontext-einkauf/1"></k:context>
+          <k:start mode="person"></k:start>
+        </k:process>
+        <specification>
+          <resources>
+            <events>
+              <event id="teil" k:class="activity" k:id="teil">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+              <event id="nachfragen" k:class="platform" k:id="nachfragen">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+              <event id="nachfragen__return" k:class="platform" k:id="nachfragen/return">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+            </events>
+            <subProcesses>
+              <subProcess id="nachfragen__section" k:spawned-by="nachfragen" k:id="nachfragen/section" k:multiplicity="section">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </subProcess>
+            </subProcesses>
+            <labels></labels>
+            <labelMappings></labelMappings>
+            <expressions></expressions>
+            <variables></variables>
+            <variableAccesses>
+              <writeAccesses></writeAccesses>
+            </variableAccesses>
+          </resources>
+          <constraints>
+            <conditions>
+              <condition sourceId="nachfragen" targetId="nachfragen__return">
+                <custom>
+                  <id id="condition_nachfragen_nachfragen__return"></id>
+                </custom>
+              </condition>
+            </conditions>
+            <responses>
+              <response sourceId="teil" targetId="nachfragen">
+                <custom>
+                  <id id="response_teil_nachfragen"></id>
+                </custom>
+              </response>
+            </responses>
+            <coresponses></coresponses>
+            <excludes></excludes>
+            <includes></includes>
+            <milestones>
+              <milestone sourceId="nachfragen" targetId="nachfragen__return">
+                <custom>
+                  <id id="milestone_nachfragen_nachfragen__return"></id>
+                </custom>
+              </milestone>
+              <milestone sourceId="nachfragen__section" targetId="nachfragen__return">
+                <custom>
+                  <id id="milestone_nachfragen__section_nachfragen__return"></id>
+                </custom>
+              </milestone>
+            </milestones>
+            <updates></updates>
+            <spawns>
+              <spawn sourceId="nachfragen" targetId="nachfragen__section">
+                <custom>
+                  <id id="spawn_nachfragen_nachfragen__section"></id>
+                </custom>
+              </spawn>
+            </spawns>
+            <templateSpawns></templateSpawns>
+          </constraints>
+        </specification>
+        <runtime>
+          <marking>
+            <globalStore></globalStore>
+            <executed></executed>
+            <included>
+              <event id="teil"></event>
+              <event id="nachfragen"></event>
+              <event id="nachfragen__return"></event>
+            </included>
+            <pendingResponses></pendingResponses>
+          </marking>
+        </runtime>
+        <k:admission>
+          <k:activity event="teil" kind="review">
+            <k:executor role="einkauf"></k:executor>
+          </k:activity>
+        </k:admission>
+        <k:schedule>
+          <k:call event="nachfragen" process="detail" sha256="2bbc46805eccbbf9674aa28c509037a6aa03a95d5a401ef8bb446a16216ee51b" version="1"></k:call>
+        </k:schedule>
+      </dcrgraph>
+    </k:model>
+  </k:embedded>
+</dcrgraph>
