@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
 Facts about how the fork reads and evaluates the guards of a Kumbuka model
 (FORMAT 5.2, 5.3, 10b, 14 step 4; M 4.3). Format: `docs/facts/README.md`.
 **Commit** of every fact:
-`a34c4d962e28de3869f3022f8846a195a13462cc` (first written at
+`52a758064a34770150ffb450afcf495cc5b3c9f6` (first written at
 `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`).
 
 The reference for meaning and message is `design/process-corpus/format/check.py`
@@ -39,7 +39,7 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   `valueOf`, `hasOwnProperty` (upper-case letter) and `__proto__` (leading `_`)
   are no token and refuse the guard (`G1`), as in check.py.
 - **Source:** `dcr-engine/src/kumbuka/guards.ts`, `LEXEME` (line 50), `Parser`
-  (line 91), `parseKumbukaGuard` (line 265). Tests:
+  (line 93), `parseKumbukaGuard` (line 267). Tests:
   `test/kumbuka/guards-import.test.ts` "G1 refuses a tab ..." (line 79), "G1
   refuses a line break ..." (line 83), "G1 refuses syntax outside the grammar"
   (line 103); `test/kumbuka/guards-evaluate.test.ts` "accepts trailing spaces
@@ -78,9 +78,9 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   violation of a guard, so a guard yields one finding.
   A name is declared only by an own entry of the variables in view: `constructor`
   undeclared is `G1v`, never a member of `Object.prototype` (G-F12).
-- **Source:** `dcr-engine/src/kumbuka/guards.ts`, lines 155 (`G1v`), 203 (`G1i`),
-  205 and 227 (`G1e`), 256 (`G1b`); `dcr-engine/src/kumbuka/model.ts`,
-  `checkGuards` (line 302). Tests: `guards-import.test.ts` lines 65 to 166, one
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, lines 157 (`G1v`), 205 (`G1i`),
+  207 and 229 (`G1e`), 258 (`G1b`); `dcr-engine/src/kumbuka/model.ts`,
+  `checkGuards` (line 306). Tests: `guards-import.test.ts` lines 65 to 166, one
   refused probe per rule in a Kumbuka model, and line 269 (`constructor`
   undeclared, `G1v`); `guards-evaluate.test.ts` "refuses with the rule and the
   message check.py gives" (line 141), "refuses constructor as an undeclared
@@ -101,8 +101,8 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   embedded model that reads a caller's variable; the fork refuses it (`G1v`), as
   FORMAT 10b ("within the same model") and 10a (an embedded model is a complete
   model) say.
-- **Source:** `dcr-engine/src/kumbuka/model.ts`, `checkGuards` (line 302), called
-  per model in `buildGraph` (lines 558, 571). Tests: `guards-import.test.ts`
+- **Source:** `dcr-engine/src/kumbuka/model.ts`, `checkGuards` (line 306), called
+  per model in `buildGraph` (lines 566, 579). Tests: `guards-import.test.ts`
   "G1v refuses the variable of a sub-process read in the main graph" (line
   123), "G1v accepts the variable of the main graph read in a sub-process"
   (line 129), "G1v refuses a variable of the caller read in an embedded model"
@@ -140,8 +140,8 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   (`guardMap` stays unset): what a guard does to a relation is stage V2.
 - **Source:** `dcr-engine/src/kumbuka/types.ts`, `DeclaredRelation`;
   `dcr-engine/src/kumbuka/guards.ts`, `ParsedGuard` (line 30),
-  `renameGuardVariables` (line 277); `dcr-engine/src/kumbuka/model.ts`, `place`
-  (line 473). Tests: `guards-import.test.ts` "hangs the parsed guard at every
+  `renameGuardVariables` (line 279); `dcr-engine/src/kumbuka/model.ts`, `place`
+  (line 481). Tests: `guards-import.test.ts` "hangs the parsed guard at every
   guarded relation ..." (line 190); `import-graph.test.ts` "keeps the guard text
   and its expression at the relation, and evaluates nothing".
 - **Spec:** FORMAT 5.2 (choice F14); M 4.3.
@@ -159,7 +159,7 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   from `dcr-engine` and called by nothing in the engine. A value is read only
   as an own property of the assignment (G-F12).
 - **Source:** `dcr-engine/src/kumbuka/guards.ts`, `evaluateKumbukaGuard` (line
-  329); `dcr-engine/index.ts`. Tests: `guards-evaluate.test.ts`, the table
+  331); `dcr-engine/index.ts`. Tests: `guards-evaluate.test.ts`, the table
   `CASES` (one line per evaluation, every operator once true and once false,
   checked by "covers every operator with a true and a false evaluation", line
   81); "accepts constructor declared as bool ..." (line 192) and "... as int
@@ -195,7 +195,7 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   `k:max` for `int`) gives `{ ok: false, reason: "invalid", invalid }`. A value
   the assignment only inherits (from its prototype) counts as missing. What a
   guard that reads a gap means (M 5.5, undecided) is stage V2.
-- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `GuardEvaluation` (line 307),
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `GuardEvaluation` (line 309),
   `evaluateKumbukaGuard`. Tests: `guards-evaluate.test.ts` "reports the missing
   variables and does not evaluate" (line 118), "reports a value outside the
   domain of its variable" (line 130), "accepts constructor declared as bool,
@@ -213,23 +213,34 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   comes from a structural reading of the document with `sax` in strict mode,
   without namespaces and with its default entities: the parser and the options
   under the `xml2js` that the portal converter of upstream reads with, so that
-  this reading reads what the upstream path reads. A relation is an element
-  `condition`, `response`, `include`, `exclude`, `milestone` or `spawn` in its
-  container (`conditions`, ...) with an `expressionId`; it names the
-  `expression` of that id in the `expressions` of its own `dcrgraph`. Relation
-  markup in a comment names nothing; a `>` in a value is part of the text. When
+  this reading reads what the upstream path reads. Only the relations on the
+  path the portal converter reads count: `dcrgraph/specification/constraints/
+  <group>/<relation>` of the root graph and of the graph of every sub-process of
+  the root (`dcrgraph/specification/resources/subProcesses/subProcess/dcrgraph`),
+  each time the first `specification`, `constraints`, `resources`,
+  `subProcesses`, group of a name and inner `dcrgraph` (the `[0]` of `xml2js`).
+  A relation is a `condition`, `response`, `include`, `exclude`, `milestone` or
+  `spawn` in its group (`conditions`, ...) with an `expressionId`; it names the
+  `expression` of that id in `specification/resources/expressions` of its own
+  graph, and the same id in two graphs is named once per graph with its own
+  text. Relation markup anywhere else (under `resources`, in a comment, in
+  CDATA) names nothing; a `>` in a value is part of the text. When
   the reading fails, the import warns with `upstream-guards-unread` instead and
   names no expression. The graph is the upstream result, also for a graph with
   guards and `k:` attributes below the root, and also when a guard is outside
   the subset.
 - **Source:** `dcr-engine/src/kumbuka/importProcessModel.ts`, `droppedGuards`
-  (line 71). Tests: `guards-import.test.ts` "imports a foreign graph with guards
+  (line 77). Tests: `guards-import.test.ts` "imports a foreign graph with guards
   and k: attributes below the root with the upstream result and names the
   dropped guards" (line 227), "does not check the guards of a foreign graph ..."
   (line 243), "names no expression for relation markup inside a comment" (line
   312), "names the whole text of an expression with > in its value" (line 326),
   "resolves an expression in the graph of its relation" (line 341), "warns that
-  the guards could not be read when the structural reading fails" (line 354);
+  the guards could not be read when the structural reading fails" (line 354),
+  "names no expression for relation markup outside the constraints of a graph"
+  (line 364), "names no expression for relation markup in CDATA under
+  resources" (line 380), "names an expression id of two graphs once per graph,
+  each with its own text" (line 393);
   `mode.test.ts`.
 - **Spec:** fork specification section 1; M 11.1.
 
@@ -247,17 +258,18 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
 
 - **Statement:** Wherever a variable is looked up by its name - the variables a
   guard may read, the variables of a parsed guard, the assignment of an
-  evaluation, `graph.kumbuka.variables` and `graph.kumbuka.writes` - only an own
-  entry counts: the records are created without prototype (`ownRecord`), the
-  parser collects in a `Map`, and every read goes through `ownValue`
-  (`hasOwnProperty`). A variable called `constructor` (the one member of
+  evaluation, and every record of the graph keyed by identifiers of the model
+  document (`docs/facts/import.md` I13) - only an own entry counts: the records
+  are created without prototype (`ownRecord`), the parser collects in a `Map`,
+  and every read goes through `ownValue` (`hasOwnProperty`). The keys come from
+  input that may be hostile. A variable called `constructor` (the one member of
   `Object.prototype` that is a name of the grammar) is declared, read,
   evaluated and reported missing like any other; undeclared it is `G1v`. A
   variable whose identifier is `__proto__` is held in the graph as an own entry
-  (a guard cannot name it, G-F1).
-- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `ownValue` (line 55),
-  `ownRecord` (line 60), `Parser.variable`, `parseKumbukaGuard`,
+  (it is no identifier by FORMAT 10b, so a guard cannot name it, G-F1).
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `ownValue` (line 57),
+  `ownRecord` (line 62), `Parser.variable`, `parseKumbukaGuard`,
   `renameGuardVariables`, `evaluateKumbukaGuard`; `dcr-engine/src/kumbuka/model.ts`,
-  `checkGuards`, `emptyGraph` (line 365). Tests: `guards-evaluate.test.ts` lines
+  `checkGuards`, `emptyGraph` (line 351). Tests: `guards-evaluate.test.ts` lines
   168 to 226; `guards-import.test.ts` lines 259 to 309.
 - **Spec:** FORMAT 10b (a name of the grammar is a variable or nothing).

@@ -325,6 +325,7 @@ Unless a fact names another, **Commit** is
   | `profile-required` | 3 | a required attribute missing, a `k:model` without `dcrgraph` |
   | `profile-value` | 3 | an event `type` other than `nesting` |
   | `k-element`, `k-attribute` | 3 | a Kumbuka element or attribute the format does not know at its place |
+  | `S2` | 3 | a portal id of an event, nest or sub-process that is not its k:id with every `/` written `__` (I13) |
   | `graph-id-duplicate` | 3 | an identifier of an event, nest, sub-process or variable twice in a model, an expression twice in a graph |
   | `graph-reference` | 3, 5 | a relation, expression reference or marking naming what the model does not hold |
   | `variable-domain` | 4 | a variable without a domain or with an unknown one |
@@ -379,3 +380,31 @@ Unless a fact names another, **Commit** is
 - **Source:** `dcr-engine/scripts/measure-corpus.ts`; `dcr-engine/package.json`,
   script `measure-corpus`. Guard: none; a measurement.
 - **Spec:** build concept section 8, stage V1; FORMAT 16.1 T3.
+
+## I13 Identifiers from the document: S2, and records without prototype
+
+- **Statement:** The reader checks S2 of FORMAT 14 (the Schematron rule
+  `S2-identifiers` of the specification): the portal `id` of every event, nest
+  and sub-process, in every graph of the model and of every embedded model, is
+  its `k:id` with every `/` written `__`; otherwise the model is refused with
+  `S2` and the message of check.py (`S2: portal id <id> is not k:id <k:id> with
+  / written as __.`). Since identifiers of the document become keys, every
+  record of the graph keyed by them (the records of `DCRGraphS` and of
+  `kumbuka`) is created without prototype, the relation kinds and the profile
+  (I7) look names up as own properties, and the reading takes the attributes of
+  a tag as `sax` reports them one by one (its `attributes` record would swallow
+  an attribute named `__proto__`). A hostile name refuses with a rule and never
+  makes the import throw: a portal id `__proto__` with an unchanged `k:id`
+  refuses with `S2`; an element or attribute named `constructor`, `toString`,
+  `__proto__` or `hasOwnProperty` refuses with `profile-element` or
+  `profile-attribute`; an event `constructor` (a valid identifier) imports like
+  any other. The XSD patterns of identifiers (step 2) and S2v for variables are
+  still not checked (I7).
+- **Source:** `dcr-engine/src/kumbuka/model.ts`, `readModel` (`addItem`, line
+  114), `emptyGraph` (line 351), line 180; `dcr-engine/src/kumbuka/profile.ts`,
+  `own` (line 27); `dcr-engine/src/kumbuka/safeRead.ts`, `onattribute` (line
+  218). Tests: `test/kumbuka/hostile-ids.test.ts` (lines 20, 35, 47, 64).
+- **Spec:** FORMAT 14 (S2), 10b (identifiers, choice F12); `process-model-file-1.sch`,
+  pattern `S2-identifiers`, at `e14acaa91e45094675aabe2419b71480ea13bf4e`.
+- **Commit:** `52a758064a34770150ffb450afcf495cc5b3c9f6`.
+
