@@ -35,9 +35,10 @@ Unless a fact names another, **Commit** is
 - **Statement:** The mode is decided once, from the namespace declarations on the
   start tag of the root element, before anything else is read. A declaration
   (with any prefix, or as the default namespace) of `urn:kumbuka:process-model:1`
-  makes the document a Kumbuka model. Else a declaration of any other URI that
-  starts with `urn:kumbuka:process-model:` (`:2`, `:0`, `:1.1`, ...) refuses the
-  document with `10c-namespace`, naming the URI. Else the graph goes the upstream
+  makes the document a Kumbuka model, and so does a declaration of any other URI
+  that starts with `urn:kumbuka:process-model:` (`:2`, `:0`, `:1.1`, ...): such a
+  document is refused by the strict reading (I4) with `10c-namespace`, whose
+  message names the URI (I2a). Else the graph goes the upstream
   path (I3), whatever `k:` attributes or declarations stand below the root. To
   find the root, bytes are decoded leniently (a byte order mark of UTF-32 or
   UTF-16, or a leading `<` followed or preceded by NUL, selects that encoding;
@@ -55,6 +56,7 @@ Unless a fact names another, **Commit** is
   rule `check.py` and the corpus (`reading-root-namespace-*.expected.json`) give
   it, because FORMAT 2 places it in 10c ("A reader refuses a namespace it does
   not know (10c)").
+- **Commit:** `b2ad8812dc9beb4807bb65fcc396247b88ddbc0e` (the refusal of another version moved from the mode decision to the strict reading).
 
 ## I2a The mode decision steps over a document type declaration and reads the namespace value as parsed
 
@@ -66,21 +68,31 @@ Unless a fact names another, **Commit** is
   `urn:kumbuka:process-model:...` anywhere in the document decides for the Kumbuka
   mode, whose reading refuses the declaration with `10c-doctype` (I4). So every
   document whose root declares the Kumbuka namespace and that carries a document
-  type declaration is refused with `10c-doctype`. The value of a namespace
-  declaration on the root is compared as a parser reads it: character references
-  and the five predefined entities resolved, a literal tab, line feed or carriage
-  return read as a space (XML 1.0, 3.3.3); `urn:kumbuka:process-model:&#x31;` and
-  `&#49;` are version 1, `&#x32;` is version 2 and refused (`10c-namespace`).
+  type declaration is refused with `10c-doctype`. To decide the mode, the value of
+  a namespace declaration on the root is read as a parser reads it: character
+  references and the five predefined entities resolved, a literal tab, line feed
+  or carriage return read as a space (XML 1.0, 3.3.3); a reference that does not
+  resolve (a malformed one such as `&#xZZ;`, one above U+10FFFF, another entity) is
+  left as written. Every value that then starts with `urn:kumbuka:process-model:`
+  decides for the Kumbuka mode; the mode decision refuses nothing itself. What the
+  value is, is decided by the strict reading on the value `sax` gives, as
+  `check.py` decides on `root.nsmap` after parsing: exactly
+  `urn:kumbuka:process-model:1` (written `1`, `&#x31;` or `&#49;`) is version 1;
+  another version (`:2`, `&#x32;`, `:0`, `:1.1`) is `10c-namespace`; a reference no
+  XML 1.0 parser accepts (`&#xZZ;`, `&#0;`, `&#xD800;`, `&#x110000;`) is
+  `10c-syntax` ("Invalid character entity" of `sax`).
 - **Source:** `dcr-engine/src/kumbuka/rootSniff.ts`, `endOfDeclaration`,
   `attributeValue`, `scanProlog`; `dcr-engine/src/kumbuka/importProcessModel.ts`,
   `decideMode`. Tests: `test/kumbuka/reading-references.test.ts`, "a document
   type declaration does not falsify the mode" (a comment with `[`, `]`, `]>` and an
   apostrophe, entity values with `[` and `]>` in quotes, processing instructions
   with `[` and `]>`, a system literal with `]>`, an unterminated literal) and
-  "character references in the namespace value of the root".
+  "character references in the namespace value of the root" (`&#x31;`, `&#49;`
+  accepted; `&#xZZ;`, `&#0;`, `&#xD800;`, `&#x110000;` refused with `10c-syntax`;
+  `&#x32;` refused with `10c-namespace`).
 - **Spec:** FORMAT 2, 10c, 10d; `check.py` compares the parsed `root.nsmap` and
   refuses a document type declaration after parsing.
-- **Commit:** `974f23cc540477c086886a2e62ce559aa82d412f`.
+- **Commit:** `974f23cc540477c086886a2e62ce559aa82d412f`; the decision by the strict reading `b2ad8812dc9beb4807bb65fcc396247b88ddbc0e`.
 
 ## I3 The upstream path is the unchanged path of dcr-js
 
