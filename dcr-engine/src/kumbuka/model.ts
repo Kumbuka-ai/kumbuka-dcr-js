@@ -11,6 +11,7 @@ import type { DCRGraphS, SubProcess } from "../types";
 import type { Limits } from "./limits";
 import type { XElement } from "./safeRead";
 import { nameOf } from "./profile";
+import { parseKumbukaGuard, pythonRepr, renameGuardVariables } from "./guards";
 import type {
   CallInfo,
   DeclaredRelation,
@@ -52,11 +53,25 @@ interface ReadCall {
   sha256: string;
 }
 
+interface ExpressionRead {
+  id: string;
+  value: string;
+  el: XElement;
+  // the sub-process whose graph holds the expression, or null for the main graph
+  container: string | null;
+  // the relations that name it, as "<kind> <source> -> <target>"
+  relations: string[];
+  named: DeclaredRelation[];
+}
+
 interface ModelRead {
   items: Map<string, Item>;
   order: string[];
   relations: DeclaredRelation[];
   variables: Map<string, ReadVariable>;
+  // variables declared with a domain the reading refused (variable-*)
+  refusedVariables: Set<string>;
+  expressions: ExpressionRead[];
   marking: { executed: string[]; included: string[]; pending: string[] };
   calls: ReadCall[];
 }
@@ -84,11 +99,13 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
     order: [],
     relations: [],
     variables: new Map(),
+    refusedVariables: new Set(),
+    expressions: [],
     marking: { executed: [], included: [], pending: [] },
     calls: [],
   };
   const writeAccesses: Array<{ el: XElement; variable: string; event: string }> = [];
-  const pendingRelations: Array<{ el: XElement; relation: DeclaredRelation; expressions: Map<string, string> }> = [];
+  const pendingRelations: Array<{ el: XElement; relation: DeclaredRelation; expressions: Map<string, ExpressionRead> }> = [];
   const markingRefs: Array<{ el: XElement; list: string[]; id: string }> = [];
   const fail = (rule: string, message: string, el: XElement) =>
     findings.push({ rule, message: `${rule}: ${message}`, ...at(el) });
@@ -139,12 +156,14 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
         if (inner) readGraph(inner, id);
       }
     // expressions are named per graph: a relation names an expression of its own graph
-    const expressions = new Map<string, string>();
+    const expressions = new Map<string, ExpressionRead>();
     for (const list of children(resources, "expressions"))
       for (const el of children(list, "expression")) {
         const id = attr(el, "id")!;
         if (expressions.has(id)) fail("graph-id-duplicate", `the expression ${id} stands twice in its graph`, el);
-        expressions.set(id, attr(el, "value")!);
+        const expression: ExpressionRead = { id, value: attr(el, "value")!, el, container, relations: [], named: [] };
+        expressions.set(id, expression);
+        model.expressions.push(expression);
       }
     for (const list of children(resources, "variables"))
       for (const el of children(list, "variable")) readVariable(el, container);
@@ -200,6 +219,7 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
       else domain = { type: "int", min: Number(min), max: Number(max) };
     } else if (domainName === undefined) fail("variable-domain", `the variable ${id} declares no domain`, el);
     else fail("variable-domain", `the variable ${id} has the unknown domain ${domainName}`, el);
+    if (!domain) model.refusedVariables.add(id);
     if (model.variables.has(id)) {
       fail("graph-id-duplicate", `the variable ${id} stands twice in the model`, el);
       return;
@@ -221,10 +241,14 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
       if (!model.items.has(end))
         fail("graph-reference", `the ${relation.kind} ${relation.source} -> ${relation.target} names ${end}, which the model does not hold`, el);
     if (relation.expressionId !== undefined) {
-      const guard = expressions.get(relation.expressionId);
-      if (guard === undefined)
+      const expression = expressions.get(relation.expressionId);
+      if (expression === undefined)
         fail("graph-reference", `the ${relation.kind} ${relation.source} -> ${relation.target} names the expression ${relation.expressionId}, which its graph does not hold`, el);
-      else relation.guard = guard;
+      else {
+        relation.guard = expression.value;
+        expression.relations.push(`${relation.kind} ${relation.source} -> ${relation.target}`);
+        expression.named.push(relation);
+      }
     }
     model.relations.push(relation);
   }
@@ -268,6 +292,36 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
     });
   }
   return model;
+}
+
+// FORMAT 10b, 14 step 4: every expression of the model is parsed as a guard
+// over the variables declared in its own graph and the graphs enclosing it;
+// a guard that leaves the subset refuses the model (G1 to G1e). The parsed
+// guard hangs at the relations that name it. The variables are those of this
+// model alone.
+function checkGuards(model: ModelRead, findings: Finding[]) {
+  for (const expression of model.expressions) {
+    const visible: { [id: string]: VariableDomain } = {};
+    for (let graph = expression.container; ; graph = model.items.get(graph)!.container) {
+      for (const v of model.variables.values()) if (v.scope === graph) visible[v.id] = v.domain;
+      if (graph === null) break;
+    }
+    const result = parseKumbukaGuard(expression.value, visible);
+    if (result.ok) {
+      for (const relation of expression.named) relation.parsedGuard = result.guard;
+      continue;
+    }
+    // a guard over a variable whose domain is refused is not judged: the
+    // variable finding refuses the model already
+    if (result.rule === "G1v" && result.variable !== undefined && model.refusedVariables.has(result.variable)) continue;
+    findings.push({
+      rule: result.rule,
+      message: `${result.rule}: guard ${expression.id} = ${pythonRepr(expression.value)}: ${result.message}`,
+      expression: expression.id,
+      relations: expression.relations,
+      ...at(expression.el),
+    });
+  }
 }
 
 // a variable refused for its domain still exists for its write accesses
@@ -415,6 +469,7 @@ function place(
   };
   for (const r of model.relations) {
     const declared: DeclaredRelation = { ...r, source: id(r.source), target: id(r.target) };
+    if (r.parsedGuard && prefix !== "") declared.parsedGuard = renameGuardVariables(r.parsedGuard, id);
     graph.kumbuka.relations.push(declared);
     for (const s of resolve(r.source))
       for (const t of resolve(r.target)) {
@@ -499,6 +554,7 @@ function place(
 export function buildGraph(root: XElement, limits: Limits): { graph: KumbukaGraph } | { findings: Finding[] } {
   const findings: Finding[] = [];
   const main = readModel(root, findings);
+  checkGuards(main, findings);
   const embedded = new Map<string, ModelRead>();
   for (const container of children(root, "k:embedded"))
     for (const el of children(container, "k:model")) {
@@ -509,6 +565,9 @@ export function buildGraph(root: XElement, limits: Limits): { graph: KumbukaGrap
       }
       const key = modelKey(attr(el, "process")!, attr(el, "version")!, attr(el, "sha256")!);
       const read = readModel(inner, findings);
+      // an embedded model is a model of its own (FORMAT 10a, 10b): its guards
+      // see its own variables, never the caller's
+      checkGuards(read, findings);
       if (!embedded.has(key)) embedded.set(key, read);
     }
   if (findings.length) return { findings };

@@ -1,0 +1,339 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Pruefung">
+  <k:process id="pruefung" language="de" name="Pruefung" version="1">
+    <k:context ref="einkauf" schema="kontext-einkauf/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="pruefen" k:class="activity" k:id="pruefen">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="zaehlen" k:class="platform" k:id="zaehlen">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="melden" k:class="activity" k:id="melden">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="aufruf" k:class="platform" k:id="aufruf">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="aufruf__return" k:class="platform" k:id="aufruf/return">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="runde" multiInstance="true" k:max="3" k:spawned-by="pruefen" k:multiplicity="rounds" k:id="runde">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <dcrgraph title="runde">
+            <specification>
+              <resources>
+                <events>
+                  <event id="runde__arbeit" k:class="activity" k:id="runde/arbeit">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                  <event id="runde__abschluss" k:class="platform" k:id="runde/abschluss">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                </events>
+                <subProcesses></subProcesses>
+                <labels></labels>
+                <labelMappings></labelMappings>
+                <expressions>
+                  <expression id="r1" value="runde__arbeit___fertig &amp;&amp; pruefen___eilig"></expression>
+                </expressions>
+                <variables>
+                  <variable id="runde__arbeit___fertig" k:domain="bool" k:name="runde/arbeit.fertig"></variable>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                    <writeAccess eventId="runde__arbeit" variableId="runde__arbeit___fertig"></writeAccess>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                  <condition expressionId="r1" sourceId="runde__arbeit" targetId="runde__abschluss">
+                    <custom>
+                      <id id="condition_runde__arbeit_runde__abschluss"></id>
+                    </custom>
+                  </condition>
+                </conditions>
+                <responses></responses>
+                <coresponses></coresponses>
+                <excludes></excludes>
+                <includes></includes>
+                <milestones></milestones>
+                <updates></updates>
+                <spawns></spawns>
+                <templateSpawns></templateSpawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <globalStore></globalStore>
+                <executed></executed>
+                <included>
+                  <event id="runde__arbeit"></event>
+                  <event id="runde__abschluss"></event>
+                </included>
+                <pendingResponses></pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+        <subProcess id="aufruf__section" k:spawned-by="aufruf" k:multiplicity="section" k:id="aufruf/section">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+        <expression id="g1" value="pruefen___eilig"></expression>
+        <expression id="g2" value="pruefen___outcome = 2"></expression>
+        <expression id="g3" value="sys___zaehlen___runden &lt; 3"></expression>
+        <expression id="g4" value="pruefen___betrag + 1 &gt; 999999999999999"></expression>
+      </expressions>
+      <variables>
+        <variable id="pruefen___eilig" k:domain="bool" k:name="pruefen.eilig"></variable>
+        <variable id="pruefen___outcome" k:domain="enum" k:name="pruefen.outcome" k:values="ok nok offen"></variable>
+        <variable id="sys___zaehlen___runden" k:domain="int" k:max="3" k:min="0" k:name="sys.zaehlen.runden"></variable>
+        <variable id="pruefen___betrag" k:domain="int" k:max="999999999999999" k:min="999999999999000" k:name="pruefen.betrag"></variable>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess eventId="pruefen" variableId="pruefen___eilig"></writeAccess>
+          <writeAccess eventId="pruefen" variableId="pruefen___outcome"></writeAccess>
+          <writeAccess eventId="zaehlen" variableId="sys___zaehlen___runden"></writeAccess>
+          <writeAccess eventId="pruefen" variableId="pruefen___betrag"></writeAccess>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition expressionId="g1" sourceId="pruefen" targetId="melden">
+          <custom>
+            <id id="condition_pruefen_melden"></id>
+          </custom>
+        </condition>
+        <condition sourceId="aufruf" targetId="aufruf__return">
+          <custom>
+            <id id="condition_aufruf_aufruf__return"></id>
+          </custom>
+        </condition>
+      </conditions>
+      <responses>
+        <response expressionId="g2" sourceId="pruefen" targetId="melden">
+          <custom>
+            <id id="response_pruefen_melden"></id>
+          </custom>
+        </response>
+      </responses>
+      <coresponses></coresponses>
+      <excludes>
+        <exclude expressionId="g4" sourceId="pruefen" targetId="zaehlen">
+          <custom>
+            <id id="exclude_pruefen_zaehlen"></id>
+          </custom>
+        </exclude>
+      </excludes>
+      <includes>
+        <include expressionId="g3" sourceId="zaehlen" targetId="melden">
+          <custom>
+            <id id="include_zaehlen_melden"></id>
+          </custom>
+        </include>
+      </includes>
+      <milestones>
+        <milestone sourceId="aufruf" targetId="aufruf__return">
+          <custom>
+            <id id="milestone_aufruf_aufruf__return"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="aufruf__section" targetId="aufruf__return">
+          <custom>
+            <id id="milestone_aufruf__section_aufruf__return"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="pruefen" targetId="runde">
+          <custom>
+            <id id="spawn_pruefen_runde"></id>
+          </custom>
+        </spawn>
+        <spawn sourceId="aufruf" targetId="aufruf__section">
+          <custom>
+            <id id="spawn_aufruf_aufruf__section"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="pruefen"></event>
+        <event id="zaehlen"></event>
+        <event id="melden"></event>
+        <event id="aufruf"></event>
+        <event id="aufruf__return"></event>
+      </included>
+      <pendingResponses></pendingResponses>
+    </marking>
+  </runtime>
+  <k:admission>
+    <k:activity event="pruefen" kind="review">
+      <k:executor role="einkauf"></k:executor>
+    </k:activity>
+    <k:activity event="melden" kind="review">
+      <k:executor role="einkauf"></k:executor>
+    </k:activity>
+  </k:admission>
+  <k:schedule>
+    <k:call event="aufruf" process="teil" sha256="0000000000000000000000000000000000000000000000000000000000000000" version="1"></k:call>
+  </k:schedule>
+  <k:embedded>
+    <k:model process="teil" sha256="0000000000000000000000000000000000000000000000000000000000000000" version="1">
+      <dcrgraph title="Teil">
+        <k:process id="teil" language="de" name="Teil" version="1">
+          <k:context ref="einkauf" schema="kontext-einkauf/1"></k:context>
+          <k:start mode="person"></k:start>
+        </k:process>
+        <specification>
+          <resources>
+            <events>
+              <event id="teil" k:class="activity" k:id="teil">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+              <event id="weiter" k:class="platform" k:id="weiter">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+            </events>
+            <subProcesses></subProcesses>
+            <labels></labels>
+            <labelMappings></labelMappings>
+            <expressions>
+              <expression id="t1" value="teil___ok"></expression>
+            </expressions>
+            <variables>
+              <variable id="teil___ok" k:domain="bool" k:name="teil.ok"></variable>
+            </variables>
+            <variableAccesses>
+              <writeAccesses>
+                <writeAccess eventId="teil" variableId="teil___ok"></writeAccess>
+              </writeAccesses>
+            </variableAccesses>
+          </resources>
+          <constraints>
+            <conditions>
+              <condition expressionId="t1" sourceId="teil" targetId="weiter">
+                <custom>
+                  <id id="condition_teil_weiter"></id>
+                </custom>
+              </condition>
+            </conditions>
+            <responses></responses>
+            <coresponses></coresponses>
+            <excludes></excludes>
+            <includes></includes>
+            <milestones></milestones>
+            <updates></updates>
+            <spawns></spawns>
+            <templateSpawns></templateSpawns>
+          </constraints>
+        </specification>
+        <runtime>
+          <marking>
+            <globalStore></globalStore>
+            <executed></executed>
+            <included>
+              <event id="teil"></event>
+              <event id="weiter"></event>
+            </included>
+            <pendingResponses></pendingResponses>
+          </marking>
+        </runtime>
+        <k:admission>
+          <k:activity event="teil" kind="review">
+            <k:executor role="einkauf"></k:executor>
+          </k:activity>
+        </k:admission>
+      </dcrgraph>
+    </k:model>
+  </k:embedded>
+</dcrgraph>

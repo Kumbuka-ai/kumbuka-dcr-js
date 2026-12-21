@@ -79,6 +79,12 @@ describe("Kumbuka model: graph", () => {
       target: "liefern",
       expressionId: "g1",
       guard: "bestellen___eilig",
+      // since stage V1.2 the guard is parsed too (docs/facts/guards.md)
+      parsedGuard: {
+        text: "bestellen___eilig",
+        root: { kind: "variable", variable: "bestellen___eilig" },
+        variables: { bestellen___eilig: { type: "bool" } },
+      },
     });
     expect(g.guardMap).toBeUndefined();
     expect(g.responseTo["bestellen"]).toEqual(new Set(["liefern"]));

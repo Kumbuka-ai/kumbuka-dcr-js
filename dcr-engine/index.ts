@@ -69,6 +69,18 @@ import {
 } from "./src/extraction";
 import { importProcessModel, decideMode, type ImportOptions } from "./src/kumbuka/importProcessModel";
 import { DEFAULT_LIMITS, type Limits, type LimitName } from "./src/kumbuka/limits";
+import { parseKumbukaGuard, evaluateKumbukaGuard, MAX_GUARD_DEPTH } from "./src/kumbuka/guards";
+import type {
+  ParsedGuard,
+  GuardNode,
+  SumNode,
+  Relop,
+  GuardRule,
+  GuardParse,
+  GuardValue,
+  GuardAssignment,
+  GuardEvaluation,
+} from "./src/kumbuka/guards";
 import type {
   ImportResult,
   Finding,
@@ -167,4 +179,16 @@ export {
   type Variable,
   type VariableDomain,
   type CallInfo,
+  parseKumbukaGuard,
+  evaluateKumbukaGuard,
+  MAX_GUARD_DEPTH,
+  type ParsedGuard,
+  type GuardNode,
+  type SumNode,
+  type Relop,
+  type GuardRule,
+  type GuardParse,
+  type GuardValue,
+  type GuardAssignment,
+  type GuardEvaluation,
 };

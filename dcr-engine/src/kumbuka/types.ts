@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { DCRGraphS, Event, EventMap } from "../types";
+import type { ParsedGuard } from "./guards";
 import type { LimitName } from "./limits";
 
 export const KUMBUKA_NS = "urn:kumbuka:process-model:1";
@@ -17,6 +18,12 @@ export interface Finding {
   line?: number;
   column?: number;
   element?: string;
+  // a guard finding: the expression and the relations that name it, each as
+  // "<kind> <source> -> <target>" with the identifiers of the model document
+  expression?: string;
+  relations?: string[];
+  // a warning about dropped guards: the expressions dropped
+  expressions?: string[];
 }
 
 export type RelationKind =
@@ -28,14 +35,15 @@ export type RelationKind =
   | "spawn";
 
 // A relation as the model document declares it, before nests are resolved
-// onto their members. The guard is kept as text and is neither parsed nor
-// evaluated here.
+// onto their members. A guard is kept as text (`guard`) and parsed
+// (`parsedGuard`, src/kumbuka/guards.ts); the engine does not evaluate it yet.
 export interface DeclaredRelation {
   kind: RelationKind;
   source: Event;
   target: Event;
   expressionId?: string;
   guard?: string;
+  parsedGuard?: ParsedGuard;
   spawnType?: string;
 }
 
