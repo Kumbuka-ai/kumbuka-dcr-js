@@ -49,9 +49,11 @@ const IDENTIFIER = /^[a-z][a-z0-9_]*$/;
 // a token after any number of spaces (U+0020 only: a tab or a line break is no separator)
 const LEXEME = / *(\|\||&&|!=|<=|>=|[=<>!()+\-]|[0-9]+|[a-z][a-z0-9_]*)/y;
 
-// A name is read only as an own property: the names of Object.prototype
-// (`constructor`, `toString`, `__proto__`, ...) are valid identifiers of the
-// grammar and must never find an inherited member.
+// A name is read only as an own property, so that a key from the model
+// document never finds an inherited member: of the names of Object.prototype,
+// `constructor` is an identifier of the grammar (FORMAT 10b) and a variable
+// like any other; `toString`, `__proto__` and the others are no identifiers
+// (upper-case letter, leading `_`) and never reach a lookup from a guard.
 export function ownValue<T>(record: { [name: string]: T }, name: string): T | undefined {
   return Object.prototype.hasOwnProperty.call(record, name) ? record[name] : undefined;
 }

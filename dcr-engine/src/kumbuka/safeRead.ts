@@ -211,12 +211,21 @@ function parseChecked(text: string, limits: Limits): ReadResult {
   parser.oncdata = (t: string) => {
     run += t;
   };
+  // the attributes of the next tag, as sax reports them one by one: its
+  // `attributes` record is an ordinary object, in which an attribute named
+  // `__proto__` would vanish into the prototype
+  let tagAttributes: sax.QualifiedAttribute[] = [];
+  parser.onattribute = (a: sax.QualifiedAttribute | { name: string; value: string }) => {
+    tagAttributes.push(a as sax.QualifiedAttribute);
+  };
   parser.onopentag = (tag: sax.Tag | sax.QualifiedTag) => {
     flush();
     const node = tag as sax.QualifiedTag;
+    const tagged = tagAttributes;
+    tagAttributes = [];
     const own = new Map<string, string>();
     const attributes: XAttribute[] = [];
-    for (const a of Object.values(node.attributes)) {
+    for (const a of tagged) {
       if (a.name === "xmlns" || a.name.startsWith("xmlns:") || a.uri === XMLNS) {
         const prefix = a.name === "xmlns" ? "" : a.name.slice(6);
         own.set(prefix, a.value);
@@ -234,7 +243,7 @@ function parseChecked(text: string, limits: Limits): ReadResult {
       line: parser.line + 1,
       column: parser.column,
     };
-    for (const a of Object.values(node.attributes)) resolved(a.value, `the value of ${a.name} on ${node.name}`, element);
+    for (const a of tagged) resolved(a.value, `the value of ${a.name} on ${node.name}`, element);
     const parent = stack[stack.length - 1];
     if (parent) parent.element.children.push(element);
     else root = element;

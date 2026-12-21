@@ -22,6 +22,10 @@ interface ElementSpec {
   skip?: true;
 }
 
+// a name of the document is looked up only as an own property: `constructor`
+// or `__proto__` must never find a member of Object.prototype
+const own = (record: object, name: string) => Object.prototype.hasOwnProperty.call(record, name);
+
 const relations = (element: string): ElementSpec => ({ children: { [element]: "Relation" } });
 
 export const SPECS: { [name: string]: ElementSpec } = {
@@ -157,7 +161,7 @@ export function checkProfile(root: XElement): Finding[] {
     const allowed = spec.attributes ?? {};
     for (const a of el.attributes) {
       const name = nameOf(a.uri, a.local);
-      if (name !== null && name in allowed) continue;
+      if (name !== null && own(allowed, name)) continue;
       const rule = a.uri === KUMBUKA_NS ? "k-attribute" : "profile-attribute";
       findings.push({ rule, message: `${rule}: the attribute ${a.name} is not known on ${el.name}`, ...at(el) });
     }
@@ -173,7 +177,7 @@ export function checkProfile(root: XElement): Finding[] {
     const children: { [name: string]: SpecName } = spec.children ?? {};
     for (const child of el.children) {
       const name = nameOf(child.uri, child.local);
-      if (name !== null && name in children) {
+      if (name !== null && own(children, name)) {
         visit(child, children[name]);
         continue;
       }

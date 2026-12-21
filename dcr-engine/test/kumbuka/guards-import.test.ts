@@ -359,4 +359,61 @@ describe("a graph without the root declaration: the warning comes from the struc
     if (!result.ok) return;
     expect(result.warnings.map((w) => w.rule)).toEqual(["upstream-guards-unread"]);
   });
+
+  // only the relations upstream reads count: dcrgraph/specification/constraints/<group>/<relation>
+  it("names no expression for relation markup outside the constraints of a graph", async () => {
+    const plain = fixture("upstream-k-below-root.xml");
+    const xml = variant(
+      "upstream-k-below-root.xml",
+      "      <labels></labels>\n      <labelMappings></labelMappings>\n      <expressions>",
+      '      <labels></labels>\n      <labelMappings></labelMappings>\n      <conditions><condition expressionId="fake" sourceId="bestellen" targetId="liefern"></condition></conditions>\n      <expressions>'
+    );
+    const result = await importProcessModel(xml);
+    expect(result.ok && result.mode).toBe("upstream");
+    if (!result.ok) return;
+    expect(result.graph).toEqual(await upstreamReference(xml));
+    expect(result.graph).toEqual(await upstreamReference(plain));
+    expect(result.warnings.map((w) => w.expressions)).toEqual([["g1"]]);
+    expect(result.warnings[0].message).not.toContain("fake");
+  });
+
+  it("names no expression for relation markup in CDATA under resources", async () => {
+    const xml = variant(
+      "upstream-k-below-root.xml",
+      "      <labels></labels>\n      <labelMappings></labelMappings>\n      <expressions>",
+      '      <labels></labels>\n      <labelMappings></labelMappings>\n      <![CDATA[<conditions><condition expressionId="fake" sourceId="bestellen" targetId="liefern"></condition></conditions>]]>\n      <expressions>'
+    );
+    const result = await importProcessModel(xml);
+    expect(result.ok && result.mode).toBe("upstream");
+    if (!result.ok) return;
+    expect(result.graph).toEqual(await upstreamReference(xml));
+    expect(result.warnings.map((w) => w.expressions)).toEqual([["g1"]]);
+  });
+
+  it("names an expression id of two graphs once per graph, each with its own text", async () => {
+    // the graph of the sub-process gets an expression g1 of its own and a relation that names it
+    let xml = variant(
+      "upstream-k-below-root.xml",
+      "                <expressions></expressions>",
+      '                <expressions><expression id="g1" value="anders"></expression></expressions>'
+    );
+    const from = "                <conditions></conditions>";
+    expect(xml.split(from).length).toBe(2);
+    xml = xml.replace(
+      from,
+      '                <conditions><condition expressionId="g1" sourceId="runde__arbeit" targetId="runde__arbeit"><custom><id id="c_runde"></id></custom></condition></conditions>'
+    );
+    const result = await importProcessModel(xml);
+    expect(result.ok && result.mode).toBe("upstream");
+    if (!result.ok) return;
+    expect(result.graph).toEqual(await upstreamReference(xml));
+    expect(result.warnings).toEqual([
+      {
+        rule: "upstream-guards-dropped",
+        expressions: ["g1", "g1"],
+        message:
+          'upstream-guards-dropped: 2 relation(s) name a guard expression; the upstream import drops them: g1 = "bestellen___eilig", g1 = "anders"',
+      },
+    ]);
+  });
 });

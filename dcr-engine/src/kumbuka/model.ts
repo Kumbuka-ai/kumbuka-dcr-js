@@ -11,7 +11,7 @@ import type { DCRGraphS, SubProcess } from "../types";
 import type { Limits } from "./limits";
 import type { XElement } from "./safeRead";
 import { nameOf } from "./profile";
-import { ownRecord, parseKumbukaGuard, pythonRepr, renameGuardVariables } from "./guards";
+import { ownRecord, ownValue, parseKumbukaGuard, pythonRepr, renameGuardVariables } from "./guards";
 import type {
   CallInfo,
   DeclaredRelation,
@@ -111,6 +111,10 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
     findings.push({ rule, message: `${rule}: ${message}`, ...at(el) });
 
   const addItem = (item: Item) => {
+    // S2 (FORMAT 17, 10b choice F12): the portal id of an event, a nest or a
+    // sub-process is its k:id with every "/" written "__"
+    if (item.id !== item.kumbukaId.split("/").join("__"))
+      fail("S2", `portal id ${item.id} is not k:id ${item.kumbukaId} with / written as __.`, item.el);
     if (model.items.has(item.id)) {
       fail("graph-id-duplicate", `the identifier ${item.id} stands twice in the model`, item.el);
       return false;
@@ -173,7 +177,7 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
           writeAccesses.push({ el, variable: attr(el, "variableId")!, event: attr(el, "eventId")! });
     const constraints = spec && child(spec, "constraints");
     for (const group of constraints?.children ?? []) {
-      const kind = RELATION_KINDS[group.local];
+      const kind = ownValue(RELATION_KINDS, group.local);
       if (!kind) continue;
       for (const el of group.children) {
         const relation: DeclaredRelation = { kind, source: attr(el, "sourceId")!, target: attr(el, "targetId")! };
@@ -339,29 +343,33 @@ function hasVariableElement(root: XElement, id: string): boolean {
 
 const modelKey = (process: string, version: string, sha256: string) => `${process}@${version}#${sha256}`;
 
+// Every record of the graph is keyed by identifiers of the model document and
+// is created without prototype, because those keys come from input that may be
+// hostile: a key such as `constructor` must never find a member of
+// Object.prototype. (`__proto__` is no identifier by FORMAT 10b; S2 refuses a
+// portal id that does not encode its k:id.)
 function emptyGraph(): KumbukaGraph {
   return {
     events: new Set(),
     labels: new Set(),
-    labelMap: {},
-    labelMapInv: {},
+    labelMap: ownRecord([]),
+    labelMapInv: ownRecord([]),
     roles: new Set(),
-    roleMap: {},
-    subProcesses: {},
-    subProcessMap: {},
-    conditionsFor: {},
-    milestonesFor: {},
-    responseTo: {},
-    includesTo: {},
-    excludesTo: {},
+    roleMap: ownRecord([]),
+    subProcesses: ownRecord([]),
+    subProcessMap: ownRecord([]),
+    conditionsFor: ownRecord([]),
+    milestonesFor: ownRecord([]),
+    responseTo: ownRecord([]),
+    includesTo: ownRecord([]),
+    excludesTo: ownRecord([]),
     marking: { executed: new Map(), included: new Set(), pending: new Map() },
     kumbuka: {
-      events: {},
-      nests: {},
-      subProcesses: {},
+      events: ownRecord([]),
+      nests: ownRecord([]),
+      subProcesses: ownRecord([]),
       relations: [],
-      spawnsTo: {},
-      // without prototype: a variable or an event may be called `__proto__`
+      spawnsTo: ownRecord([]),
       variables: ownRecord([]),
       writes: ownRecord([]),
       calls: [],

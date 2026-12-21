@@ -63,18 +63,43 @@ const RELATIONS: { [container: string]: string } = {
 // the structure of the document, as the upstream path reads it: `sax` in strict
 // mode without namespaces and with its default entities, the parser and the
 // options under the `xml2js` of the portal converter, so that what that path
-// reads this reading reads too. A relation is an element `condition`,
-// `response`, `include`, `exclude`, `milestone` or `spawn` in its container
-// (`conditions`, ...) with an `expressionId`; it names the `expression` of that
-// id in the `expressions` of its own `dcrgraph`. Comments, processing
-// instructions and character data are no elements. The graph is not touched.
+// reads this reading reads too. Only the relations the portal converter reads
+// count, on its path: `dcrgraph/specification/constraints/<group>/<relation>`
+// of the root graph and of the graph of every sub-process of the root
+// (`dcrgraph/specification/resources/subProcesses/subProcess/dcrgraph`), each
+// time the first `specification`, `constraints`, `resources`, `subProcesses`,
+// group and inner `dcrgraph`, as `xml2js` gives the converter `[0]`. A relation
+// is a `condition`, `response`, `include`, `exclude`, `milestone` or `spawn` in
+// its group (`conditions`, ...) with an `expressionId`; it names the
+// `expression` of that id in `specification/resources/expressions` of its own
+// graph. Comments, processing instructions and character data are no elements.
+// The graph is not touched.
 function droppedGuards(text: string): Finding | null {
   interface Graph {
     expressions: Map<string, string>;
     named: string[];
   }
+  type Role =
+    | "graph"
+    | "specification"
+    | "constraints"
+    | "group"
+    | "resources"
+    | "expressions"
+    | "subProcesses"
+    | "subProcess"
+    | "other";
+  interface Frame {
+    name: string;
+    role: Role;
+    graph?: Graph;
+    // the root graph is depth 0, the graph of a sub-process of the root depth 1
+    depth: number;
+    // the names of the children seen so far, for "the first"
+    seen: Set<string>;
+  }
   const graphs: Graph[] = [];
-  const open: Array<{ name: string; graph: Graph | undefined }> = [];
+  const open: Frame[] = [];
   const parser = sax.parser(true, {});
   parser.onerror = (e: Error) => {
     throw e;
@@ -86,19 +111,38 @@ function droppedGuards(text: string): Finding | null {
       return typeof value === "string" ? value : value?.value;
     };
     const parent = open[open.length - 1];
-    let graph = parent?.graph;
-    if (name === "dcrgraph") {
-      graph = { expressions: new Map(), named: [] };
-      graphs.push(graph);
-    } else if (graph && parent.name === "expressions" && name === "expression") {
+    const first = parent ? !parent.seen.has(name) : true;
+    parent?.seen.add(name);
+    let frame: Frame = { name, role: "other", graph: parent?.graph, depth: parent?.depth ?? 0, seen: new Set() };
+    const as = (role: Role) => (frame = { ...frame, role });
+    if (!parent) {
+      if (name === "dcrgraph") {
+        frame.graph = { expressions: new Map(), named: [] };
+        graphs.push(frame.graph);
+        as("graph");
+      }
+    } else if (parent.role === "graph" && name === "specification" && first) as("specification");
+    else if (parent.role === "specification" && name === "constraints" && first) as("constraints");
+    else if (parent.role === "specification" && name === "resources" && first) as("resources");
+    else if (parent.role === "constraints" && Object.prototype.hasOwnProperty.call(RELATIONS, name) && first) as("group");
+    else if (parent.role === "group" && RELATIONS[parent.name] === name) {
+      const id = attribute("expressionId");
+      if (id !== undefined) parent.graph!.named.push(id);
+    } else if (parent.role === "resources" && name === "expressions") as("expressions");
+    else if (parent.role === "resources" && name === "subProcesses" && first && parent.depth === 0) as("subProcesses");
+    else if (parent.role === "expressions" && name === "expression") {
       const id = attribute("id");
       const value = attribute("value");
+      const graph = parent.graph!;
       if (id !== undefined && value !== undefined && !graph.expressions.has(id)) graph.expressions.set(id, value);
-    } else if (graph && parent && Object.prototype.hasOwnProperty.call(RELATIONS, parent.name) && RELATIONS[parent.name] === name) {
-      const id = attribute("expressionId");
-      if (id !== undefined) graph.named.push(id);
+    } else if (parent.role === "subProcesses" && name === "subProcess") as("subProcess");
+    else if (parent.role === "subProcess" && name === "dcrgraph" && first) {
+      frame.graph = { expressions: new Map(), named: [] };
+      frame.depth = 1;
+      graphs.push(frame.graph);
+      as("graph");
     }
-    open.push({ name, graph });
+    open.push(frame);
   };
   parser.onclosetag = () => {
     open.pop();
