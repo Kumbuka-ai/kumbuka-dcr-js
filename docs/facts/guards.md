@@ -231,15 +231,23 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   id in `specification/resources/expressions` of its own graph, and the same id
   in two graphs is named once per graph with its own text. Relation markup
   anywhere else (under `resources`, in a comment, in CDATA) names nothing; a
-  `>` in a value is part of the text. When the document cannot be read before
-  its root closes, the import warns with `upstream-guards-unread` instead and
-  names no expression; where the converter cannot read the relations of the
-  object, it refuses the graph, the import fails with `upstream-import`, and no
-  warning is given. The graph is the upstream result, also for a graph with
+  `>` in a value is part of the text. When `portalObject` cannot read the
+  document before its root closes, `droppedGuards` gives
+  `upstream-guards-unread` and names no expression; that warning reaches the
+  caller only when the upstream import succeeds all the same, which the tests
+  observe only with an upstream function put in through `options.upstream`. On
+  the built-in upstream path the portal converter reads the same document with
+  the same `sax` and fails too, so the import ends with `ok: false`,
+  `upstream-import` and no warning (the failure result carries no warnings).
+  Likewise, where the converter cannot read the relations of the object, it
+  refuses the graph, the import fails with `upstream-import`, and no warning is
+  given. The graph is the upstream result, also for a graph with
   guards and `k:` attributes below the root, and also when a guard is outside
   the subset.
 - **Source:** `dcr-engine/src/kumbuka/importProcessModel.ts`, `portalObject`
-  (line 63), `droppedGuards` (line 154). Tests: `guards-import.test.ts` "imports
+  (line 63), `droppedGuards` (line 154, `upstream-guards-unread` lines 158-163),
+  `importProcessModel` (warnings lines 223-228, the failure without warnings
+  lines 229-235); `upstreamPath.ts`, `upstreamImport` (lines 45-48). Tests: `guards-import.test.ts` "imports
   a foreign graph with guards and k: attributes below the root with the upstream
   result and names the dropped guards" (line 227), "does not check the guards of
   a foreign graph ..." (line 243), "names no expression for relation markup
@@ -253,7 +261,11 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   `upstream-warning-selection.test.ts` "names the guard of a response that is
   the first child of conditions" (line 42), "names the guard of a templateSpawn
   under templateSpawns" (line 54), "names no guard of a relation that is not
-  named like the first child of its group" (line 73); `mode.test.ts`.
+  named like the first child of its group" (line 73), "fails with
+  upstream-import and gives no warning" (line 89, the unclosed root on the
+  built-in upstream path; against "warns that the guards could not be read
+  when the structural reading fails" of `guards-import.test.ts`, line 354,
+  which puts in a succeeding upstream function); `mode.test.ts`.
 - **Spec:** fork specification section 1; M 11.1.
 
 ## G-F11 A function call is read as a name

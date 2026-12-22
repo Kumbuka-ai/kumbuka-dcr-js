@@ -84,3 +84,18 @@ describe("a graph without the root declaration: the warning follows the selectio
     expect(result.warnings).toEqual([]);
   });
 });
+
+describe("a graph without the root declaration whose root is not closed, on the built-in upstream path", () => {
+  it("fails with upstream-import and gives no warning", async () => {
+    const xml = variant(SOURCE, "  </runtime>\n</dcrgraph>\n", "  </runtime>\n");
+    expect(xml.endsWith("  </runtime>\n")).toBe(true);
+    const result = await importProcessModel(xml);
+    expect(result.ok).toBe(false);
+    expect(result.mode).toBe("upstream");
+    expect(Object.prototype.hasOwnProperty.call(result, "warnings")).toBe(false);
+    if (result.ok) return;
+    expect(result.findings).toEqual([
+      { rule: "upstream-import", message: "upstream-import: the upstream portal converter refused the graph" },
+    ]);
+  });
+});

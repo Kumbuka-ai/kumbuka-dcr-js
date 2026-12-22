@@ -345,7 +345,7 @@ Unless a fact names another, **Commit** is
   | `call-event-unknown`, `call-section-missing`, `call-section-graph`, `call-embedded-missing`, `call-cycle`, `call-expansion` | 6 | I10 |
   | `upstream-import` | 7 | the upstream path refused a graph without the root declaration |
   | `upstream-guards-dropped` | 7 | warning: the upstream path drops the guards of a graph without the root declaration; `expressions` names them (`guards.md` G-F10) |
-  | `upstream-guards-unread` | 7 | warning: the relations and expressions of a graph without the root declaration could not be read structurally (`guards.md` G-F10) |
+  | `upstream-guards-unread` | 7 | warning of `droppedGuards`: the relations and expressions of a graph without the root declaration could not be read structurally; it reaches the caller only when the upstream import succeeds all the same (observed only with an upstream function put in through `options.upstream`); on the built-in upstream path such a document ends with `upstream-import` and no warning (`guards.md` G-F10) |
   | `G1`, `G1v`, `G1b`, `G1i`, `G1e` | V1.2 | a guard outside the subset of FORMAT 10b, one rule per part (`guards.md` G-F3) |
 
 - **Source:** `dcr-engine/src/kumbuka/safeRead.ts`, `profile.ts`, `model.ts`,
