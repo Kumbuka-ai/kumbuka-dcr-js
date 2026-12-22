@@ -19,3 +19,28 @@ export function variant(name: string, from: string, to: string): string {
 }
 
 export const rules = (findings: Array<{ rule: string }>) => [...new Set(findings.map((f) => f.rule))];
+
+// The unchanged upstream path, written out here on its own so that a
+// comparison does not rest on the importer's code: the portal converter of
+// the modeler, the dcr-js moddle, the shapes the diagram-js importer builds,
+// moddleToDCR.
+export async function upstreamReference(xml: string) {
+  const { moddleToDCR } = await import("../../index");
+  const converter = (await import("../../../modeler/lib/DCRPortalConverter" as string)).default;
+  const DCRModdle = (await import("../../../modeler/lib/moddle/index.js" as string)).default;
+  const dcrjsXml = await converter(xml);
+  if (typeof dcrjsXml !== "string") throw new Error("the upstream portal converter refused the graph");
+  const { rootElement } = await DCRModdle().fromXML(dcrjsXml, "dcr:Definitions");
+  const shapes: any[] = [];
+  const walk = (bo: any): any => {
+    const shape = { id: bo.id, type: bo.$type, businessObject: bo, children: [] as any[] };
+    shapes.push(shape);
+    for (const c of bo.boardElements ?? []) shape.children.push(walk(c));
+    return shape;
+  };
+  walk(rootElement.rootElements[0]);
+  return moddleToDCR({
+    filter: (f: (s: any) => boolean) => shapes.filter(f),
+    get: (id: string) => shapes.find((s) => s.id === id),
+  });
+}

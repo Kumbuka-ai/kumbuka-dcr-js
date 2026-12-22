@@ -79,6 +79,12 @@ describe("Kumbuka model: graph", () => {
       target: "liefern",
       expressionId: "g1",
       guard: "bestellen___eilig",
+      // since stage V1.2 the guard is parsed too (docs/facts/guards.md)
+      parsedGuard: {
+        text: "bestellen___eilig",
+        root: { kind: "variable", variable: "bestellen___eilig" },
+        variables: { bestellen___eilig: { type: "bool" } },
+      },
     });
     expect(g.guardMap).toBeUndefined();
     expect(g.responseTo["bestellen"]).toEqual(new Set(["liefern"]));
@@ -107,7 +113,7 @@ describe("Kumbuka model: graph", () => {
   });
 
   it("refuses an identifier that stands twice in the model", async () => {
-    const again = '<event id="liefern" k:class="platform" k:id="liefern/2"><custom><visualization><location xLoc="0" yLoc="0"></location><size height="150" width="130"></size></visualization><eventData></eventData></custom></event>';
+    const again = '<event id="liefern" k:class="platform" k:id="liefern"><custom><visualization><location xLoc="0" yLoc="0"></location><size height="150" width="130"></size></visualization><eventData></eventData></custom></event>';
     const storno = '<event id="storno" k:class="activity" k:id="storno">';
     expect(await refused(variant(SOURCE, storno, again + storno))).toEqual(["graph-id-duplicate"]);
   });

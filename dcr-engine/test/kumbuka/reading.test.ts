@@ -246,7 +246,7 @@ describe("reading safely: the limits, at and above", () => {
     // the location stands at depth 8 + n
     const chain = (n: number) => {
       let xml = event("tief");
-      for (let i = n; i >= 1; i--) xml = `<event id="tief_${i}" type="nesting" k:id="tief/${i}">${VIS}${xml}</event>`;
+      for (let i = n; i >= 1; i--) xml = `<event id="tief__${i}" type="nesting" k:id="tief/${i}">${VIS}${xml}</event>`;
       return after(EVENTS, xml + "\n");
     };
     await accepted(chain(56));

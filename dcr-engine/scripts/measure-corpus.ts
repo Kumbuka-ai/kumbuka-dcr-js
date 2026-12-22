@@ -6,6 +6,11 @@
 // expected verdict, the observed verdict and whether they agree. The corpus is
 // read where it lies; nothing of it is copied. Not part of CI and not a test.
 //
+// Since stage V1.2 it also reports the guards: the hostile documents whose
+// expectation names a guard rule (refused with it), and for every accepted
+// Kumbuka model how many guarded relations carry a parsed guard (all, for the
+// examples of the format).
+//
 // Usage: yarn workspace dcr-engine measure-corpus <spec checkout> [<dir of make_large.py output>]
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -19,6 +24,8 @@ interface Expectation {
   rule?: string;
   limit?: LimitName;
   limits?: Partial<Limits>;
+  // every guard of the model parsed (stage V1.2)
+  guards?: boolean;
 }
 
 interface Row {
@@ -43,10 +50,15 @@ function hostileExpectation(json: any): Expectation {
   return { verdict: "refused", rule: json.rule, ...(above ? { limit: above } : {}) };
 }
 
+const GUARD_RULES = ["G1", "G1v", "G1b", "G1i", "G1e"];
+
 const describeExpected = (e: Expectation) =>
   e.verdict === "accepted"
-    ? `accepted${e.limits && Object.keys(e.limits).length ? ` (${JSON.stringify(e.limits)})` : ""}`
+    ? `accepted${e.limits && Object.keys(e.limits).length ? ` (${JSON.stringify(e.limits)})` : ""}${e.guards ? ", every guard parsed" : ""}`
     : `refused ${e.rule}${e.limit ? ` ${e.limit}` : ""}`;
+
+const guarded = (r: ImportResult) =>
+  r.ok && r.mode === "kumbuka" ? r.graph.kumbuka.relations.filter((x) => x.expressionId !== undefined) : [];
 
 function describeObserved(r: ImportResult): string {
   if (r.ok) {
@@ -54,7 +66,9 @@ function describeObserved(r: ImportResult): string {
     if (r.mode === "upstream") return `accepted (upstream, ${g.events.size} events)`;
     const k = r.graph.kumbuka;
     const calls = k.calls.length ? `, ${k.calls.length} call(s) placed: ${k.calls.map((c) => `${c.section} <- ${c.process}@${c.version}`).join("; ")}` : "";
-    return `accepted (kumbuka, ${g.events.size} events, ${k.relations.length} relations, ${Object.keys(k.variables).length} variables${calls})`;
+    const guards = guarded(r);
+    const parsed = guards.filter((x) => x.parsedGuard !== undefined).length;
+    return `accepted (kumbuka, ${g.events.size} events, ${k.relations.length} relations, ${Object.keys(k.variables).length} variables, ${parsed} of ${guards.length} guarded relations with a parsed guard${calls})`;
   }
   const first = r.findings
     .slice(0, 3)
@@ -64,7 +78,7 @@ function describeObserved(r: ImportResult): string {
 }
 
 function agrees(e: Expectation, r: ImportResult): boolean {
-  if (e.verdict === "accepted") return r.ok;
+  if (e.verdict === "accepted") return r.ok && (!e.guards || guarded(r).every((x) => x.parsedGuard !== undefined));
   if (r.ok) return false;
   return r.findings.some((f) => f.rule === e.rule && (e.limit === undefined || f.limit === e.limit));
 }
@@ -86,6 +100,18 @@ async function main() {
     const json = JSON.parse(readFileSync(path.join(hostile, name.replace(/\.xml$/, ".expected.json")), "utf8"));
     await measure(path.join(hostile, name), `v2/hostile/${name}`, hostileExpectation(json), rows);
   }
+  // the hostile documents of the guard rules: those whose expectation names G1, G1v, G1b, G1i or G1e
+  const guardHostile = xmlFiles(hostile, () => true).filter((name) => {
+    const expected = path.join(hostile, name.replace(/\.xml$/, ".expected.json"));
+    if (!existsSync(expected)) return false;
+    const json = JSON.parse(readFileSync(expected, "utf8"));
+    return [json.rule, ...(json.rules ?? [])].some((rule: string) => GUARD_RULES.includes(rule));
+  });
+  for (const name of guardHostile) {
+    const json = JSON.parse(readFileSync(path.join(hostile, name.replace(/\.xml$/, ".expected.json")), "utf8"));
+    await measure(path.join(hostile, name), `v2/hostile/${name}`, hostileExpectation(json), rows);
+  }
+  console.log(`hostile documents naming a guard rule (${GUARD_RULES.join(", ")}): ${guardHostile.length}`);
   for (const name of xmlFiles(path.join(hostile, "base"), () => true))
     await measure(path.join(hostile, "base", name), `v2/hostile/base/${name}`, { verdict: "accepted" }, rows);
   const limits = path.join(spec, CORPUS, "v2/limits");
@@ -95,7 +121,7 @@ async function main() {
   }
   const format = path.join(spec, CORPUS, "format");
   for (const name of xmlFiles(format, (n) => n.startsWith("example-")))
-    await measure(path.join(format, name), `format/${name}`, { verdict: "accepted" }, rows);
+    await measure(path.join(format, name), `format/${name}`, { verdict: "accepted", guards: true }, rows);
   const graphs = path.join(spec, CORPUS, "measurement/validator-2026-12/graphs");
   for (const name of xmlFiles(graphs, () => true))
     await measure(path.join(graphs, name), `measurement/validator-2026-12/graphs/${name}`, { verdict: "accepted" }, rows);

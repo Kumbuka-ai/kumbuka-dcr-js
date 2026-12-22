@@ -126,7 +126,12 @@ Unless a fact names another, **Commit** is
   declaration with a version other than `1.0` (`10c-version`) or an encoding other
   than `UTF-8`/`utf8` in any case (`10c-utf8`); a document type declaration in the
   prolog (`10c-doctype`, found on the text before the parser runs); a document that
-  is not well-formed XML with namespaces (`10c-syntax`). Then all limits but the
+  is not well-formed XML with namespaces (`10c-syntax`), among it a start tag
+  with the same attribute name twice (XML 1.0, "Unique Att Spec") or with two
+  attributes of the same namespace name and local name under different prefixes
+  (Namespaces in XML 1.0, 6.3), each refused with line and column of the tag;
+  `sax` lets both through in its namespace mode, so `parseChecked` checks them
+  itself, in one pass over the attributes of each tag. Then all limits but the
   size (I6) and the namespace rules are checked and every violation is reported
   (`10c-limit`, `10c-namespace`): the declarations of the whole document must be
   exactly one, `xmlns:k="urn:kumbuka:process-model:1"`, on the root; a declaration
@@ -136,8 +141,12 @@ Unless a fact names another, **Commit** is
   surrogate in it is `10c-utf8`.
 - **Source:** `dcr-engine/src/kumbuka/safeRead.ts`, `readSafely`,
   `parseChecked`, `firstInvalidUtf8`. Tests: `test/kumbuka/reading.test.ts`,
-  "one refused document per category".
-- **Spec:** FORMAT 10c; `check.py`, `read_safely`.
+  "one refused document per category"; `test/kumbuka/duplicate-attributes.test.ts`
+  (an attribute name twice, `k:id` twice, `k:id` and `j:id` bound to the same
+  namespace, `xmlns:k` twice: refused; `id` and `k:id` on one element: accepted).
+- **Spec:** FORMAT 10c; `check.py`, `read_safely`; XML 1.0 (Fifth Edition) 3.1,
+  well-formedness constraint "Unique Att Spec"; Namespaces in XML 1.0 (Third
+  Edition) 6.3.
 - **Deviation measured (I12):** for a document type declaration whose entities
   expand (`reading-doctype-entity-expansion.xml`) `check.py` reports `10c-syntax`
   (lxml detects the expansion while parsing, before its doctype check); the fork
@@ -259,7 +268,9 @@ Unless a fact names another, **Commit** is
   relations are held in `kumbuka.spawnsTo`, not in the five relation maps. Every
   relation is also kept as declared, before nests are resolved, in
   `kumbuka.relations`, with `expressionId` and the text of its expression as
-  `guard`; `guardMap` is not set, a guard is neither parsed nor evaluated (V1.2).
+  `guard`, and since stage V1.2 with the parsed guard as `parsedGuard`
+  (`docs/facts/guards.md` G-F6); `guardMap` is not set, the engine does not
+  evaluate a guard (V2).
   A relation whose source is a sub-process is imported like any other. The
   attributes of events (`k:id`, `k:class`, `k:label`), of nests and of sub-processes
   (`k:multiplicity`, `multiInstance`, `k:max`, `k:spawned-by`, `k:over`,
@@ -323,6 +334,7 @@ Unless a fact names another, **Commit** is
   | `profile-required` | 3 | a required attribute missing, a `k:model` without `dcrgraph` |
   | `profile-value` | 3 | an event `type` other than `nesting` |
   | `k-element`, `k-attribute` | 3 | a Kumbuka element or attribute the format does not know at its place |
+  | `S2` | 3 | a portal id of an event, nest or sub-process that is not its k:id with every `/` written `__` (I13) |
   | `graph-id-duplicate` | 3 | an identifier of an event, nest, sub-process or variable twice in a model, an expression twice in a graph |
   | `graph-reference` | 3, 5 | a relation, expression reference or marking naming what the model does not hold |
   | `variable-domain` | 4 | a variable without a domain or with an unknown one |
@@ -332,12 +344,15 @@ Unless a fact names another, **Commit** is
   | `relation-duplicate` | 5 | two relations of one type between one pair |
   | `call-event-unknown`, `call-section-missing`, `call-section-graph`, `call-embedded-missing`, `call-cycle`, `call-expansion` | 6 | I10 |
   | `upstream-import` | 7 | the upstream path refused a graph without the root declaration |
-  | `upstream-guards-dropped` | 7 | warning: the upstream path drops the guards of a graph without the root declaration |
+  | `upstream-guards-dropped` | 7 | warning: the upstream path drops the guards of a graph without the root declaration; `expressions` names them (`guards.md` G-F10) |
+  | `upstream-guards-unread` | 7 | warning of `droppedGuards`: the relations and expressions of a graph without the root declaration could not be read structurally; it reaches the caller only when the upstream import succeeds all the same (observed only with an upstream function put in through `options.upstream`); on the built-in upstream path such a document ends with `upstream-import` and no warning (`guards.md` G-F10) |
+  | `G1`, `G1v`, `G1b`, `G1i`, `G1e` | V1.2 | a guard outside the subset of FORMAT 10b, one rule per part (`guards.md` G-F3) |
 
 - **Source:** `dcr-engine/src/kumbuka/safeRead.ts`, `profile.ts`, `model.ts`,
   `importProcessModel.ts`. Tests: each rule is asserted in one of the files of
   `test/kumbuka/`.
-- **Spec:** `check.py` (first word of its messages) for the rules of 10c.
+- **Spec:** `check.py` (first word of its messages) for the rules of 10c and the
+  guard rules.
 
 ## I12 Measurement over the corpus
 
@@ -360,6 +375,45 @@ Unless a fact names another, **Commit** is
   sub-process attributes `name`, `template`, `isRefer`, `instanceId`) and the
   attribute `k:guard`, which FORMAT version 3 does not know (FORMAT 5.2, choice
   F14); they are refused by I7.
+  Since stage V1.2 the script also measures the guards: every document of
+  `v2/hostile/` whose `.expected.json` names `G1`, `G1v`, `G1b`, `G1i` or `G1e`
+  (expected: refused with that rule; it prints how many there are), and for every
+  accepted Kumbuka model the number of guarded relations with a parsed guard;
+  for `format/example-*.xml` every guard must be parsed. At the specification
+  commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (code at
+  `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`, the table unchanged at
+  `a34c4d962e28de3869f3022f8846a195a13462cc`): 76 files, 63 agree; no hostile
+  document names a guard rule; the three examples are accepted with 5 of 5, 3 of 3
+  and 16 of 16 guards parsed; the six documents of `v2/limits/` are accepted; not
+  agreeing are the thirteen named above.
 - **Source:** `dcr-engine/scripts/measure-corpus.ts`; `dcr-engine/package.json`,
   script `measure-corpus`. Guard: none; a measurement.
 - **Spec:** build concept section 8, stage V1; FORMAT 16.1 T3.
+
+## I13 Identifiers from the document: S2, and records without prototype
+
+- **Statement:** The reader checks S2 of FORMAT 14 (the Schematron rule
+  `S2-identifiers` of the specification): the portal `id` of every event, nest
+  and sub-process, in every graph of the model and of every embedded model, is
+  its `k:id` with every `/` written `__`; otherwise the model is refused with
+  `S2` and the message of check.py (`S2: portal id <id> is not k:id <k:id> with
+  / written as __.`). Since identifiers of the document become keys, every
+  record of the graph keyed by them (the records of `DCRGraphS` and of
+  `kumbuka`) is created without prototype, the relation kinds and the profile
+  (I7) look names up as own properties, and the reading takes the attributes of
+  a tag as `sax` reports them one by one (its `attributes` record would swallow
+  an attribute named `__proto__`). A hostile name refuses with a rule and never
+  makes the import throw: a portal id `__proto__` with an unchanged `k:id`
+  refuses with `S2`; an element or attribute named `constructor`, `toString`,
+  `__proto__` or `hasOwnProperty` refuses with `profile-element` or
+  `profile-attribute`; an event `constructor` (a valid identifier) imports like
+  any other. The XSD patterns of identifiers (step 2) and S2v for variables are
+  still not checked (I7).
+- **Source:** `dcr-engine/src/kumbuka/model.ts`, `readModel` (`addItem`, line
+  114), `emptyGraph` (line 351), line 180; `dcr-engine/src/kumbuka/profile.ts`,
+  `own` (line 27); `dcr-engine/src/kumbuka/safeRead.ts`, `onattribute` (line
+  218). Tests: `test/kumbuka/hostile-ids.test.ts` (lines 20, 35, 47, 64).
+- **Spec:** FORMAT 14 (S2), 10b (identifiers, choice F12); `process-model-file-1.sch`,
+  pattern `S2-identifiers`, at `e14acaa91e45094675aabe2419b71480ea13bf4e`.
+- **Commit:** `52a758064a34770150ffb450afcf495cc5b3c9f6`.
+

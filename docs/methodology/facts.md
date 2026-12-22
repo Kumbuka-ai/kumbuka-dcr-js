@@ -54,7 +54,7 @@ An entry has these fields:
   them; the fork holds them in the graph (`docs/facts/variables.md`). This departs
   from the data of portal DCR graphs and of upstream dcr-js, where the value is
   the value of an event (`eventData`): an event of the catalogue may write several
-  variables (FORMAT choice F15). Guards over these variables are stage V1.2.
+  variables (FORMAT choice F15). Guards over these variables: E1.5.
 - **Published source:** Slaats: Flexible Process Notations for Cross-organizational
   Case Management Systems, PhD thesis, IT University of Copenhagen, 2015 (DCR
   graphs with data: guarded relations over data values); the model concept names it
@@ -79,16 +79,46 @@ An entry has these fields:
   `dcr-engine/test/kumbuka/calls.test.ts`.
 - **Commit:** `8c006e06f32060b95a133afc467a01cb0f8fd923`.
 
-### E1.4 Guards held as text, without meaning, in stage V1.1
+### E1.4 Guards without effect on the relations until stage V2
 
 - **Kind:** abstraction (temporary).
 - **Statement:** In a Kumbuka model the guard of a relation is kept as the text of
-  its portal expression at the declared relation and is neither parsed nor
-  evaluated; the engine sees the relation unguarded (`guardMap` unset). Stage V1.2
-  gives guards their meaning. A graph without the root declaration keeps the
-  upstream behaviour, which drops guards; the import warns.
+  its portal expression at the declared relation and, since stage V1.2, parsed
+  and checked (E1.5); the engine still sees the relation unguarded (`guardMap`
+  unset): what a guard does to a condition, milestone, include, exclude, response
+  or spawn is stage V2. A graph without the root declaration keeps the upstream
+  behaviour, which drops guards; the import warns and names them.
 - **Published source:** Slaats 2015 as in E1.2 (guarded relations).
 - **Source:** `dcr-engine/src/kumbuka/model.ts`, `readModel`; test
   `dcr-engine/test/kumbuka/import-graph.test.ts`, "keeps the guard text ...";
   `dcr-engine/test/kumbuka/mode.test.ts`.
 - **Commit:** `8c006e06f32060b95a133afc467a01cb0f8fd923`.
+
+### E1.5 Guards over declared variables with finite domains
+
+- **Kind:** extension, and a restriction of the guards of DCR graphs with data.
+- **Statement:** A guard of a Kumbuka model is a boolean expression in a fixed
+  subset (FORMAT 10b, M 4.3): the constants `true` and `false`, declared
+  variables (E1.2), integer literals, the comparisons `=`, `!=`, `<`, `<=`, `>`,
+  `>=` of integer sums with `+` and `-`, and `&&`, `||`, `!`. A `bool` variable
+  stands alone, an `int` variable only in a comparison, an `enum` variable only in
+  a comparison, alone, against integer literals (its value is the ordinal of its
+  key). A guard reads only the variables of its own graph and of the graphs
+  enclosing it in the same model. Outside this subset a guard refuses the model;
+  inside it the fork evaluates it exactly over an assignment of its variables and
+  reports, instead of evaluating, a variable without a value. This restricts the
+  data of DCR graphs with data, where a guard is an expression over the values of
+  events in an expression language of the tool, to a subset whose state space is
+  finite and whose meaning is the same in every reader; the published guarded
+  relation (a relation that is active only while its guard holds) is what stage
+  V2 will give it.
+- **Published source:** Slaats: Flexible Process Notations for Cross-organizational
+  Case Management Systems, PhD thesis, IT University of Copenhagen, 2015 (DCR
+  graphs with data: relations guarded by expressions over data values); the model
+  concept names it "DCR with data (Slaats 2015)" and fixes the subset (M 4.3).
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `parseKumbukaGuard`,
+  `evaluateKumbukaGuard`; `dcr-engine/src/kumbuka/model.ts`, `checkGuards`;
+  tests `dcr-engine/test/kumbuka/guards-import.test.ts`,
+  `dcr-engine/test/kumbuka/guards-evaluate.test.ts`; facts
+  `docs/facts/guards.md`.
+- **Commit:** `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`.
