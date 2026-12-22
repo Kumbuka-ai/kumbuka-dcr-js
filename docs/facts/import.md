@@ -126,7 +126,12 @@ Unless a fact names another, **Commit** is
   declaration with a version other than `1.0` (`10c-version`) or an encoding other
   than `UTF-8`/`utf8` in any case (`10c-utf8`); a document type declaration in the
   prolog (`10c-doctype`, found on the text before the parser runs); a document that
-  is not well-formed XML with namespaces (`10c-syntax`). Then all limits but the
+  is not well-formed XML with namespaces (`10c-syntax`), among it a start tag
+  with the same attribute name twice (XML 1.0, "Unique Att Spec") or with two
+  attributes of the same namespace name and local name under different prefixes
+  (Namespaces in XML 1.0, 6.3), each refused with line and column of the tag;
+  `sax` lets both through in its namespace mode, so `parseChecked` checks them
+  itself, in one pass over the attributes of each tag. Then all limits but the
   size (I6) and the namespace rules are checked and every violation is reported
   (`10c-limit`, `10c-namespace`): the declarations of the whole document must be
   exactly one, `xmlns:k="urn:kumbuka:process-model:1"`, on the root; a declaration
@@ -136,8 +141,12 @@ Unless a fact names another, **Commit** is
   surrogate in it is `10c-utf8`.
 - **Source:** `dcr-engine/src/kumbuka/safeRead.ts`, `readSafely`,
   `parseChecked`, `firstInvalidUtf8`. Tests: `test/kumbuka/reading.test.ts`,
-  "one refused document per category".
-- **Spec:** FORMAT 10c; `check.py`, `read_safely`.
+  "one refused document per category"; `test/kumbuka/duplicate-attributes.test.ts`
+  (an attribute name twice, `k:id` twice, `k:id` and `j:id` bound to the same
+  namespace, `xmlns:k` twice: refused; `id` and `k:id` on one element: accepted).
+- **Spec:** FORMAT 10c; `check.py`, `read_safely`; XML 1.0 (Fifth Edition) 3.1,
+  well-formedness constraint "Unique Att Spec"; Namespaces in XML 1.0 (Third
+  Edition) 6.3.
 - **Deviation measured (I12):** for a document type declaration whose entities
   expand (`reading-doctype-entity-expansion.xml`) `check.py` reports `10c-syntax`
   (lxml detects the expansion while parsing, before its doctype check); the fork

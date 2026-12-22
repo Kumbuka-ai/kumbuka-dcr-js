@@ -127,6 +127,9 @@ export function readSafely(input: string | Uint8Array, limits: Limits): ReadResu
 
 // The parser: strict XML with namespaces; only the five predefined entities
 // of XML are known (strictEntities), so no other entity is ever resolved.
+// What is not well-formed is refused as 10c-syntax; the one case sax lets
+// through in this mode, an attribute twice in a start tag, parseChecked
+// refuses itself.
 export function createParser(): sax.SAXParser {
   // strictEntities is an option of sax that its type declarations lack
   const options: sax.SAXOptions & { strictEntities: boolean } = { xmlns: true, position: true, strictEntities: true };
@@ -218,11 +221,36 @@ function parseChecked(text: string, limits: Limits): ReadResult {
   parser.onattribute = (a: sax.QualifiedAttribute | { name: string; value: string }) => {
     tagAttributes.push(a as sax.QualifiedAttribute);
   };
+  // XML 1.0, well-formedness constraint "Unique Att Spec", and Namespaces in
+  // XML 1.0, 6.3: no attribute name twice in a start tag, and no two
+  // attributes with the same namespace name and local name. sax checks
+  // neither in its namespace mode and reports both attributes, so the tag is
+  // refused here as not well-formed; one pass over the attributes of the tag
+  const duplicate = (tag: string, attributes: sax.QualifiedAttribute[]): string | null => {
+    const names = new Set<string>();
+    // the local name of an attribute has no space, so the first space ends it
+    const expanded = new Map<string, string>();
+    for (const a of attributes) {
+      if (names.has(a.name)) return `duplicate attribute ${a.name} on ${tag}`;
+      names.add(a.name);
+      if (!a.uri) continue;
+      const key = `${a.local} ${a.uri}`;
+      const other = expanded.get(key);
+      if (other !== undefined) return `attributes ${other} and ${a.name} on ${tag} are the same attribute {${a.uri}}${a.local}`;
+      expanded.set(key, a.name);
+    }
+    return null;
+  };
   parser.onopentag = (tag: sax.Tag | sax.QualifiedTag) => {
     flush();
     const node = tag as sax.QualifiedTag;
     const tagged = tagAttributes;
     tagAttributes = [];
+    const twice = duplicate(node.name, tagged);
+    if (twice !== null) {
+      syntax = twice;
+      throw new Error(twice);
+    }
     const own = new Map<string, string>();
     const attributes: XAttribute[] = [];
     for (const a of tagged) {
