@@ -210,38 +210,50 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   upstream path drops them. The import warns with `upstream-guards-dropped`,
   whose `expressions` lists, graph by graph, the ids of the expressions the
   relations name, and whose message names each with its whole text. The warning
-  comes from a structural reading of the document with `sax` in strict mode,
-  without namespaces and with its default entities: the parser and the options
-  under the `xml2js` that the portal converter of upstream reads with, so that
-  this reading reads what the upstream path reads. Only the relations on the
-  path the portal converter reads count: `dcrgraph/specification/constraints/
-  <group>/<relation>` of the root graph and of the graph of every sub-process of
-  the root (`dcrgraph/specification/resources/subProcesses/subProcess/dcrgraph`),
-  each time the first `specification`, `constraints`, `resources`,
-  `subProcesses`, group of a name and inner `dcrgraph` (the `[0]` of `xml2js`).
-  A relation is a `condition`, `response`, `include`, `exclude`, `milestone` or
-  `spawn` in its group (`conditions`, ...) with an `expressionId`; it names the
-  `expression` of that id in `specification/resources/expressions` of its own
-  graph, and the same id in two graphs is named once per graph with its own
-  text. Relation markup anywhere else (under `resources`, in a comment, in
-  CDATA) names nothing; a `>` in a value is part of the text. When
-  the reading fails, the import warns with `upstream-guards-unread` instead and
-  names no expression. The graph is the upstream result, also for a graph with
+  names the guards of exactly the relations the portal converter reads. It
+  reads the document into the object `xml2js` gives the converter
+  (`portalObject`: the default options of xml2js 0.6, built the way its parser
+  builds it, on the same `sax` in strict mode without namespaces and with its
+  default entities) and selects the relations on it as the converter does
+  (`modeler/lib/DCRPortalConverter`, `convertCustomToBPMN` lines 428-429,
+  `handleSubProcesses` lines 251 and 281, `getRelationType` lines 285-291,
+  `handleRelations` lines 296-300): the root graph and, unless
+  `subProcesses[0]` of the root is empty, the graph `dcrgraph[0]` of every
+  `subProcess` of `specification[0].resources[0].subProcesses[0]` of the root;
+  of a graph, every value of `specification[0].constraints[0]` that is not
+  empty, that is the first element of each group name, whatever the name; of a
+  group, its first key and every element under it, that is every child named
+  like the first child of the group, whatever that name is, and no other child.
+  So a guarded `response` that is the first child of `conditions` is named, a
+  guarded `condition` after an unguarded first `response` in the same group is
+  not, and a `templateSpawn` (the converter reads it as `spawn`) is named like
+  any relation. A relation with an `expressionId` names the `expression` of that
+  id in `specification/resources/expressions` of its own graph, and the same id
+  in two graphs is named once per graph with its own text. Relation markup
+  anywhere else (under `resources`, in a comment, in CDATA) names nothing; a
+  `>` in a value is part of the text. When the document cannot be read before
+  its root closes, the import warns with `upstream-guards-unread` instead and
+  names no expression; where the converter cannot read the relations of the
+  object, it refuses the graph, the import fails with `upstream-import`, and no
+  warning is given. The graph is the upstream result, also for a graph with
   guards and `k:` attributes below the root, and also when a guard is outside
   the subset.
-- **Source:** `dcr-engine/src/kumbuka/importProcessModel.ts`, `droppedGuards`
-  (line 77). Tests: `guards-import.test.ts` "imports a foreign graph with guards
-  and k: attributes below the root with the upstream result and names the
-  dropped guards" (line 227), "does not check the guards of a foreign graph ..."
-  (line 243), "names no expression for relation markup inside a comment" (line
-  312), "names the whole text of an expression with > in its value" (line 326),
-  "resolves an expression in the graph of its relation" (line 341), "warns that
-  the guards could not be read when the structural reading fails" (line 354),
-  "names no expression for relation markup outside the constraints of a graph"
-  (line 364), "names no expression for relation markup in CDATA under
-  resources" (line 380), "names an expression id of two graphs once per graph,
-  each with its own text" (line 393);
-  `mode.test.ts`.
+- **Source:** `dcr-engine/src/kumbuka/importProcessModel.ts`, `portalObject`
+  (line 63), `droppedGuards` (line 154). Tests: `guards-import.test.ts` "imports
+  a foreign graph with guards and k: attributes below the root with the upstream
+  result and names the dropped guards" (line 227), "does not check the guards of
+  a foreign graph ..." (line 243), "names no expression for relation markup
+  inside a comment" (line 312), "names the whole text of an expression with > in
+  its value" (line 326), "resolves an expression in the graph of its relation"
+  (line 341), "warns that the guards could not be read when the structural
+  reading fails" (line 354), "names no expression for relation markup outside
+  the constraints of a graph" (line 364), "names no expression for relation
+  markup in CDATA under resources" (line 380), "names an expression id of two
+  graphs once per graph, each with its own text" (line 393);
+  `upstream-warning-selection.test.ts` "names the guard of a response that is
+  the first child of conditions" (line 42), "names the guard of a templateSpawn
+  under templateSpawns" (line 54), "names no guard of a relation that is not
+  named like the first child of its group" (line 73); `mode.test.ts`.
 - **Spec:** fork specification section 1; M 11.1.
 
 ## G-F11 A function call is read as a name

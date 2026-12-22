@@ -49,111 +49,152 @@ export function decideMode(xml: string | Uint8Array): { mode: Mode } {
 
 const KUMBUKA_ANYWHERE = /xmlns(:[^\s=]+)?\s*=\s*["']urn:kumbuka:process-model:/;
 
-const RELATIONS: { [container: string]: string } = {
-  conditions: "condition",
-  responses: "response",
-  includes: "include",
-  excludes: "exclude",
-  milestones: "milestone",
-  spawns: "spawn",
-};
-
-// The guards a graph without the root declaration names (fork specification
-// section 1): the upstream path drops them, the warning names them. Read from
-// the structure of the document, as the upstream path reads it: `sax` in strict
-// mode without namespaces and with its default entities, the parser and the
-// options under the `xml2js` of the portal converter, so that what that path
-// reads this reading reads too. Only the relations the portal converter reads
-// count, on its path: `dcrgraph/specification/constraints/<group>/<relation>`
-// of the root graph and of the graph of every sub-process of the root
-// (`dcrgraph/specification/resources/subProcesses/subProcess/dcrgraph`), each
-// time the first `specification`, `constraints`, `resources`, `subProcesses`,
-// group and inner `dcrgraph`, as `xml2js` gives the converter `[0]`. A relation
-// is a `condition`, `response`, `include`, `exclude`, `milestone` or `spawn` in
-// its group (`conditions`, ...) with an `expressionId`; it names the
-// `expression` of that id in `specification/resources/expressions` of its own
-// graph. Comments, processing instructions and character data are no elements.
-// The graph is not touched.
-function droppedGuards(text: string): Finding | null {
-  interface Graph {
-    expressions: Map<string, string>;
-    named: string[];
-  }
-  type Role =
-    | "graph"
-    | "specification"
-    | "constraints"
-    | "group"
-    | "resources"
-    | "expressions"
-    | "subProcesses"
-    | "subProcess"
-    | "other";
-  interface Frame {
-    name: string;
-    role: Role;
-    graph?: Graph;
-    // the root graph is depth 0, the graph of a sub-process of the root depth 1
-    depth: number;
-    // the names of the children seen so far, for "the first"
-    seen: Set<string>;
-  }
-  const graphs: Graph[] = [];
-  const open: Frame[] = [];
-  const parser = sax.parser(true, {});
-  parser.onerror = (e: Error) => {
-    throw e;
-  };
-  parser.onopentag = (tag: sax.Tag | sax.QualifiedTag) => {
-    const name = tag.name;
-    const attribute = (key: string) => {
-      const value = Object.prototype.hasOwnProperty.call(tag.attributes, key) ? tag.attributes[key] : undefined;
-      return typeof value === "string" ? value : value?.value;
-    };
-    const parent = open[open.length - 1];
-    const first = parent ? !parent.seen.has(name) : true;
-    parent?.seen.add(name);
-    let frame: Frame = { name, role: "other", graph: parent?.graph, depth: parent?.depth ?? 0, seen: new Set() };
-    const as = (role: Role) => (frame = { ...frame, role });
-    if (!parent) {
-      if (name === "dcrgraph") {
-        frame.graph = { expressions: new Map(), named: [] };
-        graphs.push(frame.graph);
-        as("graph");
-      }
-    } else if (parent.role === "graph" && name === "specification" && first) as("specification");
-    else if (parent.role === "specification" && name === "constraints" && first) as("constraints");
-    else if (parent.role === "specification" && name === "resources" && first) as("resources");
-    else if (parent.role === "constraints" && Object.prototype.hasOwnProperty.call(RELATIONS, name) && first) as("group");
-    else if (parent.role === "group" && RELATIONS[parent.name] === name) {
-      const id = attribute("expressionId");
-      if (id !== undefined) parent.graph!.named.push(id);
-    } else if (parent.role === "resources" && name === "expressions") as("expressions");
-    else if (parent.role === "resources" && name === "subProcesses" && first && parent.depth === 0) as("subProcesses");
-    else if (parent.role === "expressions" && name === "expression") {
-      const id = attribute("id");
-      const value = attribute("value");
-      const graph = parent.graph!;
-      if (id !== undefined && value !== undefined && !graph.expressions.has(id)) graph.expressions.set(id, value);
-    } else if (parent.role === "subProcesses" && name === "subProcess") as("subProcess");
-    else if (parent.role === "subProcess" && name === "dcrgraph" && first) {
-      frame.graph = { expressions: new Map(), named: [] };
-      frame.depth = 1;
-      graphs.push(frame.graph);
-      as("graph");
+// The object `xml2js` builds from a document with the options of the portal
+// converter (`parseStringPromise(xml)`, the defaults of xml2js 0.6:
+// `explicitArray`, attributes under `$`, text under `_`), built here the way
+// its parser builds it, on the same `sax` in strict mode without namespaces,
+// so that the warning reads what the upstream path reads: the leading byte
+// order mark removed; per element `_` first, then `$`, then every child name
+// in the order its first element closes, each with the array of its
+// elements; a text of white space only removed, unless it came from CDATA; an
+// element with a text alone becomes that text, one with nothing at all the
+// white space it held. An error before the root closes fails the reading, one
+// after it is ignored, as the promise of `xml2js` is settled by then.
+function portalObject(text: string): any {
+  if (text.trim() === "") return null;
+  if (text[0] === "\uFEFF") text = text.substring(1);
+  const define = (obj: any, key: string, value: unknown) =>
+    Object.defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
+  const assignOrPush = (obj: any, key: string, value: unknown) => {
+    if (!(key in obj)) define(obj, key, [value]);
+    else {
+      if (!(obj[key] instanceof Array)) define(obj, key, [obj[key]]);
+      obj[key].push(value);
     }
-    open.push(frame);
+  };
+  const stack: any[] = [];
+  let result: any = null;
+  let ended = false;
+  const parser = sax.parser(true, { trim: false, normalize: false, xmlns: false });
+  parser.onerror = (e: Error) => {
+    if (!ended) throw e;
+    parser.resume();
+  };
+  parser.onopentag = (node: sax.Tag | sax.QualifiedTag) => {
+    if (ended) return;
+    const obj: any = {};
+    obj["_"] = "";
+    const attributes: any = node.attributes;
+    for (const key in attributes) {
+      if (!Object.prototype.hasOwnProperty.call(attributes, key)) continue;
+      if (!("$" in obj)) obj["$"] = {};
+      define(obj["$"], key, attributes[key]);
+    }
+    obj["#name"] = node.name;
+    stack.push(obj);
   };
   parser.onclosetag = () => {
-    open.pop();
+    if (ended) return;
+    let obj = stack.pop();
+    const name = obj["#name"];
+    delete obj["#name"];
+    let cdata = false;
+    if (obj.cdata === true) {
+      cdata = true;
+      delete obj.cdata;
+    }
+    let emptyStr: string | undefined;
+    if (obj["_"].match(/^\s*$/) && !cdata) {
+      emptyStr = obj["_"];
+      delete obj["_"];
+    } else if (Object.keys(obj).length === 1 && "_" in obj) obj = obj["_"];
+    if (typeof obj === "object" && obj !== null && Object.keys(obj).length === 0) obj = emptyStr;
+    if (stack.length > 0) assignOrPush(stack[stack.length - 1], name, obj);
+    else {
+      result = {};
+      define(result, name, obj);
+      ended = true;
+    }
   };
+  const ontext = (t: string) => {
+    if (ended) return undefined;
+    const s = stack[stack.length - 1];
+    if (s) s["_"] += t;
+    return s;
+  };
+  parser.ontext = ontext;
+  parser.oncdata = (t: string) => {
+    const s = ontext(t);
+    if (s) s.cdata = true;
+  };
+  parser.write(text).close();
+  return result;
+}
+
+const own = (obj: any, key: string) =>
+  obj !== null && typeof obj === "object" && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined;
+
+// The guards a graph without the root declaration names (fork specification
+// section 1): the upstream path drops them, the warning names them. The
+// relations are selected as the portal converter selects them
+// (modeler/lib/DCRPortalConverter, `convertCustomToBPMN`, `handleSubProcesses`,
+// `handleRelations`, `getRelationType`), on the object `xml2js` gives it
+// (`portalObject`): the graph of every sub-process of the root
+// (`Object.values(dcrgraph.specification[0].resources[0].subProcesses[0].subProcess)`,
+// each `.dcrgraph[0]`, unless `subProcesses[0]` is empty) and the root graph;
+// of a graph, every group of `Object.values(specification[0].constraints[0])`
+// that is not empty, which is the first element of each name; of a group, its
+// first key and every element under it (`Object.values(group[0])[0]`): the
+// elements named like the first child of the group, whatever that name is
+// (a `response` under `conditions`, a `templateSpawn` under `templateSpawns`),
+// and no other child. A relation with an `expressionId` names the `expression`
+// of that id in `specification/resources/expressions` of its own graph.
+// Where the converter cannot read the relations, it refuses the graph and the
+// import fails; no warning is given then. The graph is not touched.
+function droppedGuards(text: string): Finding | null {
+  let doc: any;
   try {
-    parser.write(text).close();
+    doc = portalObject(text);
   } catch (e) {
     return {
       rule: "upstream-guards-unread",
       message: `upstream-guards-unread: the relations and expressions of the graph could not be read (${((e as Error).message ?? String(e)).split("\n")[0]}); the upstream import drops any guard it has`,
     };
+  }
+  interface Graph {
+    expressions: Map<string, string>;
+    named: string[];
+  }
+  const graphOf = (xml: any): Graph => {
+    const named: string[] = [];
+    for (const relationGroup of Object.values(xml.specification[0].constraints[0]) as any[]) {
+      if (relationGroup[0] === "") continue;
+      for (const relation of Object.values(relationGroup[0])[0] as any) {
+        const id = own(relation.$, "expressionId");
+        if (typeof id === "string") named.push(id);
+      }
+    }
+    const expressions = new Map<string, string>();
+    const lists = own(own(xml.specification[0], "resources")?.[0], "expressions");
+    for (const list of Array.isArray(lists) ? lists : []) {
+      const listed = own(list, "expression");
+      for (const expression of Array.isArray(listed) ? listed : []) {
+        const id = own(own(expression, "$"), "id");
+        const value = own(own(expression, "$"), "value");
+        if (typeof id === "string" && typeof value === "string" && !expressions.has(id)) expressions.set(id, value);
+      }
+    }
+    return { expressions, named };
+  };
+  let graphs: Graph[];
+  try {
+    const root = doc.dcrgraph;
+    graphs = [graphOf(root)];
+    if (root.specification[0].resources[0].subProcesses[0] !== "")
+      for (const subProcess of Object.values(root.specification[0].resources[0].subProcesses[0].subProcess) as any[])
+        graphs.push(graphOf(subProcess.dcrgraph[0]));
+  } catch {
+    return null;
   }
   const relations = graphs.reduce((n, g) => n + g.named.length, 0);
   if (relations === 0) return null;
