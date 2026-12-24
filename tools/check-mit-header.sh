@@ -27,6 +27,12 @@ exempt() {
 
 added="$(git diff --no-renames --diff-filter=A --name-only "$BASE" "$HEAD")"
 
+# The file is written whole to a temporary file and its head is read from
+# there: a pipe into `head` would close before `git show` is done with a large
+# file, and under pipefail the check would end with 141 (SIGPIPE).
+blob="$(mktemp)"
+trap 'rm -f "$blob"' EXIT
+
 missing=0
 checked=0
 while IFS= read -r file; do
@@ -35,7 +41,8 @@ while IFS= read -r file; do
     echo "exempt   $file"
     continue
   fi
-  top="$(git show "$HEAD:$file" | head -n "$HEADER_LINES")"
+  git show "$HEAD:$file" >"$blob"
+  top="$(head -n "$HEADER_LINES" "$blob")"
   checked=$((checked + 1))
   if grep -Eq "$COPYRIGHT_RE" <<<"$top" && grep -Fq "$SPDX_RE" <<<"$top"; then
     echo "ok       $file"
