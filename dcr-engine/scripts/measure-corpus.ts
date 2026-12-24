@@ -49,9 +49,18 @@
 // other than reading or content, a `verdict` of v2/generated/ other than
 // accepted or refused, and a `verdict` other than refused in v2/hostile/ or
 // other than accepted in v2/limits/, v2/models/, v2/measurement/, where the
-// .expected.json carries one. These values are checked on every .expected.json
-// of these folders, the orphaned ones (without their file) included, before
-// the row of the file is written.
+// .expected.json carries one.
+// Each of these folders (v2/hostile/ without base/, v2/limits/, v2/models/,
+// v2/measurement/ and each folder of v2/generated/) first gets a pass over
+// the files of the folder whose name ends in .expected.json, paired or
+// orphaned, before its xml files are listed (and so before "no file to
+// measure") and before its first row (checkExpectations): each is read, and
+// one that is not JSON is an error of the measurement; one whose name ends in
+// .canonical.expected.json is an error of the measurement, since a
+// .canonical.xml has no expectation of its own (build concept, section 7);
+// every other is held to the values above. Each error names the file, and the
+// value where there is one. The checks of the paired and the orphaned
+// expectations below run as before.
 //
 // Exit: 1 when a row does not agree, 2 on an error of the measurement, else 0.
 //
@@ -111,7 +120,14 @@ class MeasurementError extends Error {}
 const rows: Row[] = [];
 const callFiles: string[] = [];
 
-const readJson = (file: string): any => JSON.parse(readFileSync(file, "utf8"));
+// a file that is not JSON is an error of the measurement that names the file
+function readJson(file: string): any {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch (e) {
+    throw new MeasurementError(`${file}: not JSON (${(e as Error).message})`);
+  }
+}
 const expectedOf = (xml: string) => xml.replace(/\.xml$/, ".expected.json");
 
 const limitsOf = (value: unknown): Partial<Limits> => {
@@ -178,6 +194,23 @@ function checkHostile(json: any, file: string) {
 function checkGenerated(json: any, file: string) {
   knownValue(json, "verdict", ["accepted", "refused"], file);
 }
+
+// The pass over a folder that runs before its xml files are listed and before
+// its first row: every file of the folder whose name ends in .expected.json is
+// read and held to the check of its folder. One whose stem ends in .canonical
+// belongs to no measured document (a .canonical.xml has no expectation of its
+// own) and is an error of the measurement.
+function checkExpectations(dir: string, check: (json: any, file: string) => void) {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new MeasurementError(`missing folder ${dir}`);
+  for (const name of readdirSync(dir).filter((n) => n.endsWith(".expected.json")).sort()) {
+    const file = path.join(dir, name);
+    const json = readJson(file);
+    if (name.endsWith(".canonical.expected.json"))
+      throw new MeasurementError(`${file}: an expectation of a .canonical.xml, which has none of its own`);
+    check(json, file);
+  }
+}
+const acceptedSide = (json: any, file: string) => sideOf(json, "accepted", file);
 
 // sha256: the hash the document is held against (the large documents only)
 function hostileExpectation(json: any, file: string, sha256?: string): Expectation {
@@ -346,6 +379,7 @@ async function main(): Promise<number> {
 
   // v2/hostile: by class; the large documents are in the second argument
   const hostile = path.join(v2, "hostile");
+  checkExpectations(hostile, checkHostile);
   for (const name of xmlFiles(hostile, () => true)) {
     const json = path.join(hostile, expectedOf(name));
     if (!existsSync(json)) missingRow("v2/hostile", `v2/hostile/${name}`, "no .expected.json");
@@ -375,6 +409,7 @@ async function main(): Promise<number> {
 
   // v2/limits, with the large documents of the second argument
   const limits = path.join(v2, "limits");
+  checkExpectations(limits, acceptedSide);
   for (const name of xmlFiles(limits, notCanonical)) {
     const json = path.join(limits, expectedOf(name));
     if (!existsSync(json)) missingRow("v2/limits", `v2/limits/${name}`, "no .expected.json");
@@ -402,6 +437,7 @@ async function main(): Promise<number> {
   // v2/models and v2/measurement
   for (const folder of ["models", "measurement"]) {
     const dir = path.join(v2, folder);
+    checkExpectations(dir, acceptedSide);
     for (const name of xmlFiles(dir, notCanonical)) {
       const json = path.join(dir, expectedOf(name));
       if (!existsSync(json)) missingRow(`v2/${folder}`, `v2/${folder}/${name}`, "no .expected.json");
@@ -424,6 +460,7 @@ async function main(): Promise<number> {
   if (modelDirs.length === 0) throw new MeasurementError(`no file to measure in ${generated}`);
   for (const model of modelDirs) {
     const dir = path.join(generated, model);
+    checkExpectations(dir, checkGenerated);
     for (const name of xmlFiles(dir, () => true)) {
       const json = path.join(dir, expectedOf(name));
       const label = `v2/generated/${model}/${name}`;
