@@ -418,7 +418,10 @@ Unless a fact names another, **Commit** is
   `accepted` or `refused`, and, where the `.expected.json` carries a `verdict`,
   one other than `refused` in `v2/hostile/` or other than `accepted` in
   `v2/limits/`, `v2/models/`, `v2/measurement/`, are errors of the measurement
-  that name the file and the value. At the measured commit the values are:
+  that name the file and the value. These values are checked on every
+  `.expected.json` of these folders, also on one without its file (an orphaned
+  expectation, such as that of a large document when no second argument is
+  given), before its row is written. At the measured commit the values are:
   `class` `reading` 58 times and `content` 14 times; `verdict` `refused` in all
   72 of `v2/hostile/`, `accepted` in all 10 of `v2/limits/`, 44 of
   `v2/models/` and 12 of `v2/measurement/`, `accepted` 396 and `refused` 10
@@ -472,7 +475,11 @@ Unless a fact names another, **Commit** is
   (exit 1), a `class` `readng`, a `verdict` `acepted` or `refusd` in
   `v2/generated/` and a `verdict` `refused` in `v2/models/` (exit 2), and a
   document `<x/>` among the originals (exit 1); before the change those
-  measured equal or not measured, exit 0.
+  measured equal or not measured, exit 0. Orphaned expectations with a
+  `class` `readng` in `v2/hostile/`, a `verdict` `refused` in `v2/models/`, a
+  `verdict` `null` in `v2/measurement/` and a `verdict` `acepted` in
+  `v2/generated/` end the measurement with exit 2; before they were rows
+  `nicht vorhanden`, exit 0.
 - **Spec:** build concept section 7 (folders of the corpus) and section 8,
   stage V1; FORMAT 10a, 10c, 10d, 16.1 T3; fork specification section 1.
 - **Commit:** `323dd69cbc8349445cb16491f999580dd081471a` (measured; first
