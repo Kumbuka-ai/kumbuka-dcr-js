@@ -179,7 +179,7 @@ function hostileExpectation(json: any, file: string, sha256?: string): Expectati
   }
   // content: measured only when it names a guard rule the fork checks
   const guard = [json.rule, ...(json.rules ?? [])].find((r: string) => GUARD_RULES.includes(r));
-  if (guard) return { verdict: "refused", rule: guard, decidedBy: "rule" };
+  if (guard) return { verdict: "refused", rule: guard, decidedBy: "rule", sha256 };
   return { verdict: "not measured", reason: `content rule ${json.rule}, the kernel's and check.py's` };
 }
 
