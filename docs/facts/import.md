@@ -18,8 +18,8 @@ measured at. The corpus is now measured at
 declares the attributes `back`, `max` and `forced` of the `output` of a block
 (type `Block`; content the import reads past, I7), and `check.py` counts
 `max-text` as the fork does (`read_safely`, I6) and checks the guards of an
-embedded model against its own variables only (`check_guards`), as the fork does (`guards.md` G-F4, whose deviation from
-check.py is measured at an earlier commit).
+embedded model against its own variables only (`check_guards`), as the fork
+does (`guards.md` G-F4).
 
 Unless a fact names another, **Commit** is
 `8c006e06f32060b95a133afc467a01cb0f8fd923`.
@@ -372,11 +372,17 @@ Unless a fact names another, **Commit** is
   specification (read where it lies, never copied) and prints one row per file:
   folder, file, class, expected and observed result, `gleich` (`ja`, `nein`,
   `nicht gemessen`, `nicht vorhanden`), `Regel gleich` and the calls; then per
-  folder the files, equal, not equal, not measured and not present; then every
-  row whose rule differs, and the files with calls. It ends with 1 when a row is
-  not equal, with 2 on an error of the measurement (a folder missing or empty,
-  an unreadable file), else with 0. It runs with `vite-node`, which comes with
-  `vitest`; it is no test and not part of CI. What it expects, per folder:
+  folder the files, equal, not equal, not measured and not present; then per
+  folder the number of rows the import read in mode upstream, and those rows;
+  then every row whose rule differs, and the files with calls. It ends with 1
+  when a row is not equal, with 2 on an error of the measurement (a folder
+  missing or empty, an unreadable file, a value of an expectation it does not
+  know, below), else with 0. It runs with `vite-node`, which comes with
+  `vitest`, and awaits its run at the top level: `vite-node` closes its server
+  once the module has run, and the upstream path loads the converter of
+  `modeler/` by a dynamic import, which after that fails with `upstream-import:
+  The server is being restarted or closed`. It is no test and not part of CI.
+  What it expects, per folder:
 
   | Folder | Selected | Expected |
   |---|---|---|
@@ -403,10 +409,26 @@ Unless a fact names another, **Commit** is
   row `nicht vorhanden` (so is a large document when no second argument is
   given); such a row leaves the exit as it is. `v2/hostile/base/` and `format/`
   carry no `.expected.json`.
+  An expected acceptance agrees only with an acceptance in mode `kumbuka`: an
+  acceptance in mode `upstream` places no call and parses no guard, and is a
+  row not equal, with or without counted calls. An expected refusal agrees only
+  when the import reports a rule other than `upstream-import`; a refusal by
+  `upstream-import` alone is a row not equal. A `class` of `v2/hostile/` other
+  than `reading` or `content`, a `verdict` of `v2/generated/` other than
+  `accepted` or `refused`, and, where the `.expected.json` carries a `verdict`,
+  one other than `refused` in `v2/hostile/` or other than `accepted` in
+  `v2/limits/`, `v2/models/`, `v2/measurement/`, are errors of the measurement
+  that name the file and the value. At the measured commit the values are:
+  `class` `reading` 58 times and `content` 14 times; `verdict` `refused` in all
+  72 of `v2/hostile/`, `accepted` in all 10 of `v2/limits/`, 44 of
+  `v2/models/` and 12 of `v2/measurement/`, `accepted` 396 and `refused` 10
+  times in `v2/generated/`.
   Measured at the specification commit
   `27f049268be8e7ed3ae7c0257843bd09b930e6e6` with the output of
   `python3 design/process-corpus/v2/hostile/make_large.py --out <dir>`: 561
-  rows, 544 equal, 0 not equal, 17 not measured, 0 not present, exit 0.
+  rows, 544 equal, 0 not equal, 17 not measured, 0 not present, exit 0; no
+  row is read in mode `upstream`, in any folder, so no row depends on the
+  upstream path.
 
   | Folder | Files | Equal | Not equal | Not measured | Not present |
   |---|---|---|---|---|---|
@@ -444,11 +466,17 @@ Unless a fact names another, **Commit** is
   `reading` document replaced by `hostile/base/minimal.xml`, the placing of a
   call switched off in `place` (`src/kumbuka/model.ts`), an empty `generated/`
   and a changed byte in a large document each turned the measurement red (exit
-  1, exit 2 for the empty folder).
+  1, exit 2 for the empty folder). So did a portal graph without the Kumbuka
+  root under `v2/models/`, with an `.expected.json` whose `canonical` names a
+  document with a call and with one whose `canonical` names a document without
+  (exit 1), a `class` `readng`, a `verdict` `acepted` or `refusd` in
+  `v2/generated/` and a `verdict` `refused` in `v2/models/` (exit 2), and a
+  document `<x/>` among the originals (exit 1); before the change those
+  measured equal or not measured, exit 0.
 - **Spec:** build concept section 7 (folders of the corpus) and section 8,
   stage V1; FORMAT 10a, 10c, 10d, 16.1 T3; fork specification section 1.
-- **Commit:** `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` (measured), comments of
-  the script at `bbf4732bbe617094a5e19c0aaac80922b7542837`.
+- **Commit:** `323dd69cbc8349445cb16491f999580dd081471a` (measured; first
+  measured at `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` with the same rows).
 
 ## I13 Identifiers from the document: S2, and records without prototype
 
