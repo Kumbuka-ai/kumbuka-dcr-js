@@ -11,7 +11,15 @@ FORMAT, the model concept (M) and the fork specification are documents of the
 Kumbuka specification at commit `70fd4bf47ab1abaadacff68ea2e2041ba6579d05`; the
 files this import reads its names and counts from (`process-model-file-1.xsd`,
 `process-model-k-1.xsd`, `check.py`) are byte-identical there and at
-`4452b70659258ea058026b09c6d2207b45488881`, the commit the corpus was measured at (I12).
+`4452b70659258ea058026b09c6d2207b45488881`, the commit the corpus was first
+measured at. The corpus is now measured at
+`27f049268be8e7ed3ae7c0257843bd09b930e6e6` (I12); there
+`process-model-file-1.xsd` is unchanged, `process-model-k-1.xsd` no longer
+declares the attributes `back`, `max` and `forced` of the `output` of a block
+(type `Block`; content the import reads past, I7), and `check.py` counts
+`max-text` as the fork does (`read_safely`, I6) and checks the guards of an
+embedded model against its own variables only (`check_guards`), as the fork
+does (`guards.md` G-F4).
 
 Unless a fact names another, **Commit** is
 `8c006e06f32060b95a133afc467a01cb0f8fd923`.
@@ -209,9 +217,12 @@ Unless a fact names another, **Commit** is
   | `max-span` | 1000000 | `k:max - k:min + 1` of every `variable` with two integer bounds, and the `k:max` of every `subProcess` |
 
   `max-text` follows the wording of FORMAT 10c ("a comment inside a computation
-  splits nothing"): `check.py` at the measured commit counts `el.text` only, the
-  text before an element's first child, which a comment cuts. The limit names are
-  in the finding (`limit`) and the message.
+  splits nothing"): `check.py` at `4452b70659258ea058026b09c6d2207b45488881`
+  counts `el.text` only, the text before an element's first child, which a
+  comment cuts; at `27f049268be8e7ed3ae7c0257843bd09b930e6e6` it counts the
+  text between two child elements with comments and processing instructions
+  removed, as the fork does. The limit names are in the finding (`limit`) and
+  the message.
 - **Source:** `dcr-engine/src/kumbuka/limits.ts`, `DEFAULT_LIMITS`,
   `resolveLimits`; `dcr-engine/src/kumbuka/safeRead.ts`, `parseChecked`. Tests:
   `test/kumbuka/reading.test.ts`, "the limits, at and above": per limit one
@@ -357,38 +368,145 @@ Unless a fact names another, **Commit** is
 ## I12 Measurement over the corpus
 
 - **Statement:** `yarn workspace dcr-engine measure-corpus <checkout> [<dir>]`
-  runs the import over the files of the corpus of a checkout of the specification
-  (read where they lie, never copied) and prints a table of file, expected verdict,
-  observed verdict and whether they agree: `v2/hostile/reading-*.xml` (expected:
-  refused with the rule and, above a limit, the limit of its `.expected.json`),
-  `v2/hostile/base/*.xml`, `v2/limits/*.xml` (accepted, with the limits of its
-  `.expected.json`), `format/example-*.xml` and
-  `measurement/validator-2026-12/graphs/*.xml` (accepted), and with a second
-  argument the documents `make_large.py` writes there. It runs with `vite-node`,
-  which comes with `vitest`; it is no test and not part of CI. At the
-  specification commit `4452b70659258ea058026b09c6d2207b45488881`: 83 files, 70
-  agree. Not agreeing: `reading-doctype-entity-expansion.xml` (I4) and the twelve
-  graphs of `measurement/validator-2026-12/graphs/`, which declare the Kumbuka
-  namespace at their root and carry portal parts outside the profile of FORMAT
-  version 3 (`roles`, `waypoints`, `label`, `labelMapping`, `dataType`, the
-  relation attributes `description`, `filterLevel`, `groups`, `time`, the
-  sub-process attributes `name`, `template`, `isRefer`, `instanceId`) and the
-  attribute `k:guard`, which FORMAT version 3 does not know (FORMAT 5.2, choice
-  F14); they are refused by I7.
-  Since stage V1.2 the script also measures the guards: every document of
-  `v2/hostile/` whose `.expected.json` names `G1`, `G1v`, `G1b`, `G1i` or `G1e`
-  (expected: refused with that rule; it prints how many there are), and for every
-  accepted Kumbuka model the number of guarded relations with a parsed guard;
-  for `format/example-*.xml` every guard must be parsed. At the specification
-  commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (code at
-  `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`, the table unchanged at
-  `a34c4d962e28de3869f3022f8846a195a13462cc`): 76 files, 63 agree; no hostile
-  document names a guard rule; the three examples are accepted with 5 of 5, 3 of 3
-  and 16 of 16 guards parsed; the six documents of `v2/limits/` are accepted; not
-  agreeing are the thirteen named above.
-- **Source:** `dcr-engine/scripts/measure-corpus.ts`; `dcr-engine/package.json`,
-  script `measure-corpus`. Guard: none; a measurement.
-- **Spec:** build concept section 8, stage V1; FORMAT 16.1 T3.
+  runs the import over the corpus `design/process-corpus/` of a checkout of the
+  specification (read where it lies, never copied) and prints one row per file:
+  folder, file, class, expected and observed result, `gleich` (`ja`, `nein`,
+  `nicht gemessen`, `nicht vorhanden`), `Regel gleich` and the calls; then per
+  folder the files, equal, not equal, not measured and not present; then per
+  folder the number of rows the import read in mode upstream, and those rows;
+  then every row whose rule differs, and the files with calls. It ends with 1
+  when a row is not equal, with 2 on an error of the measurement (a folder
+  missing or empty, an unreadable file, a value of an expectation it does not
+  know, below), else with 0. It runs with `vite-node`, which comes with
+  `vitest`, and awaits its run at the top level: `vite-node` closes its server
+  once the module has run, and the upstream path loads the converter of
+  `modeler/` by a dynamic import, which after that fails with `upstream-import:
+  The server is being restarted or closed`. It is no test and not part of CI.
+  What it expects, per folder:
+
+  | Folder | Selected | Expected |
+  |---|---|---|
+  | `v2/hostile/` | by the field `class` of the `.expected.json` | `reading`: refused; the verdict decides `gleich`, the rule (with the limit of `acceptedWith`) is compared in `Regel gleich`. `content`: not measured, unless the expectation names `G1`, `G1v`, `G1b`, `G1i` or `G1e`: then refused with that rule |
+  | `v2/models/`, `v2/measurement/` | `*.xml` without `*.canonical.xml` | accepted, every guard parsed, every call placed |
+  | `v2/generated/<model>/` | every `*.xml` | the `verdict` of its `.expected.json`: accepted as `models/`; refused with a rule the fork checks (`10c-*`, a guard rule): refused with it; refused with another rule: not measured |
+  | `v2/limits/` | `*.xml` without `*.canonical.xml` | accepted, with the limits of the `.expected.json` |
+  | `v2/hostile/base/`, `format/example-*.xml` | every file | accepted; every guard of the examples parsed |
+  | `measurement/validator-2026-12/graphs/` | every `*.xml` | refused (FORMAT 10d); no rule is given, the observed one is shown |
+  | second argument | the output of `make_large.py` | as the folder of its `.expected.json`, after the file is held against the `sha256` there where it carries one (all eight at the measured commit); another hash is a row not equal |
+
+  For every accepted file the calls are counted on the document, at the
+  `.canonical.xml` its `.expected.json` names (on the file itself in
+  `hostile/base/` and `format/`), by `dcr-engine/scripts/count-calls.ts`, which
+  reads with `fast-xml-parser` and uses nothing of `src/kumbuka/`: every
+  `k:call` of the main graph and, transitively, of every called model, with the
+  `k:id`s of the events and sub-processes of the called model and the number of
+  events with its own calls in place. The import must have placed each of them
+  (same calling event, process, version, digest and depth) at the sub-process
+  `<event>/section` of multiplicity `section`, holding those `k:id`s and that
+  many events, and no other call. In `v2/hostile/` (not `base/`),
+  `v2/limits/`, `v2/models/`, `v2/measurement/` and `v2/generated/`, a file
+  without its `.expected.json`, or an `.expected.json` without its file (other
+  than one ending in `.canonical.expected.json`, below), is a row `nicht
+  vorhanden` (so is a large document when no second argument is
+  given); such a row leaves the exit as it is. `v2/hostile/base/` and `format/`
+  carry no `.expected.json`.
+  An expected acceptance agrees only with an acceptance in mode `kumbuka`: an
+  acceptance in mode `upstream` places no call and parses no guard, and is a
+  row not equal, with or without counted calls. An expected refusal agrees only
+  when the import reports a rule other than `upstream-import`; a refusal by
+  `upstream-import` alone is a row not equal. A `class` of `v2/hostile/` other
+  than `reading` or `content`, a `verdict` of `v2/generated/` other than
+  `accepted` or `refused`, and, where the `.expected.json` carries a `verdict`,
+  one other than `refused` in `v2/hostile/` or other than `accepted` in
+  `v2/limits/`, `v2/models/`, `v2/measurement/`, are errors of the measurement
+  that name the file and the value. Each of these folders (`v2/hostile/`
+  without `base/`, `v2/limits/`, `v2/models/`, `v2/measurement/` and each
+  folder of `v2/generated/`) first gets a pass over every file of the folder
+  whose name ends in `.expected.json`, with its file or without (an orphaned
+  expectation, such as that of a large document when no second argument is
+  given), before the `.xml` files of the folder are listed, so before the error
+  "no file to measure", and before the first row of the folder: each is read,
+  and one that is not JSON is an error of the measurement naming the file; one
+  whose name ends in `.canonical.expected.json` is an error of the measurement
+  naming the file, since a `.canonical.xml` has no expectation of its own
+  (build concept section 7); one that is JSON but not an object (`null`, a
+  number, a string, an array) is an error of the measurement naming the file
+  and the value; every other is held to the values above. The
+  checks of the paired and the orphaned expectations at their rows stay as
+  they were. At the measured commit no file ends in `.canonical.expected.json`
+  in these folders, and the values are:
+  `class` `reading` 58 times and `content` 14 times; `verdict` `refused` in all
+  72 of `v2/hostile/`, `accepted` in all 10 of `v2/limits/`, 44 of
+  `v2/models/` and 12 of `v2/measurement/`, `accepted` 396 and `refused` 10
+  times in `v2/generated/`.
+  Measured at the specification commit
+  `27f049268be8e7ed3ae7c0257843bd09b930e6e6` with the output of
+  `python3 design/process-corpus/v2/hostile/make_large.py --out <dir>`: 561
+  rows, 544 equal, 0 not equal, 17 not measured, 0 not present, exit 0; no
+  row is read in mode `upstream`, in any folder, so no row depends on the
+  upstream path.
+
+  | Folder | Files | Equal | Not equal | Not measured | Not present |
+  |---|---|---|---|---|---|
+  | `v2/hostile` | 72 (58 `reading`, 4 of them large; 14 `content`) | 59 | 0 | 13 | 0 |
+  | `v2/hostile/base` | 2 | 2 | 0 | 0 | 0 |
+  | `v2/limits` | 10 (4 large) | 10 | 0 | 0 | 0 |
+  | `v2/models` | 44 | 44 | 0 | 0 | 0 |
+  | `v2/measurement` | 12 | 12 | 0 | 0 | 0 |
+  | `v2/generated` | 406 (396 accepted, 10 refused) | 402 | 0 | 4 | 0 |
+  | `format` | 3 | 3 | 0 | 0 | 0 |
+  | `measurement/validator-2026-12/graphs` | 12 | 12 | 0 | 0 | 0 |
+
+  One rule differs: `reading-doctype-entity-expansion.xml` is refused with
+  `10c-doctype` where `check.py` gives `10c-syntax` (I4); no other. Not
+  measured, with the observed result in the table: the thirteen `content`
+  documents of `v2/hostile/` that name no guard rule (`S22`, `C1` three times,
+  `C2`, `C3`, `C4`, `S15`, `S15d`, `XSD` twice, `S26` twice; the content checks
+  of FORMAT 14 are the kernel's and `check.py`'s, fork specification section 1),
+  and the four `refused-member-twice.xml` of `v2/generated/` (`S24m`, a content
+  rule of FORMAT 14), which the fork accepts. `content-guard-caller-variable.xml`
+  is measured and refused with `G1v`. The twelve originals under
+  `measurement/validator-2026-12/graphs/` are refused (`profile-element`,
+  `profile-attribute`, and `k-attribute` for the nine with `k:guard`: portal
+  parts outside the profile of FORMAT version 3 and an attribute it does not
+  know, FORMAT 5.2, choice F14); their FORMAT v3 versions in `v2/measurement/`
+  are accepted with every guard parsed. Every call is placed in 32 files:
+  `v2/hostile/base/call.xml` (1 call), `v2/limits/at-embedded.xml` (64),
+  `v2/models/call.xml`, `call-error.xml`, `distribution-call.xml` and their 27
+  accepted writings in `v2/generated/call/`, `call-error/`,
+  `distribution-call/` (1 each).
+- **Source:** `dcr-engine/scripts/measure-corpus.ts`;
+  `dcr-engine/scripts/count-calls.ts`; `dcr-engine/package.json`, script
+  `measure-corpus`. Guard: none; a measurement. Its red probes, on a copy of
+  the checkout: a file of `models/` without a required attribute, the file of a
+  `reading` document replaced by `hostile/base/minimal.xml`, the placing of a
+  call switched off in `place` (`src/kumbuka/model.ts`), an empty `generated/`
+  and a changed byte in a large document each turned the measurement red (exit
+  1, exit 2 for the empty folder). So did a portal graph without the Kumbuka
+  root under `v2/models/`, with an `.expected.json` whose `canonical` names a
+  document with a call and with one whose `canonical` names a document without
+  (exit 1), a `class` `readng`, a `verdict` `acepted` or `refusd` in
+  `v2/generated/` and a `verdict` `refused` in `v2/models/` (exit 2), and a
+  document `<x/>` among the originals (exit 1); before the change those
+  measured equal or not measured, exit 0. Orphaned expectations with a
+  `class` `readng` in `v2/hostile/`, a `verdict` `refused` in `v2/models/`, a
+  `verdict` `null` in `v2/measurement/` and a `verdict` `acepted` in
+  `v2/generated/` end the measurement with exit 2; before they were rows
+  `nicht vorhanden`, exit 0. A `v2/models/call.canonical.expected.json` with a
+  `verdict` `refused` and with the text `not json`, and a
+  `v2/limits/at-bytes.canonical.expected.json` with a `verdict` `accepted`,
+  end it with exit 2 and the file (before: ignored, or a row `nicht
+  vorhanden` in `v2/limits/`, exit 0); a folder `v2/generated/zz-orphan-only/`
+  holding only `x.expected.json` with a `verdict` `acepted` ends it with exit 2,
+  the file and the value (before: exit 2, "no file to measure" without them);
+  an orphaned `v2/models/zz-orphan.expected.json` holding `null` ends it with
+  exit 2, the file and the value (before: exit 2 with a `TypeError` and no
+  file).
+- **Spec:** build concept section 7 (folders of the corpus) and section 8,
+  stage V1; FORMAT 10a, 10c, 10d, 16.1 T3; fork specification section 1.
+- **Commit:** `585ed03d6524abfb23515a87858ca5ccd35e6735` (measured; first measured at
+  `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` and again at
+  `323dd69cbc8349445cb16491f999580dd081471a` with the same rows).
 
 ## I13 Identifiers from the document: S2, and records without prototype
 
@@ -417,3 +535,27 @@ Unless a fact names another, **Commit** is
   pattern `S2-identifiers`, at `e14acaa91e45094675aabe2419b71480ea13bf4e`.
 - **Commit:** `52a758064a34770150ffb450afcf495cc5b3c9f6`.
 
+## I14 Acceptance of stage V1
+
+- **Statement:** Every part of the acceptance of stage V1 (build concept
+  section 8, row V1, at `27f049268be8e7ed3ae7c0257843bd09b930e6e6`) is backed by
+  a test of `dcr-engine/test/kumbuka/` or a row of the measurement (I12):
+
+  | Part of the acceptance | Backed by |
+  |---|---|
+  | every model file of C1 imports | I12: `v2/models/` 44 of 44 accepted, every guard parsed |
+  | a caller with its called graph in place | `calls.test.ts:28` ("puts the graph of the called model in place of the section, two levels deep"); I12: every call placed in 32 files, against a count of the document |
+  | T3 for the fork's reader: every file of `hostile/` with `class` `reading` refused | I12: 58 of 58 refused, the four large documents held against their hash; one rule differs (I4) |
+  | every file of `limits/` accepted | I12: 10 of 10 accepted, the four large documents held against their hash |
+  | the `content` class is the kernel's and `check.py`'s | I12: the thirteen `content` documents without a guard rule are rows `nicht gemessen`; `content-guard-caller-variable.xml` names `G1v` and is refused with it |
+  | the FORMAT v3 versions of the graphs of the measurement, `v2/measurement/`, import | I12: 12 of 12 accepted, every guard parsed |
+  | the originals under `measurement/validator-2026-12/graphs/` are refused (FORMAT 10d) | I12: 12 of 12 refused |
+  | foreign portal graphs that imported before still import with the same result, guards included | `mode.test.ts:37` ("imports a graph without a root declaration as upstream does"); `guards-import.test.ts:227`, `:243` (the guards of a foreign graph dropped as upstream drops them, with a warning; a guard outside the subset changes nothing) |
+  | one guard per operator of the subset evaluated | `guards-evaluate.test.ts:75` (each operator once true and once false), `:81` ("covers every operator with a true and a false evaluation") |
+  | one guard outside the subset refused in a graph with the root declaration | `guards-import.test.ts:65` ("refuses a guard outside the subset in a Kumbuka model") |
+  | a graph with Kumbuka attributes below the root but no root declaration imports with the upstream result | `mode.test.ts:49` (declaration on a child), `:61` (no declaration at all) |
+  | a graph with the root declaration and a missing domain is refused | `variables.test.ts:61` ("refuses a variable without a domain or with an unknown one", `variable-domain`) |
+
+- **Source:** the tests named; `dcr-engine/scripts/measure-corpus.ts` (I12).
+- **Spec:** build concept section 8, stage V1; FORMAT 10a, 10b, 10c, 10d, 16.1 T3.
+- **Commit:** `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d`.

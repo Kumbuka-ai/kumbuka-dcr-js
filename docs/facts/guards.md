@@ -95,12 +95,16 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   model is a model of its own: after its graph is placed at the section of the
   call, its guards see none of the caller's variables, and the caller's guards
   none of its variables. Each model is checked on its own, before placing.
-  **Deviation from check.py:** check.py collects the variables of every
-  `dcrgraph` above the expression in the document, which for an embedded model
-  includes the root graph of the caller, so check.py accepts a guard of an
-  embedded model that reads a caller's variable; the fork refuses it (`G1v`), as
-  FORMAT 10b ("within the same model") and 10a (an embedded model is a complete
-  model) say.
+  This is what FORMAT 10b ("within the same model") and 10a (an embedded model
+  is a complete model) say, and what `check.py` does at specification commit
+  `27f049268be8e7ed3ae7c0257843bd09b930e6e6`: `check_guards` (lines 291-300)
+  collects the variables of the `dcrgraph` ancestors of an expression and stops
+  at its `k:model`, so it too refuses a guard of an embedded model that reads a
+  caller's variable; the corpus at that commit expects `G1v` for it
+  (`v2/hostile/content-guard-caller-variable.xml`, measured equal, `import.md`
+  I12). At `e14acaa91e45094675aabe2419b71480ea13bf4e`, the reference of this
+  file, `check_guards` collected every `dcrgraph` above the expression, the
+  caller's included, and accepted such a guard; that deviation is gone.
 - **Source:** `dcr-engine/src/kumbuka/model.ts`, `checkGuards` (line 306), called
   per model in `buildGraph` (lines 566, 579). Tests: `guards-import.test.ts`
   "G1v refuses the variable of a sub-process read in the main graph" (line
