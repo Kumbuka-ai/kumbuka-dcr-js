@@ -58,9 +58,10 @@
 // one that is not JSON is an error of the measurement; one whose name ends in
 // .canonical.expected.json is an error of the measurement, since a
 // .canonical.xml has no expectation of its own (build concept, section 7);
-// every other is held to the values above. Each error names the file, and the
-// value where there is one. The checks of the paired and the orphaned
-// expectations below run as before.
+// one that is JSON but not an object (null, a number, a string, an array) is
+// an error of the measurement; every other is held to the values above. Each
+// error of this pass names the file, and the value where there is one. The
+// checks of the paired and the orphaned expectations below run as before.
 //
 // Exit: 1 when a row does not agree, 2 on an error of the measurement, else 0.
 //
@@ -199,7 +200,8 @@ function checkGenerated(json: any, file: string) {
 // its first row: every file of the folder whose name ends in .expected.json is
 // read and held to the check of its folder. One whose stem ends in .canonical
 // belongs to no measured document (a .canonical.xml has no expectation of its
-// own) and is an error of the measurement.
+// own) and is an error of the measurement, and so is one that is JSON but not
+// an object.
 function checkExpectations(dir: string, check: (json: any, file: string) => void) {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new MeasurementError(`missing folder ${dir}`);
   for (const name of readdirSync(dir).filter((n) => n.endsWith(".expected.json")).sort()) {
@@ -207,6 +209,8 @@ function checkExpectations(dir: string, check: (json: any, file: string) => void
     const json = readJson(file);
     if (name.endsWith(".canonical.expected.json"))
       throw new MeasurementError(`${file}: an expectation of a .canonical.xml, which has none of its own`);
+    if (json === null || typeof json !== "object" || Array.isArray(json))
+      throw new MeasurementError(`${file}: ${JSON.stringify(json)}, expected a JSON object`);
     check(json, file);
   }
 }
