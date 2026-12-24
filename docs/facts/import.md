@@ -429,7 +429,9 @@ Unless a fact names another, **Commit** is
   and one that is not JSON is an error of the measurement naming the file; one
   whose name ends in `.canonical.expected.json` is an error of the measurement
   naming the file, since a `.canonical.xml` has no expectation of its own
-  (build concept section 7); every other is held to the values above. The
+  (build concept section 7); one that is JSON but not an object (`null`, a
+  number, a string, an array) is an error of the measurement naming the file
+  and the value; every other is held to the values above. The
   checks of the paired and the orphaned expectations at their rows stay as
   they were. At the measured commit no file ends in `.canonical.expected.json`
   in these folders, and the values are:
@@ -496,10 +498,13 @@ Unless a fact names another, **Commit** is
   end it with exit 2 and the file (before: ignored, or a row `nicht
   vorhanden` in `v2/limits/`, exit 0); a folder `v2/generated/zz-orphan-only/`
   holding only `x.expected.json` with a `verdict` `acepted` ends it with exit 2,
-  the file and the value (before: exit 2, "no file to measure" without them).
+  the file and the value (before: exit 2, "no file to measure" without them);
+  an orphaned `v2/models/zz-orphan.expected.json` holding `null` ends it with
+  exit 2, the file and the value (before: exit 2 with a `TypeError` and no
+  file).
 - **Spec:** build concept section 7 (folders of the corpus) and section 8,
   stage V1; FORMAT 10a, 10c, 10d, 16.1 T3; fork specification section 1.
-- **Commit:** `3c3cc5bb11143ca3d4fd1bbe8adb3e6ab7e90710` (measured; first measured at
+- **Commit:** `585ed03d6524abfb23515a87858ca5ccd35e6735` (measured; first measured at
   `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` and again at
   `323dd69cbc8349445cb16491f999580dd081471a` with the same rows).
 
