@@ -49,7 +49,9 @@
 // other than reading or content, a `verdict` of v2/generated/ other than
 // accepted or refused, and a `verdict` other than refused in v2/hostile/ or
 // other than accepted in v2/limits/, v2/models/, v2/measurement/, where the
-// .expected.json carries one.
+// .expected.json carries one. These values are checked on every .expected.json
+// of these folders, the orphaned ones (without their file) included, before
+// the row of the file is written.
 //
 // Exit: 1 when a row does not agree, 2 on an error of the measurement, else 0.
 //
@@ -167,11 +169,19 @@ function knownValue(json: any, field: string, allowed: string[], file: string) {
 function sideOf(json: any, side: "accepted" | "refused", file: string) {
   if ("verdict" in json) knownValue(json, "verdict", [side], file);
 }
+// the checks of an .expected.json of v2/hostile/ (not base/) and of
+// v2/generated/, with its file or without (an orphaned expectation)
+function checkHostile(json: any, file: string) {
+  knownValue(json, "class", ["reading", "content"], file);
+  sideOf(json, "refused", file);
+}
+function checkGenerated(json: any, file: string) {
+  knownValue(json, "verdict", ["accepted", "refused"], file);
+}
 
 // sha256: the hash the document is held against (the large documents only)
 function hostileExpectation(json: any, file: string, sha256?: string): Expectation {
-  knownValue(json, "class", ["reading", "content"], file);
-  sideOf(json, "refused", file);
+  checkHostile(json, file);
   if (json.class === "reading") {
     // a document above a limit names the limit it exceeds in acceptedWith
     const above = Object.keys(json.acceptedWith ?? {}).find((k) => k.startsWith("max-")) as LimitName | undefined;
@@ -188,7 +198,7 @@ function acceptedExpectation(file: string, json: any, roots: string[], guards: b
 }
 
 function generatedExpectation(file: string, json: any, roots: string[]): Expectation {
-  knownValue(json, "verdict", ["accepted", "refused"], expectedOf(file));
+  checkGenerated(json, expectedOf(file));
   if (json.verdict === "accepted") return acceptedExpectation(file, json, roots, true);
   const rule = [json.rule, ...(json.rules ?? [])].find((r: string) => typeof r === "string" && forkChecks(r));
   if (rule) return { verdict: "refused", rule, decidedBy: "rule" };
@@ -348,6 +358,7 @@ async function main(): Promise<number> {
   if (largeHostile) xmlFiles(largeHostile, () => true);
   for (const name of orphanedExpectations(hostile)) {
     const j = readJson(path.join(hostile, name));
+    checkHostile(j, path.join(hostile, name));
     const xml = name.replace(/\.expected\.json$/, ".xml");
     const there = largeHostile && j.generated ? path.join(largeHostile, xml) : undefined;
     if (there && existsSync(there))
@@ -400,7 +411,10 @@ async function main(): Promise<number> {
         await measure(`v2/${folder}`, path.join(dir, name), `v2/${folder}/${name}`, "-", acceptedExpectation(path.join(dir, name), j, [dir, v2], true));
       }
     }
-    for (const name of orphanedExpectations(dir)) missingRow(`v2/${folder}`, `v2/${folder}/${name.replace(/\.expected\.json$/, ".xml")}`, "no file for the .expected.json");
+    for (const name of orphanedExpectations(dir)) {
+      sideOf(readJson(path.join(dir, name)), "accepted", path.join(dir, name));
+      missingRow(`v2/${folder}`, `v2/${folder}/${name.replace(/\.expected\.json$/, ".xml")}`, "no file for the .expected.json");
+    }
   }
 
   // v2/generated/<model>/
@@ -419,7 +433,10 @@ async function main(): Promise<number> {
         await measure("v2/generated", path.join(dir, name), label, String(j.class ?? "-"), generatedExpectation(path.join(dir, name), j, [dir, v2]));
       }
     }
-    for (const name of orphanedExpectations(dir)) missingRow("v2/generated", `v2/generated/${model}/${name.replace(/\.expected\.json$/, ".xml")}`, "no file for the .expected.json");
+    for (const name of orphanedExpectations(dir)) {
+      checkGenerated(readJson(path.join(dir, name)), path.join(dir, name));
+      missingRow("v2/generated", `v2/generated/${model}/${name.replace(/\.expected\.json$/, ".xml")}`, "no file for the .expected.json");
+    }
   }
 
   // the examples of the format
