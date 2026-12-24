@@ -33,12 +33,23 @@
 // .canonical.xml where the .expected.json names one (count-calls.ts, nothing
 // of src/kumbuka/), and every call must be placed at its placeholder with the
 // events of the called model.
+// An expected acceptance agrees only with an acceptance in mode kumbuka: an
+// acceptance in mode upstream places no call and parses no guard, and does not
+// agree. An expected refusal agrees only when the import reports a rule other
+// than upstream-import: a refusal by upstream-import alone is the upstream path
+// giving up, not a refusal the reader measured. The rows the import read in
+// mode upstream are counted per folder and named after the summary.
 //
 // In v2/hostile/ (not base/), v2/limits/, v2/models/, v2/measurement/ and
 // v2/generated/, a file without its .expected.json, or an .expected.json
 // without its file, is a row of its own (`nicht vorhanden`), which leaves the
 // exit as it is; v2/hostile/base/ and format/ have no .expected.json. A folder
-// that is missing or empty is an error of the measurement.
+// that is missing or empty is an error of the measurement, and so is a value
+// of an expectation the measurement does not know: a `class` of v2/hostile/
+// other than reading or content, a `verdict` of v2/generated/ other than
+// accepted or refused, and a `verdict` other than refused in v2/hostile/ or
+// other than accepted in v2/limits/, v2/models/, v2/measurement/, where the
+// .expected.json carries one.
 //
 // Exit: 1 when a row does not agree, 2 on an error of the measurement, else 0.
 //
@@ -89,6 +100,8 @@ interface Row {
   equal: Equal;
   ruleEqual: "ja" | "nein" | "-";
   calls: string;
+  // the mode the import observed, once it ran
+  mode?: "kumbuka" | "upstream";
 }
 
 class MeasurementError extends Error {}
@@ -142,19 +155,32 @@ function countedCalls(file: string, json: any, roots: string[]): { calls: Counte
   }
 }
 
+// A value of an expectation the measurement does not know is an error of the
+// measurement, never a row: the class of v2/hostile/ is reading or content, the
+// verdict of v2/generated/ accepted or refused, and a verdict in a folder of
+// one side (refused in v2/hostile/, accepted in v2/limits/, v2/models/,
+// v2/measurement/) is that side's where the .expected.json carries one.
+function knownValue(json: any, field: string, allowed: string[], file: string) {
+  if (!allowed.includes(json[field]))
+    throw new MeasurementError(`${file}: ${field} ${JSON.stringify(json[field])}, expected ${allowed.join(" or ")}`);
+}
+function sideOf(json: any, side: "accepted" | "refused", file: string) {
+  if ("verdict" in json) knownValue(json, "verdict", [side], file);
+}
+
 // sha256: the hash the document is held against (the large documents only)
-function hostileExpectation(json: any, sha256?: string): Expectation {
+function hostileExpectation(json: any, file: string, sha256?: string): Expectation {
+  knownValue(json, "class", ["reading", "content"], file);
+  sideOf(json, "refused", file);
   if (json.class === "reading") {
     // a document above a limit names the limit it exceeds in acceptedWith
     const above = Object.keys(json.acceptedWith ?? {}).find((k) => k.startsWith("max-")) as LimitName | undefined;
     return { verdict: "refused", rule: json.rule, ...(above ? { limit: above } : {}), decidedBy: "verdict", sha256 };
   }
-  if (json.class === "content") {
-    const guard = [json.rule, ...(json.rules ?? [])].find((r: string) => GUARD_RULES.includes(r));
-    if (guard) return { verdict: "refused", rule: guard, decidedBy: "rule" };
-    return { verdict: "not measured", reason: `content rule ${json.rule}, the kernel's and check.py's` };
-  }
-  return { verdict: "not measured", reason: `unknown class ${json.class}` };
+  // content: measured only when it names a guard rule the fork checks
+  const guard = [json.rule, ...(json.rules ?? [])].find((r: string) => GUARD_RULES.includes(r));
+  if (guard) return { verdict: "refused", rule: guard, decidedBy: "rule" };
+  return { verdict: "not measured", reason: `content rule ${json.rule}, the kernel's and check.py's` };
 }
 
 function acceptedExpectation(file: string, json: any, roots: string[], guards: boolean, sha256?: string): Expectation {
@@ -162,6 +188,7 @@ function acceptedExpectation(file: string, json: any, roots: string[], guards: b
 }
 
 function generatedExpectation(file: string, json: any, roots: string[]): Expectation {
+  knownValue(json, "verdict", ["accepted", "refused"], expectedOf(file));
   if (json.verdict === "accepted") return acceptedExpectation(file, json, roots, true);
   const rule = [json.rule, ...(json.rules ?? [])].find((r: string) => typeof r === "string" && forkChecks(r));
   if (rule) return { verdict: "refused", rule, decidedBy: "rule" };
@@ -271,13 +298,19 @@ async function measure(folder: string, file: string, label: string, cls: string,
   }
   const result = await importProcessModel(bytes, e.verdict === "refused" ? undefined : e.limits);
   row.observed = describeObserved(result);
+  row.mode = result.mode;
   if (e.verdict === "not measured") {
     row.equal = "nicht gemessen";
   } else if (e.verdict === "refused") {
     if (e.rule !== undefined) row.ruleEqual = ruleMatches(e, result) ? "ja" : "nein";
-    row.equal = !result.ok && (e.decidedBy === "verdict" || row.ruleEqual === "ja") ? "ja" : "nein";
+    // a refusal whose only rule is upstream-import is the upstream path giving
+    // up, not a refusal the reader measured
+    const measured = !result.ok && result.findings.some((f) => f.rule !== "upstream-import");
+    row.equal = measured && (e.decidedBy === "verdict" || row.ruleEqual === "ja") ? "ja" : "nein";
   } else {
-    let ok = result.ok && (!e.guards || guarded(result).every((x) => x.parsedGuard !== undefined));
+    // accepted means accepted as a Kumbuka model: only there are guards parsed
+    // and calls placed; an acceptance in mode upstream does not agree
+    let ok = result.ok && result.mode === "kumbuka" && (!e.guards || guarded(result).every((x) => x.parsedGuard !== undefined));
     if (typeof e.calls === "string") {
       row.calls = `not counted (${e.countedOn}): ${e.calls}`;
       ok = false;
@@ -286,9 +319,9 @@ async function measure(folder: string, file: string, label: string, cls: string,
       row.calls = `${check.text} (counted on ${e.countedOn})`;
       ok &&= check.ok;
       if (e.calls.length) callFiles.push(label);
-    } else if (e.calls.length) {
-      row.calls = `${e.calls.length} counted, none placed`;
-      callFiles.push(label);
+    } else if (result.ok || e.calls.length) {
+      row.calls = `${e.calls.length} counted, none placed (${result.ok ? "accepted" : "refused"} in mode ${result.mode})`;
+      if (e.calls.length) callFiles.push(label);
     }
     row.equal = ok ? "ja" : "nein";
   }
@@ -308,7 +341,7 @@ async function main(): Promise<number> {
     if (!existsSync(json)) missingRow("v2/hostile", `v2/hostile/${name}`, "no .expected.json");
     else {
       const j = readJson(json);
-      await measure("v2/hostile", path.join(hostile, name), `v2/hostile/${name}`, String(j.class), hostileExpectation(j));
+      await measure("v2/hostile", path.join(hostile, name), `v2/hostile/${name}`, String(j.class), hostileExpectation(j, json));
     }
   }
   const largeHostile = large ? path.join(large, "hostile") : undefined;
@@ -318,7 +351,7 @@ async function main(): Promise<number> {
     const xml = name.replace(/\.expected\.json$/, ".xml");
     const there = largeHostile && j.generated ? path.join(largeHostile, xml) : undefined;
     if (there && existsSync(there))
-      await measure("v2/hostile", there, `make_large: hostile/${xml}`, String(j.class), hostileExpectation(j, j.sha256));
+      await measure("v2/hostile", there, `make_large: hostile/${xml}`, String(j.class), hostileExpectation(j, path.join(hostile, name), j.sha256));
     else missingRow("v2/hostile", `v2/hostile/${xml}`, j.generated ? `large document of ${j.generated}, not given` : "no file for the .expected.json");
   }
   if (largeHostile)
@@ -336,6 +369,7 @@ async function main(): Promise<number> {
     if (!existsSync(json)) missingRow("v2/limits", `v2/limits/${name}`, "no .expected.json");
     else {
       const j = readJson(json);
+      sideOf(j, "accepted", json);
       await measure("v2/limits", path.join(limits, name), `v2/limits/${name}`, "-", acceptedExpectation(path.join(limits, name), j, [limits, v2], false));
     }
   }
@@ -343,6 +377,7 @@ async function main(): Promise<number> {
   if (largeLimits) xmlFiles(largeLimits, notCanonical);
   for (const name of orphanedExpectations(limits)) {
     const j = readJson(path.join(limits, name));
+    sideOf(j, "accepted", path.join(limits, name));
     const xml = name.replace(/\.expected\.json$/, ".xml");
     const there = largeLimits && j.generated ? path.join(largeLimits, xml) : undefined;
     if (there && existsSync(there))
@@ -359,7 +394,11 @@ async function main(): Promise<number> {
     for (const name of xmlFiles(dir, notCanonical)) {
       const json = path.join(dir, expectedOf(name));
       if (!existsSync(json)) missingRow(`v2/${folder}`, `v2/${folder}/${name}`, "no .expected.json");
-      else await measure(`v2/${folder}`, path.join(dir, name), `v2/${folder}/${name}`, "-", acceptedExpectation(path.join(dir, name), readJson(json), [dir, v2], true));
+      else {
+        const j = readJson(json);
+        sideOf(j, "accepted", json);
+        await measure(`v2/${folder}`, path.join(dir, name), `v2/${folder}/${name}`, "-", acceptedExpectation(path.join(dir, name), j, [dir, v2], true));
+      }
     }
     for (const name of orphanedExpectations(dir)) missingRow(`v2/${folder}`, `v2/${folder}/${name.replace(/\.expected\.json$/, ".xml")}`, "no file for the .expected.json");
   }
@@ -407,6 +446,9 @@ async function main(): Promise<number> {
     const rs = f === "total" ? rows : rows.filter((r) => r.folder === f);
     console.log(`| ${f} | ${rs.length} | ${count(rs, "ja")} | ${count(rs, "nein")} | ${count(rs, "nicht gemessen")} | ${count(rs, "nicht vorhanden")} |`);
   }
+  console.log("\nrows observed in mode upstream:");
+  for (const f of folders) console.log(`- ${f}: ${rows.filter((r) => r.folder === f && r.mode === "upstream").length}`);
+  for (const r of rows.filter((r) => r.mode === "upstream")) console.log(`  - ${r.file}: ${r.equal}`);
   const otherRule = rows.filter((r) => r.ruleEqual === "nein");
   console.log(`\nrule not equal: ${otherRule.length}`);
   for (const r of otherRule) console.log(`- ${r.file}: expected ${r.expected}; observed ${r.observed}`);
@@ -415,10 +457,13 @@ async function main(): Promise<number> {
   return count(rows, "nein") ? 1 : 0;
 }
 
-main().then(
-  (code) => process.exit(code),
-  (e) => {
-    console.error(e instanceof MeasurementError ? `measurement error: ${e.message}` : e);
-    process.exit(2);
-  }
-);
+// awaited at the top level: vite-node closes its server once the module has
+// run, and an import the upstream path loads after that fails ("The server is
+// being restarted or closed"). tsconfig.json compiles to commonjs, where tsc
+// refuses a top-level await (TS1378); vite-node runs the script as a module.
+// @ts-expect-error TS1378
+const code = await main().catch((e) => {
+  console.error(e instanceof MeasurementError ? `measurement error: ${e.message}` : e);
+  return 2;
+});
+process.exit(code);
