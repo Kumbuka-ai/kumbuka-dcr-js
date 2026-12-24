@@ -405,8 +405,9 @@ Unless a fact names another, **Commit** is
   `<event>/section` of multiplicity `section`, holding those `k:id`s and that
   many events, and no other call. In `v2/hostile/` (not `base/`),
   `v2/limits/`, `v2/models/`, `v2/measurement/` and `v2/generated/`, a file
-  without its `.expected.json`, or an `.expected.json` without its file, is a
-  row `nicht vorhanden` (so is a large document when no second argument is
+  without its `.expected.json`, or an `.expected.json` without its file (other
+  than one ending in `.canonical.expected.json`, below), is a row `nicht
+  vorhanden` (so is a large document when no second argument is
   given); such a row leaves the exit as it is. `v2/hostile/base/` and `format/`
   carry no `.expected.json`.
   An expected acceptance agrees only with an acceptance in mode `kumbuka`: an
@@ -418,10 +419,20 @@ Unless a fact names another, **Commit** is
   `accepted` or `refused`, and, where the `.expected.json` carries a `verdict`,
   one other than `refused` in `v2/hostile/` or other than `accepted` in
   `v2/limits/`, `v2/models/`, `v2/measurement/`, are errors of the measurement
-  that name the file and the value. These values are checked on every
-  `.expected.json` of these folders, also on one without its file (an orphaned
+  that name the file and the value. Each of these folders (`v2/hostile/`
+  without `base/`, `v2/limits/`, `v2/models/`, `v2/measurement/` and each
+  folder of `v2/generated/`) first gets a pass over every file of the folder
+  whose name ends in `.expected.json`, with its file or without (an orphaned
   expectation, such as that of a large document when no second argument is
-  given), before its row is written. At the measured commit the values are:
+  given), before the `.xml` files of the folder are listed, so before the error
+  "no file to measure", and before the first row of the folder: each is read,
+  and one that is not JSON is an error of the measurement naming the file; one
+  whose name ends in `.canonical.expected.json` is an error of the measurement
+  naming the file, since a `.canonical.xml` has no expectation of its own
+  (build concept section 7); every other is held to the values above. The
+  checks of the paired and the orphaned expectations at their rows stay as
+  they were. At the measured commit no file ends in `.canonical.expected.json`
+  in these folders, and the values are:
   `class` `reading` 58 times and `content` 14 times; `verdict` `refused` in all
   72 of `v2/hostile/`, `accepted` in all 10 of `v2/limits/`, 44 of
   `v2/models/` and 12 of `v2/measurement/`, `accepted` 396 and `refused` 10
@@ -479,11 +490,18 @@ Unless a fact names another, **Commit** is
   `class` `readng` in `v2/hostile/`, a `verdict` `refused` in `v2/models/`, a
   `verdict` `null` in `v2/measurement/` and a `verdict` `acepted` in
   `v2/generated/` end the measurement with exit 2; before they were rows
-  `nicht vorhanden`, exit 0.
+  `nicht vorhanden`, exit 0. A `v2/models/call.canonical.expected.json` with a
+  `verdict` `refused` and with the text `not json`, and a
+  `v2/limits/at-bytes.canonical.expected.json` with a `verdict` `accepted`,
+  end it with exit 2 and the file (before: ignored, or a row `nicht
+  vorhanden` in `v2/limits/`, exit 0); a folder `v2/generated/zz-orphan-only/`
+  holding only `x.expected.json` with a `verdict` `acepted` ends it with exit 2,
+  the file and the value (before: exit 2, "no file to measure" without them).
 - **Spec:** build concept section 7 (folders of the corpus) and section 8,
   stage V1; FORMAT 10a, 10c, 10d, 16.1 T3; fork specification section 1.
-- **Commit:** `323dd69cbc8349445cb16491f999580dd081471a` (measured; first
-  measured at `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` with the same rows).
+- **Commit:** `3c3cc5bb11143ca3d4fd1bbe8adb3e6ab7e90710` (measured; first measured at
+  `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` and again at
+  `323dd69cbc8349445cb16491f999580dd081471a` with the same rows).
 
 ## I13 Identifiers from the document: S2, and records without prototype
 
