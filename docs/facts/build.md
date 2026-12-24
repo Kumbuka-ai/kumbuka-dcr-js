@@ -91,3 +91,19 @@ Facts about how the fork is built and tested. Format: `docs/facts/README.md`.
   `docs/facts/header-probe.txt` without the header; workflow run
   `50646145684`, job "MIT header on new files" failed with
   `MISSING  docs/facts/header-probe.txt`. The next commit removed the file.
+
+## B7 The header check reads a file without an early-closing pipe
+
+- **Statement:** `tools/check-mit-header.sh` writes each new file whole
+  (`git show <head>:<file>`) to a temporary file and reads its first ten lines
+  from there, under `set -euo pipefail`. Before, it read them through
+  `git show ... | head -n 10`: `head` closed the pipe after ten lines, and for a
+  file larger than the buffer of a pipe `git show` ended with SIGPIPE and the
+  check with 141. Measured locally with a new file of 14,689,004 bytes in a
+  throwaway clone: the earlier script ended with 141 in 5 of 5 runs, this one
+  with 0 and the same output in 20 of 20 runs; a new file without the header is
+  still `MISSING` with exit 1. A failing `git show` still ends the check.
+- **Source:** `tools/check-mit-header.sh`, the loop over the new files. Guard:
+  none in CI; the measurement above.
+- **Spec:** none.
+- **Commit:** `bacc083e575f608882818ded0e618b4b1a672492`.
