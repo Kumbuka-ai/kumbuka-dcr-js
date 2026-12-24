@@ -27,15 +27,18 @@
 // - measurement/validator-2026-12/graphs/*.xml (the originals, FORMAT before
 //   version 3): expected refused; no rule is given, the observed one is shown.
 // - with the second argument, the documents make_large.py writes there, each
-//   held against the sha256 of its .expected.json before it is measured.
+//   held against the sha256 of its .expected.json, where that carries one,
+//   before it is measured.
 // For every accepted file the calls are counted on the document itself, at its
 // .canonical.xml where the .expected.json names one (count-calls.ts, nothing
 // of src/kumbuka/), and every call must be placed at its placeholder with the
 // events of the called model.
 //
-// A file without its .expected.json, or an .expected.json without its file,
-// is a row of its own (`nicht vorhanden`). A folder that is missing or empty is
-// an error of the measurement.
+// In v2/hostile/ (not base/), v2/limits/, v2/models/, v2/measurement/ and
+// v2/generated/, a file without its .expected.json, or an .expected.json
+// without its file, is a row of its own (`nicht vorhanden`), which leaves the
+// exit as it is; v2/hostile/base/ and format/ have no .expected.json. A folder
+// that is missing or empty is an error of the measurement.
 //
 // Exit: 1 when a row does not agree, 2 on an error of the measurement, else 0.
 //
