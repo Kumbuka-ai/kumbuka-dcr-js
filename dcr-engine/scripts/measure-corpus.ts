@@ -1,41 +1,100 @@
 // Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
 // SPDX-License-Identifier: MIT
 
-// Runs the importer over the process corpus of a checkout of the
-// specification repository and prints one line per file: the file, the
-// expected verdict, the observed verdict and whether they agree. The corpus is
-// read where it lies; nothing of it is copied. Not part of CI and not a test.
+// Runs the importer over the whole process corpus of a checkout of the
+// specification repository and prints one line per file: folder, file, class,
+// expected and observed result, whether they agree (`gleich`), whether the
+// rule agrees (`Regel gleich`) and the calls. The corpus is read where it
+// lies; nothing of it is copied. Not part of CI and not a test.
 //
-// Since stage V1.2 it also reports the guards: the hostile documents whose
-// expectation names a guard rule (refused with it), and for every accepted
-// Kumbuka model how many guarded relations carry a parsed guard (all, for the
-// examples of the format).
+// What is measured, per folder of design/process-corpus/ (docs/facts/import.md,
+// I12):
+// - v2/hostile/*.xml (not base/): selected by the field `class` of the
+//   .expected.json. `reading`: expected refused; the verdict decides `gleich`,
+//   the rule (and the limit) is compared in its own column. `content`: not
+//   measured (the kernel's and check.py's), unless the expectation names a
+//   guard rule the fork checks (G1, G1v, G1b, G1i, G1e): then expected refused
+//   with that rule.
+// - v2/models/*.xml, v2/measurement/*.xml (not .canonical.xml): expected
+//   accepted, every guard parsed, every call placed.
+// - v2/generated/<model>/*.xml: the verdict of the .expected.json next to it.
+//   Accepted: as models/. Refused with a rule the fork checks (10c-*, a guard
+//   rule): expected refused with it. Refused with another rule (S24m, a content
+//   rule of FORMAT 14): not measured.
+// - v2/limits/*.xml, v2/hostile/base/*.xml, format/example-*.xml: expected
+//   accepted, with the limits of the .expected.json for limits/; every guard of
+//   the examples parsed.
+// - measurement/validator-2026-12/graphs/*.xml (the originals, FORMAT before
+//   version 3): expected refused; no rule is given, the observed one is shown.
+// - with the second argument, the documents make_large.py writes there, each
+//   held against the sha256 of its .expected.json before it is measured.
+// For every accepted file the calls are counted on the document itself, at its
+// .canonical.xml where the .expected.json names one (count-calls.ts, nothing
+// of src/kumbuka/), and every call must be placed at its placeholder with the
+// events of the called model.
+//
+// A file without its .expected.json, or an .expected.json without its file,
+// is a row of its own (`nicht vorhanden`). A folder that is missing or empty is
+// an error of the measurement.
+//
+// Exit: 1 when a row does not agree, 2 on an error of the measurement, else 0.
 //
 // Usage: yarn workspace dcr-engine measure-corpus <spec checkout> [<dir of make_large.py output>]
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { importProcessModel } from "../src/kumbuka/importProcessModel";
 import type { Limits, LimitName } from "../src/kumbuka/limits";
-import type { ImportResult } from "../src/kumbuka/types";
-
-interface Expectation {
-  verdict: "accepted" | "refused";
-  rule?: string;
-  limit?: LimitName;
-  limits?: Partial<Limits>;
-  // every guard of the model parsed (stage V1.2)
-  guards?: boolean;
-}
-
-interface Row {
-  file: string;
-  expected: string;
-  observed: string;
-  equal: boolean;
-}
+import type { ImportResult, KumbukaGraph } from "../src/kumbuka/types";
+import { countCalls, type CountedCall } from "./count-calls";
 
 const CORPUS = "design/process-corpus";
+const GUARD_RULES = ["G1", "G1v", "G1b", "G1i", "G1e"];
+const forkChecks = (rule: string) => rule.startsWith("10c-") || GUARD_RULES.includes(rule);
+
+type Expectation =
+  | {
+      verdict: "accepted";
+      limits?: Partial<Limits>;
+      // every guard of the model parsed
+      guards?: boolean;
+      // the calls counted on the document; a string when they could not be counted
+      calls: CountedCall[] | string;
+      // where they were counted
+      countedOn: string;
+      sha256?: string;
+    }
+  | {
+      verdict: "refused";
+      rule?: string;
+      limit?: LimitName;
+      // reading: the verdict decides; rule: verdict and rule decide
+      decidedBy: "verdict" | "rule";
+      sha256?: string;
+    }
+  | { verdict: "not measured"; reason: string; limits?: Partial<Limits> };
+
+type Equal = "ja" | "nein" | "nicht gemessen" | "nicht vorhanden";
+
+interface Row {
+  folder: string;
+  file: string;
+  cls: string;
+  expected: string;
+  observed: string;
+  equal: Equal;
+  ruleEqual: "ja" | "nein" | "-";
+  calls: string;
+}
+
+class MeasurementError extends Error {}
+
+const rows: Row[] = [];
+const callFiles: string[] = [];
+
+const readJson = (file: string): any => JSON.parse(readFileSync(file, "utf8"));
+const expectedOf = (xml: string) => xml.replace(/\.xml$/, ".expected.json");
 
 const limitsOf = (value: unknown): Partial<Limits> => {
   const out: Partial<Limits> = {};
@@ -44,18 +103,77 @@ const limitsOf = (value: unknown): Partial<Limits> => {
   return out;
 };
 
-function hostileExpectation(json: any): Expectation {
-  // a document above a limit names the limit it exceeds in acceptedWith
-  const above = Object.keys(json.acceptedWith ?? {}).find((k) => k.startsWith("max-")) as LimitName | undefined;
-  return { verdict: "refused", rule: json.rule, ...(above ? { limit: above } : {}) };
+// the xml files of a folder, an error when the folder is missing or holds none
+function xmlFiles(dir: string, filter: (name: string) => boolean): string[] {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new MeasurementError(`missing folder ${dir}`);
+  const names = readdirSync(dir).filter((n) => n.endsWith(".xml") && filter(n)).sort();
+  if (names.length === 0) throw new MeasurementError(`no file to measure in ${dir}`);
+  return names;
 }
 
-const GUARD_RULES = ["G1", "G1v", "G1b", "G1i", "G1e"];
+const notCanonical = (n: string) => !n.endsWith(".canonical.xml");
 
-const describeExpected = (e: Expectation) =>
-  e.verdict === "accepted"
-    ? `accepted${e.limits && Object.keys(e.limits).length ? ` (${JSON.stringify(e.limits)})` : ""}${e.guards ? ", every guard parsed" : ""}`
-    : `refused ${e.rule}${e.limit ? ` ${e.limit}` : ""}`;
+// the .expected.json of a folder whose file is not in it
+const orphanedExpectations = (dir: string) =>
+  readdirSync(dir)
+    .filter((n) => n.endsWith(".expected.json") && !existsSync(path.join(dir, n.replace(/\.expected\.json$/, ".xml"))))
+    .sort();
+
+function missingRow(folder: string, file: string, what: string) {
+  rows.push({ folder, file, cls: "-", expected: what, observed: "-", equal: "nicht vorhanden", ruleEqual: "-", calls: "-" });
+}
+
+// the calls of an accepted file, counted on its canonical form where the
+// .expected.json names one, else on the file itself
+function countedCalls(file: string, json: any, roots: string[]): { calls: CountedCall[] | string; countedOn: string } {
+  let target = file;
+  if (typeof json?.canonical === "string") {
+    const found = roots.map((r) => path.join(r, json.canonical)).find((p) => existsSync(p));
+    if (!found) return { calls: `canonical ${json.canonical} not found`, countedOn: json.canonical };
+    target = found;
+  }
+  try {
+    return { calls: countCalls(readFileSync(target, "utf8")), countedOn: target === file ? "the file" : path.basename(target) };
+  } catch (e) {
+    return { calls: String((e as Error).message), countedOn: target === file ? "the file" : path.basename(target) };
+  }
+}
+
+// sha256: the hash the document is held against (the large documents only)
+function hostileExpectation(json: any, sha256?: string): Expectation {
+  if (json.class === "reading") {
+    // a document above a limit names the limit it exceeds in acceptedWith
+    const above = Object.keys(json.acceptedWith ?? {}).find((k) => k.startsWith("max-")) as LimitName | undefined;
+    return { verdict: "refused", rule: json.rule, ...(above ? { limit: above } : {}), decidedBy: "verdict", sha256 };
+  }
+  if (json.class === "content") {
+    const guard = [json.rule, ...(json.rules ?? [])].find((r: string) => GUARD_RULES.includes(r));
+    if (guard) return { verdict: "refused", rule: guard, decidedBy: "rule" };
+    return { verdict: "not measured", reason: `content rule ${json.rule}, the kernel's and check.py's` };
+  }
+  return { verdict: "not measured", reason: `unknown class ${json.class}` };
+}
+
+function acceptedExpectation(file: string, json: any, roots: string[], guards: boolean, sha256?: string): Expectation {
+  return { verdict: "accepted", limits: limitsOf(json?.limits), guards, ...countedCalls(file, json, roots), sha256 };
+}
+
+function generatedExpectation(file: string, json: any, roots: string[]): Expectation {
+  if (json.verdict === "accepted") return acceptedExpectation(file, json, roots, true);
+  const rule = [json.rule, ...(json.rules ?? [])].find((r: string) => typeof r === "string" && forkChecks(r));
+  if (rule) return { verdict: "refused", rule, decidedBy: "rule" };
+  return { verdict: "not measured", reason: `content rule ${json.rule} of FORMAT 14, the kernel's and check.py's` };
+}
+
+const describeCalls = (calls: CountedCall[]) =>
+  calls.map((c) => `${c.event} -> ${c.process}@${c.version} (${c.total} events)`).join("; ");
+
+function describeExpected(e: Expectation): string {
+  if (e.verdict === "not measured") return `not measured: ${e.reason}`;
+  if (e.verdict === "refused") return `refused${e.rule ? ` ${e.rule}` : ""}${e.limit ? ` ${e.limit}` : ""}`;
+  const limits = e.limits && Object.keys(e.limits).length ? ` (${JSON.stringify(e.limits)})` : "";
+  return `accepted${limits}${e.guards ? ", every guard parsed" : ""}`;
+}
 
 const guarded = (r: ImportResult) =>
   r.ok && r.mode === "kumbuka" ? r.graph.kumbuka.relations.filter((x) => x.expressionId !== undefined) : [];
@@ -65,85 +183,239 @@ function describeObserved(r: ImportResult): string {
     const g = r.graph;
     if (r.mode === "upstream") return `accepted (upstream, ${g.events.size} events)`;
     const k = r.graph.kumbuka;
-    const calls = k.calls.length ? `, ${k.calls.length} call(s) placed: ${k.calls.map((c) => `${c.section} <- ${c.process}@${c.version}`).join("; ")}` : "";
     const guards = guarded(r);
     const parsed = guards.filter((x) => x.parsedGuard !== undefined).length;
-    return `accepted (kumbuka, ${g.events.size} events, ${k.relations.length} relations, ${Object.keys(k.variables).length} variables, ${parsed} of ${guards.length} guarded relations with a parsed guard${calls})`;
+    return `accepted (kumbuka, ${g.events.size} events, ${k.relations.length} relations, ${Object.keys(k.variables).length} variables, ${parsed} of ${guards.length} guarded relations with a parsed guard)`;
   }
-  const first = r.findings
-    .slice(0, 3)
-    .map((f) => `${f.rule}${f.limit ? ` ${f.limit}` : ""}`)
-    .join(", ");
-  return `refused (${r.mode}) ${[...new Set(r.findings.map((f) => f.rule + (f.limit ? ` ${f.limit}` : "")))].join(", ")}; first: ${r.findings[0].message}${r.findings.length > 3 ? ` [+${r.findings.length - 1} more]` : ""}`.replace(first, first);
+  const rules = [...new Set(r.findings.map((f) => f.rule + (f.limit ? ` ${f.limit}` : "")))].join(", ");
+  return `refused (${r.mode}) ${rules}; first: ${r.findings[0].message}${r.findings.length > 1 ? ` [+${r.findings.length - 1} more]` : ""}`;
 }
 
-function agrees(e: Expectation, r: ImportResult): boolean {
-  if (e.verdict === "accepted") return r.ok && (!e.guards || guarded(r).every((x) => x.parsedGuard !== undefined));
-  if (r.ok) return false;
+// The calls placed by the import, checked against the counted ones: every
+// counted call has a placed call with the same calling event (k:id), process,
+// version, digest and depth, whose placeholder is the sub-process
+// <event>/section of multiplicity section, holds the events of the called
+// model itself (by k:id) and, with the calls it makes in place, as many events
+// as counted. No placed call is left over.
+function checkCalls(g: KumbukaGraph, counted: CountedCall[]): { ok: boolean; text: string } {
+  const k = g.kumbuka;
+  const kumbukaIdOf = (id: string) => k.events[id]?.kumbukaId ?? k.subProcesses[id]?.kumbukaId;
+  // the sections of calls an event lies in, innermost first
+  const sectionsOf = (event: string): string[] => {
+    const out: string[] = [];
+    for (let p = g.subProcessMap[event]; p; p = g.subProcessMap[p.id]) if (k.subProcesses[p.id]?.call) out.push(p.id);
+    return out;
+  };
+  const placed = k.calls.map((c) => ({ c, depth: sectionsOf(c.event).length, used: false }));
+  const problems: string[] = [];
+  for (const want of counted) {
+    const match = placed.find(
+      (p) =>
+        !p.used &&
+        kumbukaIdOf(p.c.event) === want.event &&
+        p.c.process === want.process &&
+        p.c.version === want.version &&
+        p.c.sha256 === want.sha256 &&
+        p.depth === want.depth
+    );
+    const name = `${want.event} -> ${want.process}@${want.version}`;
+    if (!match) {
+      problems.push(`${name} not placed`);
+      continue;
+    }
+    match.used = true;
+    const section = match.c.section;
+    const info = k.subProcesses[section];
+    if (!info || info.kumbukaId !== `${want.event}/section` || info.multiplicity !== "section" || info.call !== match.c) {
+      problems.push(`${name}: placeholder ${section} is not ${want.event}/section of multiplicity section`);
+      continue;
+    }
+    const inside = [...g.events].filter((e) => sectionsOf(e).includes(section));
+    const direct = inside.filter((e) => sectionsOf(e)[0] === section).map(kumbukaIdOf);
+    const own = [...want.own].sort();
+    const got = direct.map(String).sort();
+    if (JSON.stringify(own) !== JSON.stringify(got))
+      problems.push(`${name}: placeholder holds ${got.length} own events, the called model ${own.length}`);
+    else if (inside.length !== want.total) problems.push(`${name}: placeholder holds ${inside.length} events, counted ${want.total}`);
+  }
+  const extra = placed.filter((p) => !p.used).length;
+  if (extra) problems.push(`${extra} placed call(s) not in the document`);
+  const text = problems.length
+    ? `${counted.length} counted, ${k.calls.length} placed: ${problems.join("; ")}`
+    : counted.length
+      ? `${counted.length} of ${counted.length} placed: ${describeCalls(counted)}`
+      : "no call";
+  return { ok: problems.length === 0, text };
+}
+
+function ruleMatches(e: { rule?: string; limit?: LimitName }, r: ImportResult): boolean {
+  if (r.ok || e.rule === undefined) return false;
   return r.findings.some((f) => f.rule === e.rule && (e.limit === undefined || f.limit === e.limit));
 }
 
-async function measure(file: string, label: string, e: Expectation, rows: Row[]) {
-  const result = await importProcessModel(new Uint8Array(readFileSync(file)), e.limits);
-  rows.push({ file: label, expected: describeExpected(e), observed: describeObserved(result), equal: agrees(e, result) });
+async function measure(folder: string, file: string, label: string, cls: string, e: Expectation) {
+  const bytes = new Uint8Array(readFileSync(file));
+  const row: Row = { folder, file: label, cls, expected: describeExpected(e), observed: "", equal: "nein", ruleEqual: "-", calls: "-" };
+  const wantSha = e.verdict === "not measured" ? undefined : e.sha256;
+  if (wantSha !== undefined) {
+    const sha = createHash("sha256").update(bytes).digest("hex");
+    if (sha !== wantSha) {
+      row.observed = `sha256 ${sha}, the .expected.json names ${wantSha}`;
+      rows.push(row);
+      return;
+    }
+    row.expected += ", sha256 held";
+  }
+  const result = await importProcessModel(bytes, e.verdict === "refused" ? undefined : e.limits);
+  row.observed = describeObserved(result);
+  if (e.verdict === "not measured") {
+    row.equal = "nicht gemessen";
+  } else if (e.verdict === "refused") {
+    if (e.rule !== undefined) row.ruleEqual = ruleMatches(e, result) ? "ja" : "nein";
+    row.equal = !result.ok && (e.decidedBy === "verdict" || row.ruleEqual === "ja") ? "ja" : "nein";
+  } else {
+    let ok = result.ok && (!e.guards || guarded(result).every((x) => x.parsedGuard !== undefined));
+    if (typeof e.calls === "string") {
+      row.calls = `not counted (${e.countedOn}): ${e.calls}`;
+      ok = false;
+    } else if (result.ok && result.mode === "kumbuka") {
+      const check = checkCalls(result.graph, e.calls);
+      row.calls = `${check.text} (counted on ${e.countedOn})`;
+      ok &&= check.ok;
+      if (e.calls.length) callFiles.push(label);
+    } else if (e.calls.length) {
+      row.calls = `${e.calls.length} counted, none placed`;
+      callFiles.push(label);
+    }
+    row.equal = ok ? "ja" : "nein";
+  }
+  rows.push(row);
 }
 
-const xmlFiles = (dir: string, filter: (name: string) => boolean) =>
-  existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith(".xml") && filter(n)).sort() : [];
-
-async function main() {
+async function main(): Promise<number> {
   const [spec, large] = process.argv.slice(2);
-  if (!spec) throw new Error("usage: measure-corpus <spec checkout> [<make_large output dir>]");
-  const rows: Row[] = [];
-  const hostile = path.join(spec, CORPUS, "v2/hostile");
-  for (const name of xmlFiles(hostile, (n) => n.startsWith("reading-"))) {
-    const json = JSON.parse(readFileSync(path.join(hostile, name.replace(/\.xml$/, ".expected.json")), "utf8"));
-    await measure(path.join(hostile, name), `v2/hostile/${name}`, hostileExpectation(json), rows);
+  if (!spec) throw new MeasurementError("usage: measure-corpus <spec checkout> [<make_large output dir>]");
+  const corpus = path.join(spec, CORPUS);
+  const v2 = path.join(corpus, "v2");
+
+  // v2/hostile: by class; the large documents are in the second argument
+  const hostile = path.join(v2, "hostile");
+  for (const name of xmlFiles(hostile, () => true)) {
+    const json = path.join(hostile, expectedOf(name));
+    if (!existsSync(json)) missingRow("v2/hostile", `v2/hostile/${name}`, "no .expected.json");
+    else {
+      const j = readJson(json);
+      await measure("v2/hostile", path.join(hostile, name), `v2/hostile/${name}`, String(j.class), hostileExpectation(j));
+    }
   }
-  // the hostile documents of the guard rules: those whose expectation names G1, G1v, G1b, G1i or G1e
-  const guardHostile = xmlFiles(hostile, () => true).filter((name) => {
-    const expected = path.join(hostile, name.replace(/\.xml$/, ".expected.json"));
-    if (!existsSync(expected)) return false;
-    const json = JSON.parse(readFileSync(expected, "utf8"));
-    return [json.rule, ...(json.rules ?? [])].some((rule: string) => GUARD_RULES.includes(rule));
-  });
-  for (const name of guardHostile) {
-    const json = JSON.parse(readFileSync(path.join(hostile, name.replace(/\.xml$/, ".expected.json")), "utf8"));
-    await measure(path.join(hostile, name), `v2/hostile/${name}`, hostileExpectation(json), rows);
+  const largeHostile = large ? path.join(large, "hostile") : undefined;
+  if (largeHostile) xmlFiles(largeHostile, () => true);
+  for (const name of orphanedExpectations(hostile)) {
+    const j = readJson(path.join(hostile, name));
+    const xml = name.replace(/\.expected\.json$/, ".xml");
+    const there = largeHostile && j.generated ? path.join(largeHostile, xml) : undefined;
+    if (there && existsSync(there))
+      await measure("v2/hostile", there, `make_large: hostile/${xml}`, String(j.class), hostileExpectation(j, j.sha256));
+    else missingRow("v2/hostile", `v2/hostile/${xml}`, j.generated ? `large document of ${j.generated}, not given` : "no file for the .expected.json");
   }
-  console.log(`hostile documents naming a guard rule (${GUARD_RULES.join(", ")}): ${guardHostile.length}`);
-  for (const name of xmlFiles(path.join(hostile, "base"), () => true))
-    await measure(path.join(hostile, "base", name), `v2/hostile/base/${name}`, { verdict: "accepted" }, rows);
-  const limits = path.join(spec, CORPUS, "v2/limits");
-  for (const name of xmlFiles(limits, (n) => !n.endsWith(".canonical.xml"))) {
-    const json = JSON.parse(readFileSync(path.join(limits, name.replace(/\.xml$/, ".expected.json")), "utf8"));
-    await measure(path.join(limits, name), `v2/limits/${name}`, { verdict: "accepted", limits: limitsOf(json.limits) }, rows);
+  if (largeHostile)
+    for (const name of xmlFiles(largeHostile, () => true))
+      if (!existsSync(path.join(hostile, expectedOf(name)))) missingRow("v2/hostile", `make_large: hostile/${name}`, "no .expected.json");
+
+  const base = path.join(hostile, "base");
+  for (const name of xmlFiles(base, () => true))
+    await measure("v2/hostile/base", path.join(base, name), `v2/hostile/base/${name}`, "-", acceptedExpectation(path.join(base, name), undefined, [], false));
+
+  // v2/limits, with the large documents of the second argument
+  const limits = path.join(v2, "limits");
+  for (const name of xmlFiles(limits, notCanonical)) {
+    const json = path.join(limits, expectedOf(name));
+    if (!existsSync(json)) missingRow("v2/limits", `v2/limits/${name}`, "no .expected.json");
+    else {
+      const j = readJson(json);
+      await measure("v2/limits", path.join(limits, name), `v2/limits/${name}`, "-", acceptedExpectation(path.join(limits, name), j, [limits, v2], false));
+    }
   }
-  const format = path.join(spec, CORPUS, "format");
+  const largeLimits = large ? path.join(large, "limits") : undefined;
+  if (largeLimits) xmlFiles(largeLimits, notCanonical);
+  for (const name of orphanedExpectations(limits)) {
+    const j = readJson(path.join(limits, name));
+    const xml = name.replace(/\.expected\.json$/, ".xml");
+    const there = largeLimits && j.generated ? path.join(largeLimits, xml) : undefined;
+    if (there && existsSync(there))
+      await measure("v2/limits", there, `make_large: limits/${xml}`, "-", acceptedExpectation(there, j, [largeLimits!], false, j.sha256));
+    else missingRow("v2/limits", `v2/limits/${xml}`, j.generated ? `large document of ${j.generated}, not given` : "no file for the .expected.json");
+  }
+  if (largeLimits)
+    for (const name of xmlFiles(largeLimits, notCanonical))
+      if (!existsSync(path.join(limits, expectedOf(name)))) missingRow("v2/limits", `make_large: limits/${name}`, "no .expected.json");
+
+  // v2/models and v2/measurement
+  for (const folder of ["models", "measurement"]) {
+    const dir = path.join(v2, folder);
+    for (const name of xmlFiles(dir, notCanonical)) {
+      const json = path.join(dir, expectedOf(name));
+      if (!existsSync(json)) missingRow(`v2/${folder}`, `v2/${folder}/${name}`, "no .expected.json");
+      else await measure(`v2/${folder}`, path.join(dir, name), `v2/${folder}/${name}`, "-", acceptedExpectation(path.join(dir, name), readJson(json), [dir, v2], true));
+    }
+    for (const name of orphanedExpectations(dir)) missingRow(`v2/${folder}`, `v2/${folder}/${name.replace(/\.expected\.json$/, ".xml")}`, "no file for the .expected.json");
+  }
+
+  // v2/generated/<model>/
+  const generated = path.join(v2, "generated");
+  if (!existsSync(generated) || !statSync(generated).isDirectory()) throw new MeasurementError(`missing folder ${generated}`);
+  const modelDirs = readdirSync(generated).filter((n) => statSync(path.join(generated, n)).isDirectory()).sort();
+  if (modelDirs.length === 0) throw new MeasurementError(`no file to measure in ${generated}`);
+  for (const model of modelDirs) {
+    const dir = path.join(generated, model);
+    for (const name of xmlFiles(dir, () => true)) {
+      const json = path.join(dir, expectedOf(name));
+      const label = `v2/generated/${model}/${name}`;
+      if (!existsSync(json)) missingRow("v2/generated", label, "no .expected.json");
+      else {
+        const j = readJson(json);
+        await measure("v2/generated", path.join(dir, name), label, String(j.class ?? "-"), generatedExpectation(path.join(dir, name), j, [dir, v2]));
+      }
+    }
+    for (const name of orphanedExpectations(dir)) missingRow("v2/generated", `v2/generated/${model}/${name.replace(/\.expected\.json$/, ".xml")}`, "no file for the .expected.json");
+  }
+
+  // the examples of the format
+  const format = path.join(corpus, "format");
   for (const name of xmlFiles(format, (n) => n.startsWith("example-")))
-    await measure(path.join(format, name), `format/${name}`, { verdict: "accepted", guards: true }, rows);
-  const graphs = path.join(spec, CORPUS, "measurement/validator-2026-12/graphs");
+    await measure("format", path.join(format, name), `format/${name}`, "-", acceptedExpectation(path.join(format, name), undefined, [], true));
+
+  // the originals of the measurement graphs: refused (FORMAT 10d)
+  const graphs = path.join(corpus, "measurement/validator-2026-12/graphs");
   for (const name of xmlFiles(graphs, () => true))
-    await measure(path.join(graphs, name), `measurement/validator-2026-12/graphs/${name}`, { verdict: "accepted" }, rows);
-  if (large) {
-    for (const name of xmlFiles(path.join(large, "hostile"), () => true)) {
-      const json = JSON.parse(readFileSync(path.join(hostile, name.replace(/\.xml$/, ".expected.json")), "utf8"));
-      await measure(path.join(large, "hostile", name), `make_large: hostile/${name}`, hostileExpectation(json), rows);
-    }
-    for (const name of xmlFiles(path.join(large, "limits"), (n) => !n.endsWith(".canonical.xml"))) {
-      const json = JSON.parse(readFileSync(path.join(limits, name.replace(/\.xml$/, ".expected.json")), "utf8"));
-      await measure(path.join(large, "limits", name), `make_large: limits/${name}`, { verdict: "accepted", limits: limitsOf(json.limits) }, rows);
-    }
-  }
+    await measure("measurement/validator-2026-12/graphs", path.join(graphs, name), `measurement/validator-2026-12/graphs/${name}`, "-", { verdict: "refused", decidedBy: "verdict" });
+
   const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
-  console.log("| Datei | erwartet | beobachtet | gleich |");
-  console.log("|---|---|---|---|");
-  for (const r of rows) console.log(`| ${cell(r.file)} | ${cell(r.expected)} | ${cell(r.observed)} | ${r.equal ? "ja" : "nein"} |`);
-  const unequal = rows.filter((r) => !r.equal).length;
-  console.log(`\n${rows.length} files, ${rows.length - unequal} equal, ${unequal} not equal`);
+  console.log("| Ordner | Datei | Klasse | erwartet | beobachtet | gleich | Regel gleich | Aufrufe |");
+  console.log("|---|---|---|---|---|---|---|---|");
+  for (const r of rows)
+    console.log(`| ${[r.folder, r.file, r.cls, r.expected, r.observed, r.equal, r.ruleEqual, r.calls].map(cell).join(" | ")} |`);
+
+  console.log("\n| Ordner | Dateien | gleich | ungleich | nicht gemessen | nicht vorhanden |");
+  console.log("|---|---|---|---|---|---|");
+  const folders = [...new Set(rows.map((r) => r.folder))];
+  const count = (rs: Row[], e: Equal) => rs.filter((r) => r.equal === e).length;
+  for (const f of [...folders, "total"]) {
+    const rs = f === "total" ? rows : rows.filter((r) => r.folder === f);
+    console.log(`| ${f} | ${rs.length} | ${count(rs, "ja")} | ${count(rs, "nein")} | ${count(rs, "nicht gemessen")} | ${count(rs, "nicht vorhanden")} |`);
+  }
+  const otherRule = rows.filter((r) => r.ruleEqual === "nein");
+  console.log(`\nrule not equal: ${otherRule.length}`);
+  for (const r of otherRule) console.log(`- ${r.file}: expected ${r.expected}; observed ${r.observed}`);
+  console.log(`\nfiles with calls: ${callFiles.length}`);
+  for (const f of callFiles) console.log(`- ${f}`);
+  return count(rows, "nein") ? 1 : 0;
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(2);
-});
+main().then(
+  (code) => process.exit(code),
+  (e) => {
+    console.error(e instanceof MeasurementError ? `measurement error: ${e.message}` : e);
+    process.exit(2);
+  }
+);
