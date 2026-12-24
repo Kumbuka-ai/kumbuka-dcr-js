@@ -16,9 +16,9 @@ measured at. The corpus is now measured at
 `27f049268be8e7ed3ae7c0257843bd09b930e6e6` (I12); there
 `process-model-file-1.xsd` is unchanged, `process-model-k-1.xsd` no longer
 declares the attributes `back`, `max` and `forced` of the `output` of a block
-(content the import reads past, I7), and `check.py` counts `max-text` as the
-fork does (I6) and checks the guards of an embedded model against its own
-variables only, as the fork does (`guards.md` G-F4, whose deviation from
+(type `Block`; content the import reads past, I7), and `check.py` counts
+`max-text` as the fork does (`read_safely`, I6) and checks the guards of an
+embedded model against its own variables only (`check_guards`), as the fork does (`guards.md` G-F4, whose deviation from
 check.py is measured at an earlier commit).
 
 Unless a fact names another, **Commit** is
@@ -386,7 +386,7 @@ Unless a fact names another, **Commit** is
   | `v2/limits/` | `*.xml` without `*.canonical.xml` | accepted, with the limits of the `.expected.json` |
   | `v2/hostile/base/`, `format/example-*.xml` | every file | accepted; every guard of the examples parsed |
   | `measurement/validator-2026-12/graphs/` | every `*.xml` | refused (FORMAT 10d); no rule is given, the observed one is shown |
-  | second argument | the output of `make_large.py` | as the folder of its `.expected.json`, after the file is held against the `sha256` there; another hash is a row not equal |
+  | second argument | the output of `make_large.py` | as the folder of its `.expected.json`, after the file is held against the `sha256` there where it carries one (all eight at the measured commit); another hash is a row not equal |
 
   For every accepted file the calls are counted on the document, at the
   `.canonical.xml` its `.expected.json` names (on the file itself in
@@ -397,9 +397,12 @@ Unless a fact names another, **Commit** is
   events with its own calls in place. The import must have placed each of them
   (same calling event, process, version, digest and depth) at the sub-process
   `<event>/section` of multiplicity `section`, holding those `k:id`s and that
-  many events, and no other call. A file without its `.expected.json`, or an
-  `.expected.json` without its file, is a row `nicht vorhanden` (a large
-  document when no second argument is given).
+  many events, and no other call. In `v2/hostile/` (not `base/`),
+  `v2/limits/`, `v2/models/`, `v2/measurement/` and `v2/generated/`, a file
+  without its `.expected.json`, or an `.expected.json` without its file, is a
+  row `nicht vorhanden` (so is a large document when no second argument is
+  given); such a row leaves the exit as it is. `v2/hostile/base/` and `format/`
+  carry no `.expected.json`.
   Measured at the specification commit
   `27f049268be8e7ed3ae7c0257843bd09b930e6e6` with the output of
   `python3 design/process-corpus/v2/hostile/make_large.py --out <dir>`: 561
@@ -444,7 +447,8 @@ Unless a fact names another, **Commit** is
   1, exit 2 for the empty folder).
 - **Spec:** build concept section 7 (folders of the corpus) and section 8,
   stage V1; FORMAT 10a, 10c, 10d, 16.1 T3; fork specification section 1.
-- **Commit:** `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d`.
+- **Commit:** `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` (measured), comments of
+  the script at `bbf4732bbe617094a5e19c0aaac80922b7542837`.
 
 ## I13 Identifiers from the document: S2, and records without prototype
 
