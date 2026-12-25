@@ -280,8 +280,8 @@ Unless a fact names another, **Commit** is
   relation is also kept as declared, before nests are resolved, in
   `kumbuka.relations`, with `expressionId` and the text of its expression as
   `guard`, and since stage V1.2 with the parsed guard as `parsedGuard`
-  (`docs/facts/guards.md` G-F6); `guardMap` is not set, the engine does not
-  evaluate a guard (V2).
+  (`docs/facts/guards.md` G-F6); `guardMap` is not set, the engine of dcr-js
+  does not evaluate a guard; a run of the fork does (`docs/facts/execution.md`).
   A relation whose source is a sub-process is imported like any other. The
   attributes of events (`k:id`, `k:class`, `k:label`), of nests and of sub-processes
   (`k:multiplicity`, `multiInstance`, `k:max`, `k:spawned-by`, `k:over`,

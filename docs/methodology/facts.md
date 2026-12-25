@@ -24,16 +24,19 @@ An entry has these fields:
 
 ### E1.1 Relations with a sub-process as source
 
-- **Kind:** extension (import only), and a deviation from the upstream import.
+- **Kind:** extension, and a deviation from the upstream import.
 - **Statement:** In a Kumbuka model a relation of any type may have a sub-process
   as its source; the fork imports it and holds it in the graph like a relation
   from an event (the sub-process is an event of `DCRGraphS`, as upstream holds
   it). The upstream portal converter refuses such a relation
-  (`TypeError ... reading 'sourceId'` for the fixture of the test). Its meaning -
-  the sub-process counts as executed once a started instance is accepting, and as
-  pending while an instance runs and is not accepting (M 4.4) - is not carried by
-  the engine yet (stage V2): until then the engine reads it as a relation from an
-  event that is never pending or executed by itself.
+  (`TypeError ... reading 'sourceId'` for the fixture of the test). A run of the
+  fork (stage V2) gives a condition and a milestone from a sub-process the
+  meaning of M 4.4: the sub-process counts as executed once one of its instances
+  accepts, and as pending while an instance that is not excluded does not
+  accept (E3.1, `docs/facts/execution.md` X4, X6). M gives a sub-process as the
+  source of a response, include, exclude or spawn no meaning; the import takes
+  such a relation, the start of a run refuses it (`start-subprocess-source`,
+  `docs/facts/execution.md` X13).
 - **Published source:** Hildebrandt, Mukkamala, Slaats: Nested Dynamic Condition
   Response Graphs, FSEN 2011, LNCS 7141 (nesting: a relation to or from a nest
   stands for the relations to or from its members, and the milestone relation);
@@ -43,8 +46,13 @@ An entry has these fields:
   concept's (M 4.4), built on these.
 - **Source:** `dcr-engine/src/kumbuka/model.ts`, `place`; test
   `dcr-engine/test/kumbuka/import-graph.test.ts`, "imports a relation whose source
-  is a sub-process" (red on the upstream path, see `docs/facts/import.md`).
-- **Commit:** `8c006e06f32060b95a133afc467a01cb0f8fd923`.
+  is a sub-process" (red on the upstream path, see `docs/facts/import.md`); for
+  the run `dcr-engine/src/kumbuka/runEnabled.ts`, `sourceState`, and
+  `runInstances.ts`, `subOpen`, `markExecutedSubProcesses`; tests
+  `dcr-engine/test/kumbuka/run-instances.test.ts`, `run-loop.test.ts`,
+  `run-start.test.ts`.
+- **Commit:** `8c006e06f32060b95a133afc467a01cb0f8fd923`; the meaning in a run
+  `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
 
 ### E1.2 Variables with finite domains and their writing events
 
@@ -69,30 +77,35 @@ An entry has these fields:
 - **Statement:** A call is an event `b` that spawns the sub-process `b/section`; in
   the model document the section has no graph of its own, and the fork puts the
   graph of the called model, embedded in the same document, in its place, with its
-  identifiers prefixed, transitively. Spawning instances of it is stage V2; the
-  import holds the spawn relation (`kumbuka.spawnsTo`) and the placed graph.
+  identifiers prefixed, transitively. The import holds the spawn relation
+  (`kumbuka.spawnsTo`) and the placed graph; a run spawns the section as an
+  instance (at most one per enclosing instance) and lets a business error leave
+  it through the error event at the call (`docs/facts/execution.md` X8, X14).
 - **Published source:** Debois, Hildebrandt, Slaats: Hierarchical Declarative
   Modelling with Refinement and Sub-processes, BPM 2014, LNCS 8659 (spawn of a
   sub-process instance by an event); FORMAT 10a of the Kumbuka specification for
   the call as a reference with the called model embedded.
 - **Source:** `dcr-engine/src/kumbuka/model.ts`, `place`; test
-  `dcr-engine/test/kumbuka/calls.test.ts`.
-- **Commit:** `8c006e06f32060b95a133afc467a01cb0f8fd923`.
+  `dcr-engine/test/kumbuka/calls.test.ts`; for the run
+  `dcr-engine/test/kumbuka/run-call.test.ts`.
+- **Commit:** `8c006e06f32060b95a133afc467a01cb0f8fd923`; the run `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
 
-### E1.4 Guards without effect on the relations until stage V2
+### E1.4 Guards outside the engine of dcr-js
 
-- **Kind:** abstraction (temporary).
+- **Kind:** deviation from upstream (the place of the evaluation).
 - **Statement:** In a Kumbuka model the guard of a relation is kept as the text of
   its portal expression at the declared relation and, since stage V1.2, parsed
-  and checked (E1.5); the engine still sees the relation unguarded (`guardMap`
-  unset): what a guard does to a condition, milestone, include, exclude, response
-  or spawn is stage V2. A graph without the root declaration keeps the upstream
-  behaviour, which drops guards; the import warns and names them.
+  and checked (E1.5). The engine of dcr-js still sees the relation unguarded
+  (`guardMap` unset); the guards act in a run of the fork (stage V2, E3.2), which
+  replaces the engine of dcr-js for a Kumbuka model. Until stage V2 this was a
+  temporary abstraction: the guards had no effect on any relation. A graph
+  without the root declaration keeps the upstream behaviour, which drops guards;
+  the import warns and names them.
 - **Published source:** Slaats 2015 as in E1.2 (guarded relations).
 - **Source:** `dcr-engine/src/kumbuka/model.ts`, `readModel`; test
   `dcr-engine/test/kumbuka/import-graph.test.ts`, "keeps the guard text ...";
-  `dcr-engine/test/kumbuka/mode.test.ts`.
-- **Commit:** `8c006e06f32060b95a133afc467a01cb0f8fd923`.
+  `dcr-engine/test/kumbuka/mode.test.ts`; the run: E3.2.
+- **Commit:** `8c006e06f32060b95a133afc467a01cb0f8fd923`; rewritten at `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
 
 ### E1.5 Guards over declared variables with finite domains
 
@@ -109,9 +122,9 @@ An entry has these fields:
   reports, instead of evaluating, a variable without a value. This restricts the
   data of DCR graphs with data, where a guard is an expression over the values of
   events in an expression language of the tool, to a subset whose state space is
-  finite and whose meaning is the same in every reader; the published guarded
-  relation (a relation that is active only while its guard holds) is what stage
-  V2 will give it.
+  finite and whose meaning is the same in every reader; a run of the fork gives
+  it the published guarded relation, a relation that is active only while its
+  guard holds (E3.2), with the undecided guard of E3.3.
 - **Published source:** Slaats: Flexible Process Notations for Cross-organizational
   Case Management Systems, PhD thesis, IT University of Copenhagen, 2015 (DCR
   graphs with data: relations guarded by expressions over data values); the model
@@ -121,4 +134,74 @@ An entry has these fields:
   tests `dcr-engine/test/kumbuka/guards-import.test.ts`,
   `dcr-engine/test/kumbuka/guards-evaluate.test.ts`; facts
   `docs/facts/guards.md`.
-- **Commit:** `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`.
+- **Commit:** `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`; the reference to the run
+  `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
+
+### E3.1 Instances of sub-processes up to a declared maximum
+
+- **Kind:** extension, and a restriction of spawning in DCR.
+- **Statement:** A run of the fork spawns instances of a sub-process: each spawn
+  relation of an executed event adds an instance in the initial marking of the
+  sub-process, with a marking and variables of its own, addressed by the path of
+  instances and its ordinal. Relations act inside the instance of their source
+  unless their target stands in an enclosing graph. A sub-process counts as
+  executed once one of its instances accepts and as pending while one that is
+  not excluded does not accept; excluding it excludes every instance with
+  everything nested in it, and it can be spawned again. Unlike DCR with spawning,
+  where the number of instances is unbounded, a sub-process with `k:max` has at
+  most that many instances per enclosing instance, and an event that would spawn
+  one more is not executable (M 14.1: every repetition is bounded); the counters
+  of a repeated sub-process, `started` (post) and `completed` (gap), are written
+  by the events of the template and held by the instance in which the block
+  stands (M 4.4, "Counting instances").
+- **Published source:** Debois, Hildebrandt, Slaats: Hierarchical Declarative
+  Modelling with Refinement and Sub-processes, BPM 2014, LNCS 8659 (sub-processes
+  spawned by an event, each instance with its own marking); the model concept
+  cites the family as "DCR* (Debois, Hildebrandt, Slaats 2014, 2015)" (M 2; the
+  publication of 2015 is not named here beyond that citation) and fixes the
+  maximum, the addresses and the counters (M 4.3, 4.4, 14.1).
+- **Source:** `dcr-engine/src/kumbuka/runInstances.ts`, `runEnabled.ts`,
+  `runExecute.ts`, `runIndex.ts`; tests `dcr-engine/test/kumbuka/run-loop.test.ts`,
+  `run-instances.test.ts`, `run-quorum.test.ts`; facts
+  `docs/facts/execution.md` X2, X6 to X10.
+- **Commit:** `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
+
+### E3.2 Guarded relations in a run
+
+- **Kind:** extension.
+- **Statement:** In a run of the fork every relation of a Kumbuka model may carry
+  a guard of the subset of E1.5: a condition or milestone counts for the
+  executability of its target only while its guard holds, and an exclude,
+  include, response or spawn of an executed event is applied only where its guard
+  holds over the values the event has just written (data before relations, M
+  5.4). The relations are applied in the order excludes, includes, responses,
+  spawns.
+- **Published source:** Slaats: Flexible Process Notations for Cross-organizational
+  Case Management Systems, PhD thesis, IT University of Copenhagen, 2015 (DCR
+  graphs with data: relations guarded by expressions over data values); the model
+  concept names it "DCR with data (Slaats 2015)" (M 2, 4.3, 5.4).
+- **Source:** `dcr-engine/src/kumbuka/runEnabled.ts`, `guardValue`, `held`;
+  `runExecute.ts`, `executeEvent`; tests
+  `dcr-engine/test/kumbuka/run-relations.test.ts`; facts
+  `docs/facts/execution.md` X4, X5.
+- **Commit:** `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
+
+### E3.3 The undecided guard
+
+- **Kind:** deviation (named in M 14.1).
+- **Statement:** A guard that reads a variable without a value is undecided,
+  unless its result is fixed without that variable (`false && x`, `true || x`):
+  there is no default and no silent two-valued reading. An undecided guard on a
+  condition keeps its target from being executable, and so does one on a
+  milestone (decision of the order: `pre` is the pair of both); an undecided
+  guard on an exclude, include, response or spawn halts the event before it is
+  executed: the act is refused with `not_executable`, nothing is written, and the
+  gap is named. DCR with data evaluates a guard to true or false only.
+- **Published source:** Slaats 2015 as in E3.2, from which it departs; the model
+  concept, M 5.5 and 14.1 ("A guard that reads a gap is undecided ..."), and the
+  engine concept 10.3 (O7.9).
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `evaluateKumbukaGuardOverGaps`;
+  `runEnabled.ts`, `held`; `runExecute.ts`, `executeEvent`; tests
+  `dcr-engine/test/kumbuka/run-guards.test.ts`, `run-relations.test.ts`; facts
+  `docs/facts/guards.md` G-F13, `docs/facts/execution.md` X12.
+- **Commit:** `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
