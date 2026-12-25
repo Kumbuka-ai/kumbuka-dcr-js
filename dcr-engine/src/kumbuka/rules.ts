@@ -114,9 +114,17 @@ export function checkRules(graph: KumbukaGraph): RuleFinding[] {
         const m = COUNTER.exec(ownValue(k.variables, v)?.name ?? "");
         if (m && !blocks.has(m[1])) blocks.set(m[1], named(r));
       }
+    // a declared relation is named in at most one finding of R11, also where
+    // two blocks reach it
+    const namedByR11 = new Set<string>();
     for (const [b, reader] of blocks) {
-      const r11 = (message: string, ids: Omit<RuleFinding, "rule" | "message" | "model"> = {}) =>
+      const r11 = (message: string, ids: Omit<RuleFinding, "rule" | "message" | "model"> = {}) => {
+        if (ids.relation !== undefined) {
+          if (namedByR11.has(ids.relation)) return;
+          namedByR11.add(ids.relation);
+        }
         push("rule-r11", `the counters of ${b}, read by the guard of the ${reader}: ${message}`, ids);
+      };
       const counter = (which: "started" | "completed") => {
         const name = `sys.${b}.${which}`;
         const declared = variables.filter((v) => v.name === name);
@@ -142,11 +150,16 @@ export function checkRules(graph: KumbukaGraph): RuleFinding[] {
           r11(`${b}/spawn carries ${carried.length} spawn relations, not exactly one`, { event: `${b}/spawn` });
         else {
           const r = carried[0];
-          if (r.guard !== undefined) r11(`the ${named(r)} carries a guard`, { relation: named(r) });
-          if (!isSub(r.target)) r11(`the ${named(r)} does not spawn a sub-process`, { relation: named(r) });
-          else if (inside(spawn, r.target))
-            r11(`${b}/spawn stands in the sub-process ${kid(r.target)} it spawns`, { event: `${b}/spawn`, subProcess: kid(r.target) });
-          else sub = r.target;
+          const faults = [
+            ...(r.guard !== undefined ? ["carries a guard"] : []),
+            ...(!isSub(r.target) ? ["does not spawn a sub-process"] : []),
+          ];
+          if (faults.length) r11(`the ${named(r)} ${faults.join(" and ")}`, { relation: named(r) });
+          if (isSub(r.target)) {
+            if (inside(spawn, r.target))
+              r11(`${b}/spawn stands in the sub-process ${kid(r.target)} it spawns`, { event: `${b}/spawn`, subProcess: kid(r.target) });
+            else sub = r.target;
+          }
           if (sub !== undefined)
             for (const other of relations)
               if (other !== r && other.kind === "spawn" && resolve(other.target).includes(sub))

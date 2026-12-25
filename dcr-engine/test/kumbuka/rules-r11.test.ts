@@ -75,6 +75,37 @@ describe("rules: R11, the counters of a repeated sub-process", () => {
     await expectFindings(xml, [{ rule: "rule-r11", model: "", relation: "spawn l__spawn -> l__done" }]);
   });
 
+  it("names a relation in one finding of R11 only: a guarded spawn of <b>/spawn onto an event", async () => {
+    const xml = edit(BASE, [SPAWN, '<spawn sourceId="l__spawn" targetId="l__done" expressionId="g1"/>']);
+    await expectFindings(xml, [{ rule: "rule-r11", model: "", relation: "spawn l__spawn -> l__done" }]);
+    const [f] = await findings(xml);
+    expect(f.message).toBe(`rule-r11: ${READER}the spawn l__spawn -> l__done carries a guard and does not spawn a sub-process`);
+  });
+
+  it("names a relation in one finding of R11 only, also where two blocks reach it", async () => {
+    // a second block k whose spawn event spawns l/body as well, and l/start spawning it a third time
+    const xml = edit(
+      BASE,
+      [SPAWN, `${SPAWN}<spawn sourceId="k__spawn" targetId="l__body"/><spawn sourceId="l__start" targetId="l__body"/>`],
+      ['<event id="l__done" k:id="l/done" k:class="platform"/>', '<event id="l__done" k:id="l/done" k:class="platform"/><event id="k__spawn" k:id="k/spawn" k:class="platform"/>'],
+      [COMPLETED, `${COMPLETED}<variable id="sys___k___completed" k:name="sys.k.completed" k:domain="int" k:min="0" k:max="2"/>`],
+      [COMPLETED_WRITER, `${COMPLETED_WRITER}<writeAccess variableId="sys___k___completed" eventId="l__body__end"/>`],
+      [STARTED_WRITER, `${STARTED_WRITER}<writeAccess variableId="sys___k___started" eventId="k__spawn"/>`],
+      [
+        '<variable id="sys___l___started" k:name="sys.l.started" k:domain="int" k:min="0" k:max="2"/>',
+        '<variable id="sys___l___started" k:name="sys.l.started" k:domain="int" k:min="0" k:max="2"/><variable id="sys___k___started" k:name="sys.k.started" k:domain="int" k:min="0" k:max="2"/>',
+      ],
+      ['<expression id="g2"', '<expression id="g3" value="sys___k___started &lt; 2"/><expression id="g2"'],
+      ['<response sourceId="l__start" targetId="l__spawn"/>', '<response sourceId="l__start" targetId="l__spawn"/><response sourceId="l" targetId="k__spawn" expressionId="g3"/>']
+    );
+    // the blocks in the order of their first reading relation: k (response l -> k__spawn) before l
+    await expectFindings(xml, [
+      { rule: "rule-r11", model: "", relation: "spawn l__spawn -> l__body", subProcess: "l/body" },
+      { rule: "rule-r11", model: "", relation: "spawn l__start -> l__body", subProcess: "l/body" },
+      { rule: "rule-r11", model: "", relation: "spawn k__spawn -> l__body", subProcess: "l/body" },
+    ]);
+  });
+
   it("refuses <b>/spawn standing in S (and R9 finds the spawn of S from S)", async () => {
     const event = '<event id="l__spawn" k:id="l/spawn" k:class="platform"/>';
     const xml = edit(BASE, [event, ""], ['<event id="l__body__w" k:id="l/body/w" k:class="activity"/>', `<event id="l__body__w" k:id="l/body/w" k:class="activity"/>${event}`]);
