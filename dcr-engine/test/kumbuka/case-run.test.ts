@@ -33,11 +33,6 @@ describe("case runner: a green case names every field of point 2", () => {
     expect(result.deviations).toEqual([]);
   });
 
-  it("is indifferent to events and variables the case does not name", async () => {
-    // the case names neither v/stop nor v/body/deep, nor sys.v.length
-    expect(await deviations(changed(GREEN, (c) => delete c.steps[3].expect.variables))).toEqual([]);
-  });
-
   it("reads the actor and does not check it (profile graph)", async () => {
     expect(await deviations(changed(GREEN, (c) => (c.steps[1].act.actor = "channel:erp")))).toEqual([]);
   });

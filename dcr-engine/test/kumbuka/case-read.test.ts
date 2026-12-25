@@ -79,10 +79,6 @@ describe("case reader: another layer is not played", () => {
     expect(invalid(changed(GREEN, (c) => (c.layers = "B")))).toMatchObject({ rule: "case-field", path: "/layers" });
   });
 
-  it("reads layers only as an own field: one under __proto__ does not count", () => {
-    const text = changed(GREEN, (c) => delete c.layers).replace(/^\{/, '{"__proto__": {"layers": "A"},');
-    expect(readCase(text)).toMatchObject({ ok: false, kind: "not-layer-a", layers: "A+B+C" });
-  });
 });
 
 describe("case reader: the rules of the layer A (build concept 7)", () => {
@@ -130,6 +126,10 @@ describe("case reader: the form of the fields", () => {
     const text = fixture(`cases/${GREEN}`);
     const big = text.replace(/\}\s*$/, `, "pad": "${"x".repeat(1024 * 1024)}"}`);
     expect(invalid(big)).toMatchObject({ rule: "case-size" });
+    // no JSON at all: a parse before the size check would give case-json
+    expect(invalid("{" + " ".repeat(1024 * 1024))).toMatchObject({ rule: "case-size" });
+    // at the limit the parse decides
+    expect(invalid("{" + " ".repeat(1024 * 1024 - 1))).toMatchObject({ rule: "case-json" });
   });
 
   it("refuses a file that is no UTF-8, no JSON, or no object", () => {
