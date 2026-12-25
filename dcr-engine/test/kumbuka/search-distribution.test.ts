@@ -11,9 +11,9 @@
 
 import { describe, expect, it } from "vitest";
 import { searchKumbukaModel, viewKumbukaRun } from "../../index";
-import type { KumbukaRun, RunValue } from "../../index";
+import type { KumbukaRun, RunValue, RunValues } from "../../index";
 import { fixture } from "./helpers";
-import { graphOf } from "./run-helpers";
+import { graphOf, play, started } from "./run-helpers";
 import { replaysAll, searched, variants } from "./search-helpers";
 
 const DISTRIBUTION = fixture("search-distribution.xml");
@@ -74,10 +74,15 @@ describe("search: values read from a distribution are a free choice (M 11.3, rea
         ],
         replayable: false,
       });
-    // a run with at most two instances never gives sys.v.length 3: every trace to a
-    // deadlock that names w1 rests on a free reading
+    // a run with at most two instances never gives sys.v.length 3: every
+    // deadlock in which w1 is pending rests on a free reading
+    const pendingAtEnd = (d: (typeof result.deadlocks)[number], event: string) =>
+      viewKumbukaRun(play(startedRun, d.acts.map((a): string | [string, RunValues] => (a.values ? [a.event, a.values] : a.event)))).events[event].pending;
+    const startedRun = await started(DISTRIBUTION);
+    const replayable = result.deadlocks.filter((d) => d.replayable);
+    expect(replayable.map((d) => pendingAtEnd(d, "w1"))).toEqual([false]);
+    expect(replayable.map((d) => pendingAtEnd(d, "w2"))).toEqual([true]);
     expect(result.deadlocks.filter((d) => d.assumptions.some((a) => a.value === 3)).length).toBeGreaterThan(0);
-    expect(result.deadlocks.filter((d) => d.replayable && d.acts.length < 11)).toEqual([]);
     // sys.v.length 2 is a value a run gives: w2 also through the real run with
     // two instances, a trace without assumptions
     expect(result.deadlocks.filter((d) => d.replayable)).toEqual([
