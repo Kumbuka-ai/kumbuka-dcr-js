@@ -9,7 +9,8 @@ Facts about how the fork reads and evaluates the guards of a Kumbuka model
 (FORMAT 5.2, 5.3, 10b, 14 step 4; M 4.3). Format: `docs/facts/README.md`.
 **Commit** of every fact:
 `52a758064a34770150ffb450afcf495cc5b3c9f6` (first written at
-`827298bcaf620f20fa97ed3fbd18fd1c23a3f400`).
+`827298bcaf620f20fa97ed3fbd18fd1c23a3f400`); of G-F6, G-F7, G-F9 and G-F13:
+`900db8e432ea2d60bd500874672b8a4dde0fe16d`.
 
 The reference for meaning and message is `design/process-corpus/format/check.py`
 of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
@@ -141,7 +142,8 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   mention, a record without prototype, G-F12). For a relation of a model placed at a call the variables are
   renamed with the prefix of the placement, so they are the keys of
   `graph.kumbuka.variables`. The engine of dcr-js does not see the guard
-  (`guardMap` stays unset): what a guard does to a relation is stage V2.
+  (`guardMap` stays unset); a run of the fork evaluates it at its relation
+  (`docs/facts/execution.md` X4, X5, X12).
 - **Source:** `dcr-engine/src/kumbuka/types.ts`, `DeclaredRelation`;
   `dcr-engine/src/kumbuka/guards.ts`, `ParsedGuard` (line 30),
   `renameGuardVariables` (line 279); `dcr-engine/src/kumbuka/model.ts`, `place`
@@ -161,9 +163,11 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   boolean operations, `true` and `false` the constants. The result is
   `{ ok: true, value }` with `value` `true` or `false`. The function is exported
   from `dcr-engine` and called by nothing in the engine. A value is read only
-  as an own property of the assignment (G-F12).
-- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `evaluateKumbukaGuard` (line
-  331); `dcr-engine/index.ts`. Tests: `guards-evaluate.test.ts`, the table
+  as an own property of the assignment (G-F12). The operators are evaluated in
+  one place, `evaluateNode`, which `evaluateKumbukaGuardOverGaps` (G-F13) uses as
+  well; with every value present it gives the two-valued result.
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `evaluateNode` (line 348),
+  `evaluateKumbukaGuard` (line 424); `dcr-engine/index.ts`. Tests: `guards-evaluate.test.ts`, the table
   `CASES` (one line per evaluation, every operator once true and once false,
   checked by "covers every operator with a true and a false evaluation", line
   81); "accepts constructor declared as bool ..." (line 192) and "... as int
@@ -193,18 +197,21 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   the guard names, the function evaluates nothing and returns
   `{ ok: false, reason: "missing", missing }` with every such variable, in the
   order of first mention; no default fills the gap and no short circuit hides
-  it (`true || x` with `x` missing is reported missing). A value that is not of
+  it (`true || x` with `x` missing is reported missing; so for this function,
+  not for `evaluateKumbukaGuardOverGaps`, G-F13). A value that is not of
   the domain of its variable (a non-boolean for `bool`, an ordinal outside 1 to
   the number of keys for `enum`, a non-integer or a value outside `k:min` to
   `k:max` for `int`) gives `{ ok: false, reason: "invalid", invalid }`. A value
   the assignment only inherits (from its prototype) counts as missing. What a
-  guard that reads a gap means (M 5.5, undecided) is stage V2.
+  guard that reads a gap means (M 5.5, undecided) is decided by
+  `evaluateKumbukaGuardOverGaps` (G-F13).
 - **Source:** `dcr-engine/src/kumbuka/guards.ts`, `GuardEvaluation` (line 309),
   `evaluateKumbukaGuard`. Tests: `guards-evaluate.test.ts` "reports the missing
   variables and does not evaluate" (line 118), "reports a value outside the
   domain of its variable" (line 130), "accepts constructor declared as bool,
   evaluates it and reports it missing" (line 192, a value only on the prototype
-  is missing).
+  is missing); `run-guards.test.ts` "leaves evaluateKumbukaGuard as it was:
+  every missing variable reported, no short circuit (G-F9)".
 - **Spec:** M 4.3, 5.5.
 
 ## G-F10 A graph without the root declaration: guards dropped, named in the warning
@@ -301,3 +308,26 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   `checkGuards`, `emptyGraph` (line 351). Tests: `guards-evaluate.test.ts` lines
   168 to 226; `guards-import.test.ts` lines 259 to 309.
 - **Spec:** FORMAT 10b (a name of the grammar is a variable or nothing).
+
+## G-F13 Guards over gaps: three results
+
+- **Statement:** `evaluateKumbukaGuardOverGaps(guard, assignment)` evaluates a
+  parsed guard over an assignment in which a variable without a value (absent,
+  inherited only, or `undefined`) is a gap. A comparison whose sums read a gap
+  is undecided. In `&&`, `||` and `!` an undecided part makes the whole undecided
+  unless the result is fixed without it: `&&` with a false part is false, `||`
+  with a true part is true, whatever the order of the parts; `!` of undecided
+  is undecided. The result is `{ ok: true, value: true | false }`, or `{ ok:
+  true, value: "undecided", gaps }` with `gaps` the variables read as gaps in the
+  parts that left the result undecided, in the order of the tree, each once. A
+  value outside its domain gives `{ ok: false, reason: "invalid", invalid }` as
+  in G-F9. The operators are those of `evaluateNode`, shared with
+  `evaluateKumbukaGuard` (G-F7), which keeps its behaviour (G-F9).
+- **Source:** `dcr-engine/src/kumbuka/guards.ts`, `GuardDecision` (line 319),
+  `evaluateNode` (line 348), `evaluateKumbukaGuardOverGaps` (line 437);
+  `dcr-engine/index.ts`. Tests: `test/kumbuka/run-guards.test.ts`, the table
+  `CASES` ("guards over gaps: evaluateKumbukaGuardOverGaps"), "reports a value
+  outside its domain and evaluates nothing".
+- **Spec:** M 5.5, 14.1; engine concept 10.3 ("in `&&`, `||` and `!`, a part
+  reading a gap makes the whole undecided unless the result is fixed without
+  it", O7.9).

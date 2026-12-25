@@ -1,0 +1,243 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- The bound of instances (M 4.3, 4.4; C 0 R8): a writes no counter and spawns s -->
+<!-- twice in one act, once directly and once through the nest n that holds it; -->
+<!-- b spawns t once. Both have k:max 1. For run-bound.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Schranke">
+  <k:process id="schranke" language="de" name="Schranke" version="1">
+    <k:context ref="test" schema="test/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="n" type="nesting" k:id="n">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <event id="a" k:class="activity" k:id="a">
+            <custom>
+              <visualization>
+                <location xLoc="0" yLoc="0"></location>
+                <size height="150" width="130"></size>
+              </visualization>
+              <eventData></eventData>
+            </custom>
+          </event>
+        </event>
+        <event id="b" k:class="activity" k:id="b">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="fertig" k:class="platform" k:id="fertig">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="s" k:max="1" k:spawned-by="a" k:id="s" k:multiplicity="event-path">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <dcrgraph title="s">
+            <specification>
+              <resources>
+                <events>
+                  <event id="s__w" k:class="activity" k:id="s/w">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <labels></labels>
+                <labelMappings></labelMappings>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions></conditions>
+                <responses></responses>
+                <coresponses></coresponses>
+                <excludes></excludes>
+                <includes></includes>
+                <milestones></milestones>
+                <updates></updates>
+                <spawns></spawns>
+                <templateSpawns></templateSpawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <globalStore></globalStore>
+                <executed></executed>
+                <included>
+                  <event id="s__w"></event>
+                </included>
+                <pendingResponses>
+                  <event id="s__w"></event>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+        <subProcess id="t" k:max="1" k:spawned-by="b" k:id="t" k:multiplicity="event-path">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <dcrgraph title="t">
+            <specification>
+              <resources>
+                <events>
+                  <event id="t__w" k:class="activity" k:id="t/w">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <labels></labels>
+                <labelMappings></labelMappings>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions></conditions>
+                <responses></responses>
+                <coresponses></coresponses>
+                <excludes></excludes>
+                <includes></includes>
+                <milestones></milestones>
+                <updates></updates>
+                <spawns></spawns>
+                <templateSpawns></templateSpawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <globalStore></globalStore>
+                <executed></executed>
+                <included>
+                  <event id="t__w"></event>
+                </included>
+                <pendingResponses>
+                  <event id="t__w"></event>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions></conditions>
+      <responses></responses>
+      <coresponses></coresponses>
+      <excludes></excludes>
+      <includes></includes>
+      <milestones>
+        <milestone sourceId="s" targetId="fertig">
+          <custom>
+            <id id="milestone_s_fertig"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="t" targetId="fertig">
+          <custom>
+            <id id="milestone_t_fertig"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="a" targetId="s">
+          <custom>
+            <id id="spawn_a_s"></id>
+          </custom>
+        </spawn>
+        <spawn sourceId="n" targetId="s">
+          <custom>
+            <id id="spawn_n_s"></id>
+          </custom>
+        </spawn>
+        <spawn sourceId="b" targetId="t">
+          <custom>
+            <id id="spawn_b_t"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="a"></event>
+        <event id="b"></event>
+        <event id="fertig"></event>
+        <event id="s"></event>
+        <event id="t"></event>
+      </included>
+      <pendingResponses>
+        <event id="fertig"></event>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

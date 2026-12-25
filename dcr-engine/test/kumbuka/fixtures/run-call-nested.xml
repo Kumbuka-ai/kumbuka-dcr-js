@@ -1,0 +1,342 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A call c of aussen, which calls innen with d: the error t/err/e1 of innen -->
+<!-- leaves both sections, stage by stage (M 5.2, C 8 "Errors"), for -->
+<!-- run-call.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Zweistufig">
+  <k:process id="zweistufig" language="de" name="Zweistufig" version="1">
+    <k:context ref="test" schema="test/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="c" k:class="platform" k:id="c">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="c__return" k:class="platform" k:id="c/return">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="c__err__e1" k:class="error" k:id="c/err/e1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="c__section" k:spawned-by="c" k:id="c/section" k:multiplicity="section">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="c" targetId="c__return">
+          <custom>
+            <id id="condition_c_c__return"></id>
+          </custom>
+        </condition>
+      </conditions>
+      <responses></responses>
+      <coresponses></coresponses>
+      <excludes>
+        <exclude sourceId="c__err__e1" targetId="c__section">
+          <custom>
+            <id id="exclude_c__err__e1_c__section"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="c__err__e1" targetId="c__return">
+          <custom>
+            <id id="exclude_c__err__e1_c__return"></id>
+          </custom>
+        </exclude>
+      </excludes>
+      <includes></includes>
+      <milestones>
+        <milestone sourceId="c" targetId="c__return">
+          <custom>
+            <id id="milestone_c_c__return"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="c__section" targetId="c__return">
+          <custom>
+            <id id="milestone_c__section_c__return"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="c" targetId="c__section">
+          <custom>
+            <id id="spawn_c_c__section"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="c"></event>
+        <event id="c__return"></event>
+        <event id="c__err__e1"></event>
+        <event id="c__section"></event>
+      </included>
+      <pendingResponses>
+        <event id="c"></event>
+        <event id="c__return"></event>
+      </pendingResponses>
+    </marking>
+  </runtime>
+  <k:schedule>
+    <k:call event="c" process="aussen" sha256="cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" version="1"></k:call>
+  </k:schedule>
+  <k:embedded>
+    <k:model process="aussen" sha256="cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" version="1">
+      <dcrgraph title="Aussen">
+        <k:process id="aussen" language="de" name="Aussen" version="1">
+          <k:context ref="test" schema="test/1"></k:context>
+          <k:start mode="person"></k:start>
+        </k:process>
+        <specification>
+          <resources>
+            <events>
+              <event id="d" k:class="platform" k:id="d">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+              <event id="d__return" k:class="platform" k:id="d/return">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+              <event id="d__err__e1" k:class="error" k:id="d/err/e1">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+            </events>
+            <subProcesses>
+              <subProcess id="d__section" k:spawned-by="d" k:id="d/section" k:multiplicity="section">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </subProcess>
+            </subProcesses>
+            <labels></labels>
+            <labelMappings></labelMappings>
+            <expressions>
+            </expressions>
+            <variables>
+            </variables>
+            <variableAccesses>
+              <writeAccesses>
+              </writeAccesses>
+            </variableAccesses>
+          </resources>
+          <constraints>
+            <conditions>
+              <condition sourceId="d" targetId="d__return">
+                <custom>
+                  <id id="condition_d_d__return"></id>
+                </custom>
+              </condition>
+            </conditions>
+            <responses></responses>
+            <coresponses></coresponses>
+            <excludes>
+              <exclude sourceId="d__err__e1" targetId="d__section">
+                <custom>
+                  <id id="exclude_d__err__e1_d__section"></id>
+                </custom>
+              </exclude>
+              <exclude sourceId="d__err__e1" targetId="d__return">
+                <custom>
+                  <id id="exclude_d__err__e1_d__return"></id>
+                </custom>
+              </exclude>
+            </excludes>
+            <includes></includes>
+            <milestones>
+              <milestone sourceId="d" targetId="d__return">
+                <custom>
+                  <id id="milestone_d_d__return"></id>
+                </custom>
+              </milestone>
+              <milestone sourceId="d__section" targetId="d__return">
+                <custom>
+                  <id id="milestone_d__section_d__return"></id>
+                </custom>
+              </milestone>
+            </milestones>
+            <updates></updates>
+            <spawns>
+              <spawn sourceId="d" targetId="d__section">
+                <custom>
+                  <id id="spawn_d_d__section"></id>
+                </custom>
+              </spawn>
+            </spawns>
+            <templateSpawns></templateSpawns>
+          </constraints>
+        </specification>
+        <runtime>
+          <marking>
+            <globalStore></globalStore>
+            <executed></executed>
+            <included>
+              <event id="d"></event>
+              <event id="d__return"></event>
+              <event id="d__err__e1"></event>
+              <event id="d__section"></event>
+            </included>
+            <pendingResponses>
+              <event id="d"></event>
+              <event id="d__return"></event>
+            </pendingResponses>
+          </marking>
+        </runtime>
+        <k:schedule>
+          <k:call event="d" process="innen" sha256="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" version="1"></k:call>
+        </k:schedule>
+      </dcrgraph>
+    </k:model>
+    <k:model process="innen" sha256="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" version="1">
+      <dcrgraph title="Innen">
+        <k:process id="innen" language="de" name="Innen" version="1">
+          <k:context ref="test" schema="test/1"></k:context>
+          <k:start mode="person"></k:start>
+        </k:process>
+        <specification>
+          <resources>
+            <events>
+              <event id="t__region" type="nesting" k:id="t/region">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+                <event id="t" k:class="activity" k:id="t">
+                  <custom>
+                    <visualization>
+                      <location xLoc="0" yLoc="0"></location>
+                      <size height="150" width="130"></size>
+                    </visualization>
+                    <eventData></eventData>
+                  </custom>
+                </event>
+                <event id="t__err__e1" k:class="error" k:id="t/err/e1">
+                  <custom>
+                    <visualization>
+                      <location xLoc="0" yLoc="0"></location>
+                      <size height="150" width="130"></size>
+                    </visualization>
+                    <eventData></eventData>
+                  </custom>
+                </event>
+              </event>
+            </events>
+            <subProcesses>
+            </subProcesses>
+            <labels></labels>
+            <labelMappings></labelMappings>
+            <expressions>
+            </expressions>
+            <variables>
+            </variables>
+            <variableAccesses>
+              <writeAccesses>
+              </writeAccesses>
+            </variableAccesses>
+          </resources>
+          <constraints>
+            <conditions></conditions>
+            <responses></responses>
+            <coresponses></coresponses>
+            <excludes>
+              <exclude sourceId="t__err__e1" targetId="t__region">
+                <custom>
+                  <id id="exclude_t__err__e1_t__region"></id>
+                </custom>
+              </exclude>
+            </excludes>
+            <includes></includes>
+            <milestones></milestones>
+            <updates></updates>
+            <spawns></spawns>
+            <templateSpawns></templateSpawns>
+          </constraints>
+        </specification>
+        <runtime>
+          <marking>
+            <globalStore></globalStore>
+            <executed></executed>
+            <included>
+              <event id="t"></event>
+              <event id="t__err__e1"></event>
+            </included>
+            <pendingResponses>
+              <event id="t"></event>
+            </pendingResponses>
+          </marking>
+        </runtime>
+      </dcrgraph>
+    </k:model>
+  </k:embedded>
+</dcrgraph>

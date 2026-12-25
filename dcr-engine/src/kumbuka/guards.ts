@@ -313,6 +313,14 @@ export type GuardEvaluation =
   // a value is not of the domain of its variable: not evaluated
   | { ok: false; reason: "invalid"; invalid: string[] };
 
+// The evaluation over gaps (M 5.5; engine concept 10.3): a variable without a
+// value is a gap, and a guard that needs it is undecided; `gaps` names the
+// variables read as gaps in the parts that left it undecided.
+export type GuardDecision =
+  | { ok: true; value: boolean }
+  | { ok: true; value: "undecided"; gaps: string[] }
+  | { ok: false; reason: "invalid"; invalid: string[] };
+
 const integer = (v: GuardValue): bigint | null =>
   typeof v === "bigint" ? v : typeof v === "number" && Number.isSafeInteger(v) ? BigInt(v) : null;
 
@@ -324,61 +332,112 @@ function inDomain(value: GuardValue, domain: VariableDomain): boolean {
   return n >= BigInt(domain.min) && n <= BigInt(domain.max);
 }
 
-// Evaluates a parsed guard over an assignment in which every variable it names
-// has a value of its domain (M 4.3). Integers are exact (bigint). A missing or
-// invalid value is reported and nothing is evaluated: what a guard over a gap
-// means (M 5.5) is the engine's, stage V2.
-export function evaluateKumbukaGuard(guard: ParsedGuard, assignment: GuardAssignment): GuardEvaluation {
-  const names = Object.keys(guard.variables);
-  const value = (v: string) => ownValue(assignment, v);
-  const missing = names.filter((v) => value(v) === undefined);
-  if (missing.length) return { ok: false, reason: "missing", missing };
-  const invalid = names.filter((v) => !inDomain(value(v)!, ownValue(guard.variables, v)!));
-  if (invalid.length) return { ok: false, reason: "invalid", invalid };
+// the result of a part: a value, or undefined with the gaps it read
+interface Part<T> {
+  value: T | undefined;
+  gaps: string[];
+}
 
-  const sum = (n: SumNode): bigint => {
+const union = (parts: Array<Part<unknown>>) => [...new Set(parts.flatMap((p) => p.gaps))];
+
+// The one evaluation of the operators. `read` gives the value of a variable, or
+// undefined for a gap. A comparison that reads a gap is undecided; in `&&`,
+// `||` and `!` an undecided part makes the whole undecided unless the result
+// is fixed without it (`false && x` is false, `true || x` true, whatever the
+// order of the parts). Without gaps this is the two-valued evaluation.
+function evaluateNode(root: GuardNode, read: (variable: string) => GuardValue | undefined): Part<boolean> {
+  const sum = (n: SumNode): Part<bigint> => {
     switch (n.kind) {
       case "integer":
-        return n.value;
-      case "variable":
-        return integer(value(n.variable)!)!;
+        return { value: n.value, gaps: [] };
+      case "variable": {
+        const v = read(n.variable);
+        return v === undefined ? { value: undefined, gaps: [n.variable] } : { value: integer(v)!, gaps: [] };
+      }
       case "add":
-        return sum(n.left) + sum(n.right);
-      case "subtract":
-        return sum(n.left) - sum(n.right);
-    }
-  };
-  const node = (n: GuardNode): boolean => {
-    switch (n.kind) {
-      case "constant":
-        return n.value;
-      case "variable":
-        return value(n.variable) as boolean;
-      case "not":
-        return !node(n.operand);
-      case "and":
-        return n.operands.every(node);
-      case "or":
-        return n.operands.some(node);
-      case "compare": {
+      case "subtract": {
         const l = sum(n.left);
         const r = sum(n.right);
+        if (l.value === undefined || r.value === undefined) return { value: undefined, gaps: union([l, r]) };
+        return { value: n.kind === "add" ? l.value + r.value : l.value - r.value, gaps: [] };
+      }
+    }
+  };
+  const node = (n: GuardNode): Part<boolean> => {
+    switch (n.kind) {
+      case "constant":
+        return { value: n.value, gaps: [] };
+      case "variable": {
+        const v = read(n.variable);
+        return v === undefined ? { value: undefined, gaps: [n.variable] } : { value: v as boolean, gaps: [] };
+      }
+      case "not": {
+        const p = node(n.operand);
+        return p.value === undefined ? p : { value: !p.value, gaps: [] };
+      }
+      case "and":
+      case "or": {
+        // the value that fixes the result: false for &&, true for ||
+        const fixing = n.kind === "or";
+        const parts = n.operands.map(node);
+        if (parts.some((p) => p.value === fixing)) return { value: fixing, gaps: [] };
+        const open = parts.filter((p) => p.value === undefined);
+        return open.length ? { value: undefined, gaps: union(open) } : { value: !fixing, gaps: [] };
+      }
+      case "compare": {
+        const left = sum(n.left);
+        const right = sum(n.right);
+        if (left.value === undefined || right.value === undefined) return { value: undefined, gaps: union([left, right]) };
+        const l = left.value;
+        const r = right.value;
         switch (n.op) {
           case "=":
-            return l === r;
+            return { value: l === r, gaps: [] };
           case "!=":
-            return l !== r;
+            return { value: l !== r, gaps: [] };
           case "<":
-            return l < r;
+            return { value: l < r, gaps: [] };
           case "<=":
-            return l <= r;
+            return { value: l <= r, gaps: [] };
           case ">":
-            return l > r;
+            return { value: l > r, gaps: [] };
           case ">=":
-            return l >= r;
+            return { value: l >= r, gaps: [] };
         }
       }
     }
   };
-  return { ok: true, value: node(guard.root) };
+  return node(root);
+}
+
+function invalidValues(guard: ParsedGuard, value: (v: string) => GuardValue | undefined): string[] {
+  return Object.keys(guard.variables).filter((v) => {
+    const x = value(v);
+    return x !== undefined && !inDomain(x, ownValue(guard.variables, v)!);
+  });
+}
+
+// Evaluates a parsed guard over an assignment in which every variable it names
+// has a value of its domain (M 4.3). Integers are exact (bigint). A missing or
+// invalid value is reported and nothing is evaluated; a guard over a gap is
+// decided by evaluateKumbukaGuardOverGaps.
+export function evaluateKumbukaGuard(guard: ParsedGuard, assignment: GuardAssignment): GuardEvaluation {
+  const value = (v: string) => ownValue(assignment, v);
+  const missing = Object.keys(guard.variables).filter((v) => value(v) === undefined);
+  if (missing.length) return { ok: false, reason: "missing", missing };
+  const invalid = invalidValues(guard, value);
+  if (invalid.length) return { ok: false, reason: "invalid", invalid };
+  return { ok: true, value: evaluateNode(guard.root, value).value! };
+}
+
+// Evaluates a parsed guard over an assignment in which a variable without a
+// value (missing or undefined) is a gap (M 5.5): true, false, or undecided with
+// the gaps read. A value outside the domain of its variable is reported and
+// nothing is evaluated.
+export function evaluateKumbukaGuardOverGaps(guard: ParsedGuard, assignment: GuardAssignment): GuardDecision {
+  const value = (v: string) => ownValue(assignment, v);
+  const invalid = invalidValues(guard, value);
+  if (invalid.length) return { ok: false, reason: "invalid", invalid };
+  const result = evaluateNode(guard.root, value);
+  return result.value === undefined ? { ok: true, value: "undecided", gaps: result.gaps } : { ok: true, value: result.value };
 }

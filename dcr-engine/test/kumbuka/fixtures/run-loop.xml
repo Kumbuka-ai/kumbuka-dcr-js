@@ -1,0 +1,330 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A loop with test after and maximum 3 as C 6 writes it (body l/body with -->
+<!-- l/body/end, l/spawn writing sys.l.started, the check l writing l.cond, the -->
+<!-- forced exit l/forced, the exit l/done) and an end node ende that excludes -->
+<!-- every top-level element (C 2, FORMAT 6.1), for run-loop.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Schleife">
+  <k:process id="schleife" language="de" name="Schleife" version="1">
+    <k:context ref="test" schema="test/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="l__start" k:class="platform" k:id="l/start">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="l__spawn" k:class="platform" k:id="l/spawn">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="l" k:class="platform" k:id="l">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="l__forced" type="nesting" k:id="l/forced">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <event id="l__forced__done" k:class="platform" k:id="l/forced/done">
+            <custom>
+              <visualization>
+                <location xLoc="0" yLoc="0"></location>
+                <size height="150" width="130"></size>
+              </visualization>
+              <eventData></eventData>
+            </custom>
+          </event>
+        </event>
+        <event id="l__done" k:class="platform" k:id="l/done">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="ende" k:class="platform" k:id="ende">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="l__body" multiInstance="true" k:max="3" k:spawned-by="l/spawn" k:id="l/body" k:multiplicity="rounds">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <dcrgraph title="l/body">
+            <specification>
+              <resources>
+                <events>
+                  <event id="l__body__s" k:class="activity" k:id="l/body/s">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                  <event id="l__body__end" k:class="platform" k:id="l/body/end">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <labels></labels>
+                <labelMappings></labelMappings>
+                <expressions>
+                </expressions>
+                <variables>
+                  <variable id="sys___l___completed" k:domain="int" k:max="3" k:min="0" k:name="sys.l.completed"></variable>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                    <writeAccess eventId="l__body__end" variableId="sys___l___completed"></writeAccess>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                  <condition sourceId="l__body__s" targetId="l__body__end">
+                    <custom>
+                      <id id="condition_l__body__s_l__body__end"></id>
+                    </custom>
+                  </condition>
+                </conditions>
+                <responses></responses>
+                <coresponses></coresponses>
+                <excludes></excludes>
+                <includes></includes>
+                <milestones>
+                  <milestone sourceId="l__body__s" targetId="l__body__end">
+                    <custom>
+                      <id id="milestone_l__body__s_l__body__end"></id>
+                    </custom>
+                  </milestone>
+                </milestones>
+                <updates></updates>
+                <spawns></spawns>
+                <templateSpawns></templateSpawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <globalStore></globalStore>
+                <executed></executed>
+                <included>
+                  <event id="l__body__s"></event>
+                  <event id="l__body__end"></event>
+                </included>
+                <pendingResponses>
+                  <event id="l__body__s"></event>
+                  <event id="l__body__end"></event>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+        <expression id="g1" value="l___cond &amp;&amp; sys___l___started &lt; 3"></expression>
+        <expression id="g2" value="l___cond &amp;&amp; sys___l___started &lt; 3"></expression>
+        <expression id="g3" value="l___cond &amp;&amp; sys___l___started = 3"></expression>
+      </expressions>
+      <variables>
+        <variable id="l___cond" k:domain="bool" k:name="l.cond"></variable>
+        <variable id="sys___l___started" k:domain="int" k:max="3" k:min="0" k:name="sys.l.started"></variable>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess eventId="l" variableId="l___cond"></writeAccess>
+          <writeAccess eventId="l__spawn" variableId="sys___l___started"></writeAccess>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="l__start" targetId="l">
+          <custom>
+            <id id="condition_l__start_l"></id>
+          </custom>
+        </condition>
+        <condition sourceId="l" targetId="l__done">
+          <custom>
+            <id id="condition_l_l__done"></id>
+          </custom>
+        </condition>
+        <condition sourceId="l__forced__done" targetId="l__done">
+          <custom>
+            <id id="condition_l__forced__done_l__done"></id>
+          </custom>
+        </condition>
+        <condition sourceId="l__done" targetId="ende">
+          <custom>
+            <id id="condition_l__done_ende"></id>
+          </custom>
+        </condition>
+      </conditions>
+      <responses>
+        <response sourceId="l__start" targetId="l__spawn">
+          <custom>
+            <id id="response_l__start_l__spawn"></id>
+          </custom>
+        </response>
+        <response expressionId="g1" sourceId="l" targetId="l__spawn">
+          <custom>
+            <id id="response_l_l__spawn"></id>
+          </custom>
+        </response>
+        <response expressionId="g2" sourceId="l" targetId="l">
+          <custom>
+            <id id="response_l_l"></id>
+          </custom>
+        </response>
+      </responses>
+      <coresponses></coresponses>
+      <excludes>
+        <exclude sourceId="ende" targetId="l__start">
+          <custom>
+            <id id="exclude_ende_l__start"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="l__spawn">
+          <custom>
+            <id id="exclude_ende_l__spawn"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="l">
+          <custom>
+            <id id="exclude_ende_l"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="l__forced">
+          <custom>
+            <id id="exclude_ende_l__forced"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="l__done">
+          <custom>
+            <id id="exclude_ende_l__done"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="l__body">
+          <custom>
+            <id id="exclude_ende_l__body"></id>
+          </custom>
+        </exclude>
+      </excludes>
+      <includes>
+        <include expressionId="g3" sourceId="l" targetId="l__forced__done">
+          <custom>
+            <id id="include_l_l__forced__done"></id>
+          </custom>
+        </include>
+      </includes>
+      <milestones>
+        <milestone sourceId="l__start" targetId="l">
+          <custom>
+            <id id="milestone_l__start_l"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="l__spawn" targetId="l">
+          <custom>
+            <id id="milestone_l__spawn_l"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="l__body" targetId="l">
+          <custom>
+            <id id="milestone_l__body_l"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="l" targetId="l__done">
+          <custom>
+            <id id="milestone_l_l__done"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="l__forced__done" targetId="l__done">
+          <custom>
+            <id id="milestone_l__forced__done_l__done"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="l__done" targetId="ende">
+          <custom>
+            <id id="milestone_l__done_ende"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="l__spawn" targetId="l__body">
+          <custom>
+            <id id="spawn_l__spawn_l__body"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="l__start"></event>
+        <event id="l__spawn"></event>
+        <event id="l"></event>
+        <event id="l__done"></event>
+        <event id="ende"></event>
+        <event id="l__body"></event>
+      </included>
+      <pendingResponses>
+        <event id="l__start"></event>
+        <event id="l"></event>
+        <event id="l__done"></event>
+        <event id="ende"></event>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

@@ -1,0 +1,529 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- The five relations with and without guards and the order of M 5.4, for the -->
+<!-- run tests (run-relations.test.ts, run-guards.test.ts). Written by hand from -->
+<!-- M 2, 4.3, 5.4, 5.5 and FORMAT 5; no template of the catalogue. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Relationen">
+  <k:process id="relationen" language="de" name="Relationen" version="1">
+    <k:context ref="test" schema="test/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="s" k:class="activity" k:id="s">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="x" k:class="activity" k:id="x">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="c1" k:class="activity" k:id="c1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="c2" k:class="activity" k:id="c2">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="m1" k:class="activity" k:id="m1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="t1" k:class="activity" k:id="t1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="m2" k:class="activity" k:id="m2">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="t2" k:class="activity" k:id="t2">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="r1" k:class="activity" k:id="r1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="r2" k:class="activity" k:id="r2">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="r3" k:class="activity" k:id="r3">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="i1" k:class="activity" k:id="i1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="i2" k:class="activity" k:id="i2">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="i3" k:class="activity" k:id="i3">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="i4" k:class="activity" k:id="i4">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="e1" k:class="activity" k:id="e1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="e2" k:class="activity" k:id="e2">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="e3" k:class="activity" k:id="e3">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="e4" k:class="activity" k:id="e4">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="o" k:class="activity" k:id="o">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="y1" k:class="activity" k:id="y1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="y2" k:class="activity" k:id="y2">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="y3" k:class="activity" k:id="y3">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="y4" k:class="activity" k:id="y4">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="y5" k:class="activity" k:id="y5">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="y6" k:class="activity" k:id="y6">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="z" k:class="activity" k:id="z">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="w__extend" k:class="control" k:id="w/extend">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="f__extend" k:class="control" k:id="f/extend">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="sp" k:spawned-by="z y4" k:id="sp" k:multiplicity="event-path">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <dcrgraph title="sp">
+            <specification>
+              <resources>
+                <events>
+                  <event id="sp__w" k:class="activity" k:id="sp/w">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <labels></labels>
+                <labelMappings></labelMappings>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions></conditions>
+                <responses></responses>
+                <coresponses></coresponses>
+                <excludes></excludes>
+                <includes></includes>
+                <milestones></milestones>
+                <updates></updates>
+                <spawns></spawns>
+                <templateSpawns></templateSpawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <globalStore></globalStore>
+                <executed></executed>
+                <included>
+                  <event id="sp__w"></event>
+                </included>
+                <pendingResponses>
+                  <event id="sp__w"></event>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+        <expression id="g1" value="s___on"></expression>
+        <expression id="g2" value="s___on"></expression>
+        <expression id="g3" value="x___go"></expression>
+        <expression id="g4" value="x___go"></expression>
+        <expression id="g5" value="x___go"></expression>
+        <expression id="g6" value="s___on"></expression>
+        <expression id="g7" value="s___on"></expression>
+        <expression id="g8" value="s___on"></expression>
+        <expression id="g9" value="s___on"></expression>
+        <expression id="g10" value="x___go &amp;&amp; s___on"></expression>
+        <expression id="g11" value="x___go || s___on"></expression>
+        <expression id="g12" value="sys___f___extensions = 1"></expression>
+      </expressions>
+      <variables>
+        <variable id="s___on" k:domain="bool" k:name="s.on"></variable>
+        <variable id="x___go" k:domain="bool" k:name="x.go"></variable>
+        <variable id="sys___w___extensions" k:domain="int" k:max="1" k:min="0" k:name="sys.w.extensions"></variable>
+        <variable id="sys___f___extensions" k:domain="int" k:max="2" k:min="0" k:name="sys.f.extensions"></variable>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess eventId="s" variableId="s___on"></writeAccess>
+          <writeAccess eventId="x" variableId="x___go"></writeAccess>
+          <writeAccess eventId="w__extend" variableId="sys___w___extensions"></writeAccess>
+          <writeAccess eventId="f__extend" variableId="sys___f___extensions"></writeAccess>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="x" targetId="c1">
+          <custom>
+            <id id="condition_x_c1"></id>
+          </custom>
+        </condition>
+        <condition expressionId="g1" sourceId="x" targetId="c2">
+          <custom>
+            <id id="condition_x_c2"></id>
+          </custom>
+        </condition>
+      </conditions>
+      <responses>
+        <response sourceId="x" targetId="r1">
+          <custom>
+            <id id="response_x_r1"></id>
+          </custom>
+        </response>
+        <response expressionId="g3" sourceId="x" targetId="r2">
+          <custom>
+            <id id="response_x_r2"></id>
+          </custom>
+        </response>
+        <response expressionId="g8" sourceId="y3" targetId="r3">
+          <custom>
+            <id id="response_y3_r3"></id>
+          </custom>
+        </response>
+      </responses>
+      <coresponses></coresponses>
+      <excludes>
+        <exclude sourceId="x" targetId="e1">
+          <custom>
+            <id id="exclude_x_e1"></id>
+          </custom>
+        </exclude>
+        <exclude expressionId="g5" sourceId="x" targetId="e2">
+          <custom>
+            <id id="exclude_x_e2"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="x" targetId="o">
+          <custom>
+            <id id="exclude_x_o"></id>
+          </custom>
+        </exclude>
+        <exclude expressionId="g7" sourceId="y2" targetId="e3">
+          <custom>
+            <id id="exclude_y2_e3"></id>
+          </custom>
+        </exclude>
+        <exclude expressionId="g10" sourceId="y5" targetId="e4">
+          <custom>
+            <id id="exclude_y5_e4"></id>
+          </custom>
+        </exclude>
+        <exclude expressionId="g12" sourceId="f__extend" targetId="f__extend">
+          <custom>
+            <id id="exclude_f__extend_f__extend"></id>
+          </custom>
+        </exclude>
+      </excludes>
+      <includes>
+        <include sourceId="x" targetId="i1">
+          <custom>
+            <id id="include_x_i1"></id>
+          </custom>
+        </include>
+        <include expressionId="g4" sourceId="x" targetId="i2">
+          <custom>
+            <id id="include_x_i2"></id>
+          </custom>
+        </include>
+        <include sourceId="x" targetId="o">
+          <custom>
+            <id id="include_x_o"></id>
+          </custom>
+        </include>
+        <include expressionId="g6" sourceId="y1" targetId="i3">
+          <custom>
+            <id id="include_y1_i3"></id>
+          </custom>
+        </include>
+        <include expressionId="g11" sourceId="y6" targetId="i4">
+          <custom>
+            <id id="include_y6_i4"></id>
+          </custom>
+        </include>
+      </includes>
+      <milestones>
+        <milestone sourceId="m1" targetId="t1">
+          <custom>
+            <id id="milestone_m1_t1"></id>
+          </custom>
+        </milestone>
+        <milestone expressionId="g2" sourceId="m2" targetId="t2">
+          <custom>
+            <id id="milestone_m2_t2"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn expressionId="g9" sourceId="y4" targetId="sp">
+          <custom>
+            <id id="spawn_y4_sp"></id>
+          </custom>
+        </spawn>
+        <spawn sourceId="z" targetId="sp">
+          <custom>
+            <id id="spawn_z_sp"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="s"></event>
+        <event id="x"></event>
+        <event id="c1"></event>
+        <event id="c2"></event>
+        <event id="m1"></event>
+        <event id="t1"></event>
+        <event id="m2"></event>
+        <event id="t2"></event>
+        <event id="r1"></event>
+        <event id="r2"></event>
+        <event id="r3"></event>
+        <event id="e1"></event>
+        <event id="e2"></event>
+        <event id="e3"></event>
+        <event id="e4"></event>
+        <event id="o"></event>
+        <event id="y1"></event>
+        <event id="y2"></event>
+        <event id="y3"></event>
+        <event id="y4"></event>
+        <event id="y5"></event>
+        <event id="y6"></event>
+        <event id="z"></event>
+        <event id="w__extend"></event>
+        <event id="f__extend"></event>
+        <event id="sp"></event>
+      </included>
+      <pendingResponses>
+        <event id="x"></event>
+        <event id="m1"></event>
+        <event id="m2"></event>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

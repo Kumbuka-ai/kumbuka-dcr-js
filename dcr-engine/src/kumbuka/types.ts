@@ -36,7 +36,8 @@ export type RelationKind =
 
 // A relation as the model document declares it, before nests are resolved
 // onto their members. A guard is kept as text (`guard`) and parsed
-// (`parsedGuard`, src/kumbuka/guards.ts); the engine does not evaluate it yet.
+// (`parsedGuard`, src/kumbuka/guards.ts); a run evaluates it
+// (src/kumbuka/runEnabled.ts), the engine of dcr-js does not see it.
 export interface DeclaredRelation {
   kind: RelationKind;
   source: Event;
