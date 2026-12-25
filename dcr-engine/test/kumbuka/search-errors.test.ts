@@ -7,7 +7,8 @@
 // with that act (M 5.2; C 8 "Errors"); an error of a code that is not reserved
 // is delivered by the act on its step, so it happens only while that step may
 // be performed, never as an act of its own at a call (M 5.3, 7.2; C 12).
-// Fixtures: run-call-forced.xml, run-call.xml, search-classes.xml.
+// Fixtures: run-call-forced.xml, run-call.xml, run-call-nested.xml,
+// search-classes.xml.
 
 import { describe, expect, it } from "vitest";
 import { replayWitness } from "../../index";
@@ -122,3 +123,23 @@ describe("search: an error of a code that is not reserved is delivered by its st
     replaysAll(graph, result);
   });
 });
+
+describe("search: an error that leaves two sections (C 8 \"Errors\", stage by stage)", () => {
+  const TRACE = { start: {}, acts: [{ event: "c" }, { event: "c/section[1]/d" }, { event: "c/section[1]/d/section[1]/t/err/e1" }], assumptions: [], replayable: true };
+
+  it("reaches every event of the chain with the act on t/err/e1, and the traces replay", async () => {
+    const { graph, result } = await searched(fixture("run-call-nested.xml"));
+    expect(result.complete).toBe(true);
+    for (const id of ["c__err__e1", "c__section:d__err__e1", "c__section:d__section:t__err__e1"])
+      expect(result.events.find((e) => e.event === id), id).toMatchObject({ reachable: true, acted: true, witness: TRACE });
+    expect(replaysAll(graph, result)).toBeGreaterThan(0);
+  });
+
+  it("the replay rejects the claim on the error at the outer call where the last act does not execute it", async () => {
+    const { graph } = await searched(fixture("run-call-nested.xml"));
+    const claim = { kind: "event" as const, event: "c__err__e1", acted: true };
+    expect(replayWitness(graph, TRACE, claim)).toEqual({ replayed: true });
+    expect(replayWitness(graph, { ...TRACE, acts: TRACE.acts.slice(0, 2) }, claim)).toMatchObject({ replayed: false, reason: "end-state" });
+  });
+});
+
