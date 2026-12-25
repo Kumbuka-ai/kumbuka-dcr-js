@@ -257,7 +257,10 @@ An entry has these fields:
   under its two rules for distributions:
   what the search, where it is complete, reports as never happening (an event
   dead, no deadlock, no accepting marking) does not happen in any run of the
-  model; what it reports as reachable is reachable for some choice of times,
+  model, a deadlock being a state in which the run has not ended and no address
+  is executable (a state in which addresses are executable but every act is
+  refused for an undecided guard is no deadlock and is reported apart, as
+  `stuck`); what it reports as reachable is reachable for some choice of times,
   inputs and values within their domains; and after a free reading of a
   distribution (after the collector) it may report as reachable what no real
   list produces, which its witness trace marks with the assumptions it rests on.
@@ -282,4 +285,4 @@ An entry has these fields:
   `searchWitness.ts`; tests `dcr-engine/test/kumbuka/search-answers.test.ts`,
   `search-distribution.test.ts`, `search-free-write.test.ts`,
   `search-spawn.test.ts`, `search-limits.test.ts`, `search-open-test.test.ts`.
-- **Commit:** `0583e4840c7af4034741736810a971fecde2e9c7`.
+- **Commit:** `ad735d0d60466c46153edfcf48a0a45c62a6ecc2`.

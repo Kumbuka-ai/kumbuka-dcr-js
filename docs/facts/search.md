@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about the search over the runs of an imported Kumbuka model (stage V4,
 first part; fork specification section 3, E5). Format: `docs/facts/README.md`.
-**Commit** of every fact: `0583e4840c7af4034741736810a971fecde2e9c7`.
+**Commit** of every fact: `ad735d0d60466c46153edfcf48a0a45c62a6ecc2`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, "the
@@ -101,8 +101,7 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
   - One shadow serves every instance that reads it in a state. Where a guard of
     a condition or milestone into an event of a sub-process reads a shadow beside
     another variable, instances could need different values; the search then
-    reports the limit `free-reading` (S10). No guard of `v2/models/` at the
-    specification commit has this form. This limit has no test.
+    reports the limit `free-reading` (S10).
 - **Source:** `searchModel.ts` `distributionCounters`, `isNextElement`,
   `searchModel` (`shadows`, `conditionShadows`, `eventShadows`),
   `DISTRIBUTION_LENGTHS`, `DISTRIBUTION_INSTANCES`; `search.ts` `withShadows`,
@@ -111,7 +110,9 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
   0, 1 and 2 only" (k:max 3, domain of `length` 0 to 3); "reports both
   deadlocks, w1 through sys.v.length = 3 and w2 through sys.v.length = 2, with
   the readings as assumptions"; "reads a counter in a condition and a milestone
-  freely as well, before the opening has written it".
+  freely as well, before the opening has written it", "reports the limit
+  free-reading where a condition into the body reads a counter beside another
+  variable".
 - **Spec:** M 11.1, 11.3 ("Distributions", rules 1 and 2); C 7, C 9, R9;
   FORMAT 5.1 (the table row `subProcess`); the order, reading w.
 
@@ -124,10 +125,12 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
   for each such point, `floor(p/a) - 1` to `floor(p/a) + 2`, within the domain.
   Every maximal interval of the domain on which every such comparison is
   constant begins at a bound or next to such a point, so it holds a
-  representative; a guard reads the variable only through these comparisons,
-  and nothing else in a run reads its value, so every value of an interval gives
-  the same acts, the same executability and the same end, and the answers of S7
-  are those of the whole domain. Values of one interval that the search does not
+  representative. A guard reads the variable only through these comparisons,
+  and the run reads the value of a variable that is not counted only for a
+  guard (`runVariables.ts` `assignment`; `raisedCounters` reads the counters and
+  the `enum` `<k:id>.value` of a vote, `resolveValues` checks the domain), so
+  every value of an interval gives the same acts, the same executability and the
+  same end, and the answers of S7 are those of the whole domain. Values of one interval that the search does not
   take give states it does not hold; the number of states is smaller than with
   the whole domain. A variable no guard reads is searched with its two bounds.
   Where a comparison reads the variable beside another one, the whole domain up
@@ -152,7 +155,8 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
   `search-spawn.test.ts` "reports the deadlock of two instances of s with k:max
   2", "reports no deadlock with k:max 1"; `search-limits.test.ts` "ends for a
   sub-process without k:max, incomplete with the instance limit, z
-  undetermined", "holds as many instances of it as the limit says".
+  undetermined", "holds as many instances of it as the limit says, 3 by
+  default".
 - **Spec:** M 11.1; C R8; the order, reading x.
 
 ## S7 The answers
@@ -166,7 +170,8 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
   a state found, and dead where the search is complete and it is reachable in
   none. Beside these, a state that is no deadlock, in which addresses are
   executable but every act the search gives is refused (an undecided guard on an
-  effect, `docs/facts/execution.md` X12), is reported as `stuck` with its trace.
+  effect, `docs/facts/execution.md` X12), is reported as `stuck` with its trace;
+  `deadlockFree` is about deadlocks alone and says nothing of such states.
   The search does not call `checkRules`: its rule findings stand beside the
   answers, and none of them suppresses the search.
 - **Source:** `search.ts` `searchKumbukaModel`; `searchTypes.ts` `SearchAnswers`.
