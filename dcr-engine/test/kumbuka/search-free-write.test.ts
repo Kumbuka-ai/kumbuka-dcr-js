@@ -5,10 +5,13 @@
 // variable (M 11.1, 11.3; reading v of the order of stage V4): two deadlocks,
 // each reachable only through a different value of the same write, are both
 // reported, and the representatives of an int domain give the answers the
-// whole domain gives. Fixture: search-free-write.xml.
+// whole domain gives; a bool and an enum of one act each with every value.
+// Fixtures: search-free-write.xml, search-values.xml.
 
 import { describe, expect, it } from "vitest";
+import { searchKumbukaModel, viewKumbukaRun } from "../../index";
 import { fixture } from "./helpers";
+import { graphOf } from "./run-helpers";
 import { reachable, replaysAll, searched } from "./search-helpers";
 
 const FREE = fixture("search-free-write.xml");
@@ -34,3 +37,36 @@ describe("search: a write the search cannot compute (reading v)", () => {
     expect(result.deadEvents).toEqual(["w1", "h1", "w2", "h2"]);
   });
 });
+
+describe("search: the values of bool and enum (reading v)", () => {
+  const written = async () => {
+    const graph = await graphOf(fixture("search-values.xml"));
+    const seen: Array<[unknown, unknown]> = [];
+    const result = searchKumbukaModel(graph, {
+      onState: (run) => {
+        const v = viewKumbukaRun(run).variables[""];
+        if (v["p.ok"] !== null) seen.push([v["p.ok"], v["p.farbe"]]);
+      },
+    });
+    return { result, seen };
+  };
+
+  it("gives a bool written by an act each of false and true", async () => {
+    const { result, seen } = await written();
+    expect(result).toMatchObject({ complete: true, states: 7 });
+    expect([...new Set(seen.map(([ok]) => ok))]).toEqual([false, true]);
+  });
+
+  it("gives an enum written by the same act each of its keys, with each value of the bool", async () => {
+    const { seen } = await written();
+    expect(seen).toEqual([
+      [false, "rot"],
+      [false, "gruen"],
+      [false, "blau"],
+      [true, "rot"],
+      [true, "gruen"],
+      [true, "blau"],
+    ]);
+  });
+});
+

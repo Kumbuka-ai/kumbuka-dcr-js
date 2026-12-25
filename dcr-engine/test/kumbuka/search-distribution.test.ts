@@ -45,7 +45,14 @@ describe("search: a distribution with zero, one and two instances (M 11.3)", () 
     const { graph, result } = await searched(DISTRIBUTION);
     const s = result.events.find((e) => e.id === "v/body/s")!;
     expect(s.reachable).toBe(true);
-    expect(s.witness).toEqual({ start: {}, acts: [{ event: "v/spawn" }, { event: "v/body[1]/v/body/s" }], assumptions: [], replayable: true });
+    // v/spawn and v/more are platform events: they happen only when pending, so
+    // the first instance needs the opening and the next element first
+    expect(s.witness).toEqual({
+      start: {},
+      acts: [{ event: "v", values: { "sys.v.length": 1 } }, { event: "v/more" }, { event: "v/spawn" }, { event: "v/body[1]/v/body/s" }],
+      assumptions: [],
+      replayable: true,
+    });
     expect(replaysAll(graph, result)).toBeGreaterThan(0);
   });
 });
@@ -68,8 +75,31 @@ describe("search: values read from a distribution are a free choice (M 11.3, rea
         replayable: false,
       });
     // a run with at most two instances never gives sys.v.length 3: every trace to a
-    // deadlock rests on a free reading, and none of them is played
-    expect(result.deadlocks.every((d) => !d.replayable)).toBe(true);
+    // deadlock that names w1 rests on a free reading
+    expect(result.deadlocks.filter((d) => d.assumptions.some((a) => a.value === 3)).length).toBeGreaterThan(0);
+    expect(result.deadlocks.filter((d) => d.replayable && d.acts.length < 11)).toEqual([]);
+    // sys.v.length 2 is a value a run gives: w2 also through the real run with
+    // two instances, a trace without assumptions
+    expect(result.deadlocks.filter((d) => d.replayable)).toEqual([
+      {
+        start: {},
+        acts: [
+          { event: "v", values: { "sys.v.length": 2 } },
+          { event: "v/more" },
+          { event: "v/spawn" },
+          { event: "v/body[1]/v/body/s" },
+          { event: "v/body[1]/v/body/end" },
+          { event: "v/more" },
+          { event: "v/spawn" },
+          { event: "v/body[2]/v/body/s" },
+          { event: "v/body[2]/v/body/end" },
+          { event: "v/more" },
+          { event: "v/collect" },
+        ],
+        assumptions: [],
+        replayable: true,
+      },
+    ]);
     replaysAll(graph, result);
   });
 
@@ -111,3 +141,72 @@ describe("search: values read from a distribution are a free choice (M 11.3, rea
     expect(result.deadEvents).toEqual([]);
   });
 });
+
+// the collector without its responses onto w1 and w2: no reading outside the
+// next-element guard decides anything any more
+const NO_RESPONSES: Array<[string, string]> = [
+  ['<response sourceId="v__collect" targetId="w1" expressionId="g3"/>\n', ""],
+  ['<response sourceId="v__collect" targetId="w2" expressionId="g4"/>\n', ""],
+];
+
+describe("search: a deadlock behind executable platform events (reading y as corrected)", () => {
+  it("reports the deadlock of a body that can never end, with a trace that replays", async () => {
+    // v/body/end waits for v/body/s, and now v/body/s for v/body/end
+    const xml = variants("search-distribution.xml", [
+      ...NO_RESPONSES,
+      ['<condition sourceId="v__body__s" targetId="v__body__end"/>', '<condition sourceId="v__body__s" targetId="v__body__end"/>\n                  <condition sourceId="v__body__end" targetId="v__body__s"/>'],
+    ]);
+    const { graph, result } = await searched(xml);
+    expect(result.complete).toBe(true);
+    expect(result.deadlockFree).toBe(false);
+    // v/more and v/spawn stay executable, but are not pending: they prevent no deadlock
+    expect(result.deadlocks[0]).toEqual({
+      start: {},
+      acts: [{ event: "v", values: { "sys.v.length": 1 } }, { event: "v/more" }, { event: "v/spawn" }, { event: "v/more" }],
+      assumptions: [],
+      replayable: true,
+    });
+    expect(replaysAll(graph, result)).toBeGreaterThan(0);
+  });
+
+  it("reports no deadlock for the same graph whose body can end", async () => {
+    const { result } = await searched(variants("search-distribution.xml", NO_RESPONSES));
+    expect(result.complete).toBe(true);
+    expect(result.deadlocks).toEqual([]);
+    expect(result.deadlockFree).toBe(true);
+  });
+});
+
+describe("search: the instance limit does not bound a distribution (reading x)", () => {
+  it("explores a distribution without k:max with zero, one and two instances, completely, whatever the instance limit", async () => {
+    const graph = await graphOf(variants("search-distribution.xml", [[' k:max="3" k:spawned-by="v/spawn"', ' k:spawned-by="v/spawn"']]));
+    const run = (instanceLimit?: number) => {
+      const counts = new Set<number>();
+      const result = searchKumbukaModel(graph, { ...(instanceLimit !== undefined ? { instanceLimit } : {}), onState: (r) => counts.add(instances(r)) });
+      expect([...counts].sort()).toEqual([0, 1, 2]);
+      return result;
+    };
+    const standard = run();
+    expect(standard).toMatchObject({ searched: true, complete: true, limits: [] });
+    expect(run(0)).toEqual(standard);
+    expect(run(1)).toEqual(standard);
+  });
+});
+
+describe("search: a third instance of a distribution (reading w as corrected)", () => {
+  it("makes the result incomplete where something other than the next element spawns it", async () => {
+    // x, pending, spawns v/body as well
+    const xml = variants("search-distribution.xml", [
+      ['<event id="w1" k:id="w1" k:class="activity"/>', '<event id="x" k:id="x" k:class="activity"/>\n        <event id="w1" k:id="w1" k:class="activity"/>'],
+      ['<spawn sourceId="v__spawn" targetId="v__body"/>', '<spawn sourceId="v__spawn" targetId="v__body"/>\n        <spawn sourceId="x" targetId="v__body"/>'],
+      ['<event id="v"/>\n        <event id="v__more"/>', '<event id="v"/>\n        <event id="x"/>\n        <event id="v__more"/>'],
+      ['<event id="v"/>\n        <event id="v__collect"/>', '<event id="v"/>\n        <event id="x"/>\n        <event id="v__collect"/>'],
+    ]);
+    const { result } = await searched(xml);
+    expect(result.complete).toBe(false);
+    expect(result.limits).toEqual(["instances"]);
+    expect(result.deadlockFree).not.toBe(true);
+    expect(result.deadEvents).toEqual([]);
+  });
+});
+

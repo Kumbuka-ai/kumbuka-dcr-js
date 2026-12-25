@@ -16,7 +16,12 @@ describe("search: a spawn relation unfolded up to k:max", () => {
   it("reports the deadlock of two instances of s with k:max 2", async () => {
     const { graph, result } = await searched(SPAWN);
     expect(result.complete).toBe(true);
-    expect(result.deadlocks).toEqual([{ start: {}, acts: [{ event: "a" }, { event: "a" }], assumptions: [], replayable: true }]);
+    // a and b each spawn once (an activity executed and not pending again is not
+    // performed); both deadlocks hold two instances of s, f done
+    expect(result.deadlocks).toEqual([
+      { start: {}, acts: [{ event: "a" }, { event: "b" }, { event: "f" }], assumptions: [], replayable: true },
+      { start: {}, acts: [{ event: "a" }, { event: "s[1]/s/x" }, { event: "b" }, { event: "f" }], assumptions: [], replayable: true },
+    ]);
     expect(replaysAll(graph, result)).toBeGreaterThan(1);
   });
 

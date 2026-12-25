@@ -2,8 +2,9 @@
 Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
 SPDX-License-Identifier: MIT
 -->
-<!-- A sub-process t without k:max outside a distribution, spawned by a, pending, at any time, -->
-<!-- and z, excluded and included by nothing. For search-limits.test.ts. -->
+<!-- A sub-process t without k:max outside a distribution, spawned by the activity -->
+<!-- a, pending; t/x makes a pending again, so a spawns once more after each -->
+<!-- instance; z, excluded and included by nothing. For search-limits.test.ts. -->
 <dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Unbeschraenkt">
   <specification>
     <resources>
@@ -71,6 +72,7 @@ SPDX-License-Identifier: MIT
       <conditions>
       </conditions>
       <responses>
+        <response sourceId="t__x" targetId="a"/>
       </responses>
       <excludes>
       </excludes>

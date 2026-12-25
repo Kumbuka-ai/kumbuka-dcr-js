@@ -1,0 +1,53 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- One act that writes a bool and an enum: p, pending, writes p.ok and p.farbe. -->
+<!-- For search-free-write.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Werte">
+  <specification>
+    <resources>
+      <events>
+        <event id="p" k:id="p" k:class="activity"/>
+      </events>
+      <subProcesses>
+      </subProcesses>
+      <expressions>
+      </expressions>
+      <variables>
+        <variable id="p___ok" k:name="p.ok" k:domain="bool"/>
+        <variable id="p___farbe" k:name="p.farbe" k:domain="enum" k:values="rot gruen blau"/>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess variableId="p___ok" eventId="p"/>
+          <writeAccess variableId="p___farbe" eventId="p"/>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+      </conditions>
+      <responses>
+      </responses>
+      <excludes>
+      </excludes>
+      <includes>
+      </includes>
+      <milestones>
+      </milestones>
+      <spawns>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="p"/>
+      </included>
+      <pendingResponses>
+        <event id="p"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

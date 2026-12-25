@@ -2,19 +2,24 @@
 Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
 SPDX-License-Identifier: MIT
 -->
-<!-- A sub-process s with k:max 2, spawned by a spawn relation from a (no -->
-<!-- distribution), which counts sys.s.started. The second spawn includes h and makes -->
-<!-- it pending; h waits for s (pre), and s/x waits for h: a deadlock that needs two -->
-<!-- instances of s. For search-spawn.test.ts. -->
+<!-- A sub-process s with k:max 2, spawned by one spawn relation from the nest n of -->
+<!-- the optional activities a and b (no distribution), each of which counts -->
+<!-- sys.s.started; f, pending, keeps the run open. The second spawn includes h and -->
+<!-- makes it pending; h waits for s (pre), and s/x waits for h: a deadlock that -->
+<!-- needs two instances of s. For search-spawn.test.ts. -->
 <dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Spawn">
   <specification>
     <resources>
       <events>
-        <event id="a" k:id="a" k:class="activity"/>
+        <event id="n" type="nesting" k:id="n">
+          <event id="a" k:id="a" k:class="activity"/>
+          <event id="b" k:id="b" k:class="activity"/>
+        </event>
         <event id="h" k:id="h" k:class="activity"/>
+        <event id="f" k:id="f" k:class="activity"/>
       </events>
       <subProcesses>
-        <subProcess id="s" multiInstance="true" k:id="s" k:multiplicity="event-path" k:max="2" k:spawned-by="a">
+        <subProcess id="s" multiInstance="true" k:id="s" k:multiplicity="event-path" k:max="2" k:spawned-by="n">
           <dcrgraph title="s">
             <specification>
               <resources>
@@ -69,6 +74,7 @@ SPDX-License-Identifier: MIT
       <variableAccesses>
         <writeAccesses>
           <writeAccess variableId="sys___s___started" eventId="a"/>
+          <writeAccess variableId="sys___s___started" eventId="b"/>
         </writeAccesses>
       </variableAccesses>
     </resources>
@@ -78,18 +84,18 @@ SPDX-License-Identifier: MIT
         <condition sourceId="h" targetId="s__x"/>
       </conditions>
       <responses>
-        <response sourceId="a" targetId="h" expressionId="g1"/>
+        <response sourceId="n" targetId="h" expressionId="g1"/>
       </responses>
       <excludes>
       </excludes>
       <includes>
-        <include sourceId="a" targetId="h" expressionId="g1"/>
+        <include sourceId="n" targetId="h" expressionId="g1"/>
       </includes>
       <milestones>
         <milestone sourceId="s" targetId="h"/>
       </milestones>
       <spawns>
-        <spawn sourceId="a" targetId="s"/>
+        <spawn sourceId="n" targetId="s"/>
       </spawns>
     </constraints>
   </specification>
@@ -97,10 +103,12 @@ SPDX-License-Identifier: MIT
     <marking>
       <included>
         <event id="a"/>
+        <event id="b"/>
+        <event id="f"/>
         <event id="s"/>
       </included>
       <pendingResponses>
-        <event id="a"/>
+        <event id="f"/>
       </pendingResponses>
     </marking>
   </runtime>
