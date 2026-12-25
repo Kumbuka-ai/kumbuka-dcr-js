@@ -68,9 +68,10 @@ async function main(): Promise<number> {
   console.log("|---|---|---|---|---|");
   for (const r of rows) console.log(`| ${r.file} | ${r.id} | ${r.outcome} | ${r.notMeasured} | ${r.detail} |`);
   const count = (o: Row["outcome"]) => rows.filter((r) => r.outcome === o).length;
-  const layerA = rows.length - count("not layer A") - rows.filter((r) => r.outcome === "input error" && r.id === "").length;
+  // read as layer A: played, or refused at the model or the start
+  const layerA = rows.filter((r) => r.outcome === "green" || r.outcome === "deviation" || (r.outcome === "input error" && r.id !== "")).length;
   console.log(`\ncases: ${rows.length}`);
-  console.log(`layer A: ${layerA}`);
+  console.log(`read as layer A: ${layerA}`);
   console.log(`green: ${count("green")}`);
   console.log(`deviation: ${count("deviation")}`);
   console.log(`not layer A: ${count("not layer A")}`);

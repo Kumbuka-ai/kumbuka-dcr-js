@@ -4,8 +4,9 @@
 // Reads a case file of the format `kumbuka.process-case/2` (build concept 7,
 // schema case-2.schema.json of the corpus) into a typed case of the layer `A`.
 // The file is foreign input: every check stands here in code, no JSON Schema
-// library; every key of the document is looked up as an own property; a
-// mistake is a typed result, never a thrown error. Facts: docs/facts/cases.md.
+// library; every key of the document is looked up as an own property; every
+// mistake of the input it checks is a typed result, and it throws only on a
+// defect of its own. Facts: docs/facts/cases.md.
 
 import { firstInvalidUtf8 } from "./safeRead";
 import type { RefusalCode, MarkingEntry } from "./runTypes";
