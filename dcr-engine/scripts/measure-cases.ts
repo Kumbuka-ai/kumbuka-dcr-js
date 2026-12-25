@@ -1,0 +1,85 @@
+// Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+// SPDX-License-Identifier: MIT
+
+// Plays every case of the process corpus of a checkout of the specification
+// repository and prints one line per case: the file, its id, the outcome
+// (green; a deviation with its first place; not layer A; an input error with
+// its rule or reason) and the number of fields not measured; then the sums.
+// Exit 1 when a case deviates or a case file is no valid input, 0 otherwise.
+// The corpus is read where it lies; nothing of it is copied. Not part of CI and
+// not a test. Run from dcr-engine/:
+//
+//   yarn vite-node scripts/measure-cases.ts <spec checkout>
+//
+// Each case of the layer `A` runs on its model, the path `model` relative to
+// design/process-corpus/v2/ (docs/facts/cases.md).
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { describeDeviation, playCaseFiles, type CaseOutcome } from "../src/kumbuka/caseFile";
+import { readCase } from "../src/kumbuka/caseRead";
+
+const V2 = "design/process-corpus/v2";
+
+type Row = { file: string; id: string; outcome: "green" | "deviation" | "not layer A" | "input error"; detail: string; notMeasured: number };
+
+function row(file: string, outcome: CaseOutcome): Row {
+  switch (outcome.kind) {
+    case "played":
+      return {
+        file,
+        id: outcome.case.id,
+        outcome: outcome.green ? "green" : "deviation",
+        detail: outcome.green ? "" : `${describeDeviation(outcome.deviations[0])} (${outcome.deviations.length} in all)`,
+        notMeasured: outcome.notMeasured.length,
+      };
+    case "not-layer-a":
+      return { file, id: outcome.id ?? "", outcome: "not layer A", detail: outcome.message, notMeasured: 0 };
+    case "case-invalid":
+      return { file, id: "", outcome: "input error", detail: outcome.message, notMeasured: 0 };
+    default:
+      return { file, id: outcome.case.id, outcome: "input error", detail: `${outcome.kind}: ${outcome.message}`, notMeasured: 0 };
+  }
+}
+
+async function main(): Promise<number> {
+  const [spec] = process.argv.slice(2);
+  if (!spec) {
+    console.error("usage: measure-cases <spec checkout>");
+    return 2;
+  }
+  const v2 = path.join(spec, V2);
+  const dir = path.join(v2, "cases");
+  const rows: Row[] = [];
+  for (const name of readdirSync(dir).filter((n) => n.endsWith(".json")).sort()) {
+    const file = `cases/${name}`;
+    const bytes = new Uint8Array(readFileSync(path.join(dir, name)));
+    // the model is the case's own field, read first by the reader
+    const read = readCase(bytes);
+    const model = read.ok ? path.join(v2, read.case.model) : undefined;
+    if (model !== undefined && !existsSync(model)) {
+      rows.push({ file, id: read.ok ? read.case.id : "", outcome: "input error", detail: `the model ${read.ok ? read.case.model : ""} does not exist`, notMeasured: 0 });
+      continue;
+    }
+    rows.push(row(file, await playCaseFiles(model ? new Uint8Array(readFileSync(model)) : new Uint8Array(), bytes)));
+  }
+
+  console.log("| file | id | outcome | fields not measured | first place |");
+  console.log("|---|---|---|---|---|");
+  for (const r of rows) console.log(`| ${r.file} | ${r.id} | ${r.outcome} | ${r.notMeasured} | ${r.detail} |`);
+  const count = (o: Row["outcome"]) => rows.filter((r) => r.outcome === o).length;
+  // read as layer A: played, or refused at the model or the start
+  const layerA = rows.filter((r) => r.outcome === "green" || r.outcome === "deviation" || (r.outcome === "input error" && r.id !== "")).length;
+  console.log(`\ncases: ${rows.length}`);
+  console.log(`read as layer A: ${layerA}`);
+  console.log(`green: ${count("green")}`);
+  console.log(`deviation: ${count("deviation")}`);
+  console.log(`not layer A: ${count("not layer A")}`);
+  console.log(`input error: ${count("input error")}`);
+  console.log(`fields not measured: ${rows.reduce((n, r) => n + r.notMeasured, 0)}`);
+  return count("deviation") || count("input error") ? 1 : 0;
+}
+
+// awaited at the top level, as in measure-corpus.ts (TS1378 there)
+// @ts-expect-error TS1378
+process.exitCode = await main();

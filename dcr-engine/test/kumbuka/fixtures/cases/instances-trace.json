@@ -1,0 +1,715 @@
+{
+  "format": "kumbuka.process-case/2",
+  "id": "instances-trace",
+  "model": "run-instances.xml",
+  "source": "build concept 7 (trace kumbuka.process-trace/1, compared whole; reading k of the order: every declared event and sub-process at its instance address in every instance, ended and excluded ones included); M 4.4 (instances, a sub-process executed once an instance accepts and pending while one does not, excluding it excludes its instances, nested ones included, and leaves it included), C 0 R6, M 5.4, 5.6",
+  "layers": "A",
+  "start": {
+    "values": {}
+  },
+  "steps": [
+    {
+      "act": {
+        "actor": "engine",
+        "event": "v/spawn"
+      }
+    },
+    {
+      "act": {
+        "actor": "engine",
+        "event": "v/body[1]/v/body/end"
+      }
+    },
+    {
+      "act": {
+        "actor": "engine",
+        "event": "v/body[1]/v/body/s",
+        "values": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "act": {
+        "actor": "engine",
+        "event": "v/body[1]/v/body/end"
+      }
+    },
+    {
+      "act": {
+        "actor": "engine",
+        "event": "v/spawn"
+      }
+    },
+    {
+      "act": {
+        "actor": "engine",
+        "event": "v/body[2]/v/body/deep"
+      }
+    },
+    {
+      "act": {
+        "actor": "engine",
+        "event": "v/stop"
+      }
+    },
+    {
+      "act": {
+        "actor": "engine",
+        "event": "fertig"
+      }
+    },
+    {
+      "act": {
+        "actor": "engine",
+        "event": "v"
+      }
+    }
+  ],
+  "trace": {
+    "format": "kumbuka.process-trace/1",
+    "entries": [
+      {
+        "step": 0,
+        "result": "accepted",
+        "executable": [
+          "v",
+          "v/body[1]/v/body/deep",
+          "v/body[1]/v/body/s",
+          "v/spawn",
+          "v/stop"
+        ],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/s": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          }
+        }
+      },
+      {
+        "step": 1,
+        "result": "refused",
+        "code": "not_executable",
+        "executable": [
+          "v",
+          "v/body[1]/v/body/deep",
+          "v/body[1]/v/body/s",
+          "v/spawn",
+          "v/stop"
+        ],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/s": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          }
+        }
+      },
+      {
+        "step": 2,
+        "result": "accepted",
+        "executable": [
+          "v",
+          "v/body[1]/v/body/deep",
+          "v/body[1]/v/body/end",
+          "v/body[1]/v/body/s",
+          "v/spawn",
+          "v/stop"
+        ],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/s": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          }
+        }
+      },
+      {
+        "step": 3,
+        "result": "accepted",
+        "executable": [
+          "fertig",
+          "v",
+          "v/body[1]/v/body/deep",
+          "v/body[1]/v/body/end",
+          "v/body[1]/v/body/s",
+          "v/spawn",
+          "v/stop"
+        ],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/s": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          }
+        }
+      },
+      {
+        "step": 4,
+        "result": "accepted",
+        "executable": [
+          "v",
+          "v/body[1]/v/body/deep",
+          "v/body[1]/v/body/end",
+          "v/body[1]/v/body/s",
+          "v/body[2]/v/body/deep",
+          "v/body[2]/v/body/s",
+          "v/spawn",
+          "v/stop"
+        ],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body": {
+            "executed": true,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/s": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/s": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[2]/v/body/deep": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/end": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[2]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          }
+        }
+      },
+      {
+        "step": 5,
+        "result": "accepted",
+        "executable": [
+          "v",
+          "v/body[1]/v/body/deep",
+          "v/body[1]/v/body/end",
+          "v/body[1]/v/body/s",
+          "v/body[2]/v/body/deep",
+          "v/body[2]/v/body/s",
+          "v/body[2]/v/body/sub[1]/v/body/sub/x",
+          "v/spawn",
+          "v/stop"
+        ],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body": {
+            "executed": true,
+            "included": true,
+            "pending": true
+          },
+          "v/body[1]/v/body/s": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/s": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[2]/v/body/deep": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/end": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[2]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body[2]/v/body/sub[1]/v/body/sub/x": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          }
+        }
+      },
+      {
+        "step": 6,
+        "result": "accepted",
+        "executable": [
+          "fertig",
+          "v",
+          "v/spawn",
+          "v/stop"
+        ],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": false,
+            "included": true,
+            "pending": true
+          },
+          "v/body": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/s": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/s": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          },
+          "v/body[2]/v/body/deep": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[2]/v/body/end": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          },
+          "v/body[2]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/sub[1]/v/body/sub/x": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          }
+        }
+      },
+      {
+        "step": 7,
+        "result": "accepted",
+        "executable": [],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/s": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/s": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          },
+          "v/body[2]/v/body/deep": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[2]/v/body/end": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          },
+          "v/body[2]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/sub[1]/v/body/sub/x": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          }
+        }
+      },
+      {
+        "step": 8,
+        "result": "refused",
+        "code": "run_ended",
+        "executable": [],
+        "marking": {
+          "v": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/spawn": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/stop": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "fertig": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body": {
+            "executed": true,
+            "included": true,
+            "pending": false
+          },
+          "v/body[1]/v/body/s": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/deep": {
+            "executed": false,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/end": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[1]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/s": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          },
+          "v/body[2]/v/body/deep": {
+            "executed": true,
+            "included": false,
+            "pending": false
+          },
+          "v/body[2]/v/body/end": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          },
+          "v/body[2]/v/body/sub": {
+            "executed": false,
+            "included": true,
+            "pending": false
+          },
+          "v/body[2]/v/body/sub[1]/v/body/sub/x": {
+            "executed": false,
+            "included": false,
+            "pending": true
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,252 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+
+# Cases: the case format, the case runner, the trace, the command line
+
+Facts about how the fork reads and plays the cases of the process corpus and
+prints their trace (stage V2, part 2). Format: `docs/facts/README.md`.
+**Commit** of every fact: `78b9d3077d8665aa717163d535b9e80d6cd2037c`.
+
+"BK" is the build concept `concept-process-kernel-build.md`, "M" the model
+concept `concept-process-model-on-hierarchical-dcr.md`, "the schema"
+`design/process-corpus/v2/case-2.schema.json`, "the fork specification"
+`concept-validator-fork-kumbuka-dcr-js.md`, all of the specification at commit
+`27f049268be8e7ed3ae7c0257843bd09b930e6e6`; "the order" is the build order of
+this stage. Code under `dcr-engine/src/kumbuka/`, tests under
+`dcr-engine/test/kumbuka/`, case fixtures under
+`dcr-engine/test/kumbuka/fixtures/cases/`. The execution the cases run on is
+`docs/facts/execution.md`.
+
+## K1 The case format the fork reads: the layer `A`
+
+- **Statement:** `readCase(input)` reads a case file (text or UTF-8 bytes) of
+  the format `kumbuka.process-case/2` and gives `{ ok: true, case }` only for a
+  case with `layers` `A`. It reads `format`, `id`, `model`, `source`, `layers`,
+  `start.values`, `start.expect`, `steps[].act` with `actor`, `event` and
+  `values`, `steps[].expect` with `result`, `code`, `variables` and `marking`,
+  `end.accepting`, `end.label`, `end.journalContains` and `trace`, each in the
+  form and with the patterns of the schema; `fixtures` with its `tenant` is read
+  and not used, since the profile `graph` checks no actor. Name-keyed parts
+  (start values, values of an act, `variables`, `marking`) become `Map`s, and
+  every key of the document is read as an own property only (I13 of
+  `docs/facts/import.md`). No test guards the own lookups: no field name of the
+  format is a property of `Object.prototype`, so a lookup through the prototype
+  would give the same result for every case file. The checks stand in code;
+  there is no JSON Schema library.
+- **Source:** `caseRead.ts` `readCase`, `onlyKeys`, `own`; `caseTypes.ts`
+  `KumbukaCase`. Tests: `case-read.test.ts` "reads every field the order names
+  into a typed case", "reads a trace with its entries", "takes bytes as well as
+  text", "reads the tenant data of fixtures and does not use them".
+- **Spec:** BK 7 (case format, table of fields, field `layers`); the schema; the
+  order, point 1.
+
+## K2 Not layer `A`
+
+- **Statement:** A case whose `layers` is `A+B` or `A+B+C`, or that has no field
+  `layers` (which counts as `A+B+C`), is not played: `readCase` gives
+  `{ ok: false, kind: "not-layer-a", layers, id? }`, after checking only that the
+  document is a JSON object of the format `kumbuka.process-case/2`. A value of
+  `layers` the schema does not name is a mistake of the input (K3).
+- **Source:** `caseRead.ts` `readCase`. Tests: `case-read.test.ts` "reports
+  layers A+B as not layer A, with its own result", "reports A+B+C as not layer
+  A", "counts a case without the field layers as A+B+C", "refuses a value of
+  layers the schema does not name"; `case-cli.test.ts` "a case that is invalid,
+  and one that is not of the layer A" (exit 2).
+- **Spec:** BK 7, field `layers` ("a case without the field counts as `A+B+C`";
+  "A stage before K4 runs only the cases with `layers` `A`"); the order, point 1.
+
+## K3 Mistakes of the input, and the size limit
+
+- **Statement:** A case file that is no valid case of the layer `A` gives
+  `{ ok: false, kind: "invalid", rule, path, message }`; the reader throws only
+  on a defect of its own, which it does not catch.
+  The rules: `case-size` (more than `MAX_CASE_BYTES`, 1 MiB = 1048576 bytes,
+  checked before parsing), `case-encoding` (no UTF-8), `case-json` (no JSON, or
+  no object), `case-format` (`format` other than `kumbuka.process-case/2`),
+  `case-step-kind` (a step `tick`, `ask`, `fault`, `resolve`, `pause` or
+  `resume`), `case-task` (an `act.task` or an `expect.tasks`), `case-question`
+  (an `act.question`: the layer `A` has no `ask` that could open a question),
+  `case-code` (a `code` of M 6.2 other than `not_executable` and `run_ended`, in
+  an `expect` or a trace entry), `case-unknown-field` (a field the layer `A`
+  does not have, at any level), `case-field` (a field missing, of the wrong type
+  or outside its pattern, a `code` without the result `refused`, a trace entry
+  whose `code` does not go with its result or whose marking lacks one of the
+  three fields). The limit of 1 MiB is a choice of the fork: the largest case of
+  the corpus at the commit above, `checked-step-quorum-early-rework.json`, has
+  40934 bytes. Duplicate keys in a case file are not detected: `JSON.parse`
+  keeps the last value (no test).
+- **Source:** `caseRead.ts` `readCase`, `step`, `expectation`, `trace`, `code`;
+  `caseTypes.ts` `CaseRule`, `MAX_CASE_BYTES`. Tests: `case-read.test.ts`, the
+  sections "the rules of the layer A (build concept 7)" (one test per kind of
+  step, `act.task`, `expect.tasks`, `act.question`, the codes, the unknown
+  fields) and "the form of the fields" (size, encoding, JSON, format, field
+  form).
+- **Spec:** BK 7, field `layers` (no `task`, no `ask`, `fault`, `resolve`,
+  `pause` or `resume`, codes only `not_executable` and `run_ended`); the schema
+  (`additionalProperties: false`, `expectLayerA`, `stepLayerA`); the order,
+  point 1.
+
+## K4 The case runner
+
+- **Statement:** `runCase(graph, case)` starts a run with `start.values`
+  (`startKumbukaRun`); a refused start gives `{ ok: false, kind:
+  "start-refused", findings }`. Otherwise it checks `start.expect` against the
+  view after the start, where a named `result` is held against `accepted` (the
+  start was taken) and a named `code` against none; then per step the act on
+  `act.event` with `act.values` (the actor is read and not checked), the trace
+  entry (K6), and the step's `expect` against the result and the view after the
+  act; after the last step `end.accepting` against the view. An `expect` checks
+  only what it names: `result`; `code`; of `marking` per named address only the
+  named of the three fields, the address looked up among the atomic events and
+  the sub-processes of the view, and an address the view does not hold is a
+  deviation, observed as the typed result of the address of part 1 or as "no
+  such instance in the run"; of `variables` per name the value in the instance
+  that holds the variable by the view (part 1, X10): the main graph where it
+  holds the name, else the one instance that holds it, and a name held by no
+  instance or by several is a deviation; a gap is unequal to every value a case
+  names. An act that is a mistake of the caller (an address that does not
+  resolve along the structure, a value the event does not take, X3, X11) is a
+  deviation of its step in `result`, also where the step names no `expect`.
+  Every deviation carries the step (its index from 0, `start` or `end`), the
+  field, the expected and the observed value; a case without a deviation is
+  green.
+- **Source:** `caseRun.ts` `runCase`, `check`, `absent`; `caseTypes.ts`
+  `Deviation`, `CaseRunResult`. Tests: `case-run.test.ts` "plays start values,
+  start.expect, result, code, variables, marking and end.accepting without a
+  deviation", "checks of a marking only the fields the expect names (open test,
+  M 12)", "reads the actor and does not check it (profile graph)", "names a variable of
+  an instance where exactly one instance holds it", the section "exactly one
+  deviation per field" and "gives the refused start with the findings of part 1,
+  not a crash".
+- **Spec:** BK 5 (`startGraph`), 7 ("an `expect` checks only what it names");
+  M 4.3, 4.4, 12 (open test); the order, point 2.
+
+## K5 Not measured: `end.label` and `end.journalContains`
+
+- **Statement:** Where a case names `end.label` or `end.journalContains`, the
+  runner reports the field under `notMeasured`, never as a deviation and never
+  as met, whatever it names: the end label stands in `k:blocks`, which the fork
+  passes over, and a journal comes with the layer B. The command line names each
+  on stderr as `not measured: <field>: <reason>`.
+- **Source:** `caseRun.ts` `runCase`; `caseTypes.ts` `NotMeasured`;
+  `caseCli.ts` `kumbukaDcr`. Tests: `case-run.test.ts` "reports both as not
+  measured, never as a deviation and never as met", "reports them so whatever
+  they name: a label the run cannot have reached changes nothing", "reports
+  nothing when the case names neither"; `case-cli.test.ts` "prints the trace
+  with its two fields, sorted keys, and names the fields not measured on
+  stderr".
+- **Spec:** the fork specification 1 (the fork passes over `k:blocks`); BK 5
+  (journal, layer B); the order, point 2 and Frame.
+
+## K6 The trace and reading k
+
+- **Statement:** After every step the runner writes one trace entry:
+  `step` (the index from 0), `result` (`accepted` or `refused`), `code` for a
+  refusal, `executable` (the list of the view of part 1, copied, never
+  recomputed) and `marking` with all three fields per instance address. The
+  marking follows reading k: every event the graph declares, atomic events and
+  sub-processes, at its instance address in every instance the run holds, the
+  main graph and every spawned instance, ended and excluded ones included; a
+  sub-process appears at its address without an ordinal with its marking as an
+  event of its graph as part 1 keeps it (executed once an instance accepted,
+  pending while one does not, included as its initial marking says, X6, X7).
+  Example, `instances-trace.json` on `run-instances.xml` after `v/stop`: the
+  keys are `fertig`, `v`, `v/body`, `v/spawn`, `v/stop`, the events
+  `s`, `deep`, `end` and the sub-process `sub` of `v/body[1]` (ended) and of
+  `v/body[2]` (as `v/body[2]/v/body/s` ... `v/body[2]/v/body/sub`), and
+  `v/body[2]/v/body/sub[1]/v/body/sub/x` of the nested instance, all three
+  instances excluded. The view of part 1 already holds every instance and the
+  sub-processes per instance (X16), so `runView.ts` is unchanged. An act that is
+  a mistake of the caller gets an entry with `result` `error` and the field
+  `error` (its typed result of part 1); the trace format knows no such entry, so
+  it stands only in a case that has a deviation in that step (K4).
+- **Source:** `caseRun.ts` `traceEntry`, `traceMarking`; `caseTypes.ts`
+  `ProcessTraceEntry`. Tests: `case-trace.test.ts` "holds an excluded instance,
+  an ended one and a nested one with all their events and sub-processes", "gives
+  a sub-process its marking as an event of its graph, at its address without an
+  ordinal", "takes the executable events from the view: none after the end,
+  though events stay included", "writes an entry per step from 0, and a code
+  only for a refusal", "equal: the observed trace is the expected one, entry for
+  entry".
+- **Spec:** BK 7 (trace format `kumbuka.process-trace/1`, "the executable events
+  as the kernel decides them, never recomputed"); the schema, `$defs/trace`,
+  `fullMarking`; M 4.4; reading k, decision of the commissioner in the order;
+  the order, point 3.
+
+## K7 An expected trace is compared whole
+
+- **Statement:** Where a case has a field `trace`, the observed trace is compared
+  with it whole: the number of entries (an entry on one side only is a deviation
+  `trace.entries`), and per entry `step`, `result`, `code`, `executable` as an
+  ordered list, and `marking` as a map whose key order is of no account (an
+  address on one side only, and every differing field, is a deviation). Each
+  deviation names the entry and the field with the address.
+- **Source:** `caseRun.ts` `compareTraces`. Tests: `case-trace.test.ts`
+  section "trace: compared whole" (equal; a difference in `result`, `code`,
+  `executable`, `marking`; an address too few and too many and an entry too
+  few).
+- **Spec:** BK 7 ("a trace is a complete observation and is compared whole");
+  the order, point 3.
+
+## K8 The order of `executable` and of the keys
+
+- **Statement:** `executable` is the list of the view, in its order: sorted by
+  `Array.prototype.sort`, by UTF-16 code units (X16). The command line writes
+  the trace with the keys of every object sorted by code point (`byCodePoint`)
+  by a writer of its own, indented by two spaces, ending in a newline, so that
+  two runs print the same bytes; JSON.stringify is not used for objects because
+  it puts keys that look like array indices first. For the instance addresses
+  of the schema's pattern, which hold ASCII only, both orders are the same.
+- **Source:** `runEnabled.ts` `executableAddresses`; `caseFile.ts`
+  `sortedJson`, `byCodePoint`, `traceJson`. Tests: `case-cli.test.ts` "prints
+  the trace with its two fields, sorted keys, and names the fields not measured
+  on stderr", "prints the same bytes on two runs".
+- **Spec:** BK 7 ("the sorted list of the instance addresses"); the order,
+  point 4.
+
+## K9 The command line `kumbuka-dcr run`
+
+- **Statement:** `yarn workspace dcr-engine kumbuka-dcr run <model.xml>
+  <case.json>` (the entry `kumbuka-dcr` of `dcr-engine/package.json`, vite-node;
+  relative paths are taken from `dcr-engine/`) reads the model file with the
+  import of V1 and the case with `readCase`, plays it with `runCase` and writes
+  the trace as JSON with the two fields `format` and `entries` on stdout;
+  deviations, the fields not measured and notes go to stderr. Exit 0: the case
+  ran without a deviation; 1: a deviation (the trace is still printed); 2: a
+  mistake of the input - a file not readable, the model refused (also a model
+  without the Kumbuka root, which the run cannot take), the start refused, the
+  case invalid or not of the layer `A`, or other arguments than `run`, a model
+  and a case; with exit 2 stdout is empty. The argument decides the model; the
+  case's field `model` is named on stderr only where its file name differs from
+  the argument's. yarn itself writes a line `Done in ...` on stdout unless it
+  runs with `YARN_SILENT=1` (or `yarn --silent` in `dcr-engine/`).
+- **Source:** `caseCli.ts` `kumbukaDcr`; `caseFile.ts` `playCaseFiles`;
+  `dcr-engine/scripts/kumbuka-dcr.ts`. Tests: `case-cli.test.ts` (exit 0, exit
+  1, each mistake of the input with exit 2, the model of the argument, and the
+  script once as a process with exit 0 and 2).
+- **Spec:** BK 8, stage V2 ("CLI `kumbuka-dcr run <model.xml> <case.json>`
+  printing the trace of section 7"); the order, point 4.
+
+## K10 The measurement over the cases of the corpus
+
+- **Statement:** `dcr-engine/scripts/measure-cases.ts`, a script of its own
+  beside `measure-corpus.ts` (which measures the import, file by file, with
+  expectations of another kind), reads every file of
+  `design/process-corpus/v2/cases/` of a checkout of the specification, plays
+  each case of the layer `A` on its model (`model` relative to
+  `design/process-corpus/v2/`), prints a line per case (green; a deviation with
+  its first place; not layer A; an input error) with the number of fields not
+  measured, and the sums; it exits with 1 on a deviation or an input error. It
+  is no test and not part of CI, since the corpus is not copied into the fork.
+  Measured at corpus commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`: 123
+  cases, 123 of the layer `A`, 123 green, 0 deviations, 0 not layer A, 0 input
+  errors, 236 fields not measured (122 `end.label`, 114
+  `end.journalContains`); no case of the corpus has a field `trace`.
+- **Source:** `dcr-engine/scripts/measure-cases.ts`, run as
+  `yarn vite-node scripts/measure-cases.ts <spec checkout>` in `dcr-engine/`.
+  Guard: no test; the corpus is read where it lies, and the measurement is
+  repeated when the stage is accepted after C2.
+- **Spec:** BK 8, stage V2 ("the corpus cases with `layers` `A` execute in the
+  fork with their predicted results"); the order, point 6.

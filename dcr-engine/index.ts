@@ -97,6 +97,23 @@ import type {
   RefusalCode,
   CallerError,
 } from "./src/kumbuka/runTypes";
+import { readCase } from "./src/kumbuka/caseRead";
+import { runCase, compareTraces } from "./src/kumbuka/caseRun";
+import { playCaseFiles, traceJson, type CaseOutcome } from "./src/kumbuka/caseFile";
+import { kumbukaDcr, type CliResult } from "./src/kumbuka/caseCli";
+import { CASE_FORMAT, TRACE_FORMAT, MAX_CASE_BYTES } from "./src/kumbuka/caseTypes";
+import type {
+  KumbukaCase,
+  CaseStep,
+  CaseExpect,
+  CaseRule,
+  CaseReadResult,
+  CaseRunResult,
+  Deviation,
+  NotMeasured,
+  ProcessTrace,
+  ProcessTraceEntry,
+} from "./src/kumbuka/caseTypes";
 import type {
   ImportResult,
   Finding,
@@ -224,4 +241,25 @@ export {
   type StartRule,
   type RefusalCode,
   type CallerError,
+  readCase,
+  runCase,
+  compareTraces,
+  playCaseFiles,
+  traceJson,
+  kumbukaDcr,
+  CASE_FORMAT,
+  TRACE_FORMAT,
+  MAX_CASE_BYTES,
+  type CaseOutcome,
+  type CliResult,
+  type KumbukaCase,
+  type CaseStep,
+  type CaseExpect,
+  type CaseRule,
+  type CaseReadResult,
+  type CaseRunResult,
+  type Deviation,
+  type NotMeasured,
+  type ProcessTrace,
+  type ProcessTraceEntry,
 };

@@ -1,0 +1,12 @@
+{
+  "format": "kumbuka.process-case/2",
+  "id": "instances-layer-b",
+  "model": "case-instances.xml",
+  "source": "build concept 7 (field layers: A+B is the full profile)",
+  "layers": "A+B",
+  "start": { "values": {} },
+  "steps": [
+    { "tick": "2027-01-04T09:00:00Z" },
+    { "act": { "actor": "person:anna", "event": "v/stop" }, "expect": { "result": "refused", "code": "not_permitted" } }
+  ]
+}
