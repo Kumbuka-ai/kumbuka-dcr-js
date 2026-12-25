@@ -11,6 +11,7 @@
     "measure-corpus": "vite-node scripts/measure-corpus.ts",
     "measure-rules": "vite-node scripts/measure-rules.ts",
     "measure-search": "vite-node scripts/measure-search.ts",
+    "measure-verdict": "vite-node scripts/measure-verdict.ts",
     "kumbuka-dcr": "vite-node scripts/kumbuka-dcr.ts"
   },
   "devDependencies": {
