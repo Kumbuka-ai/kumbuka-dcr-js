@@ -4,9 +4,11 @@
 // The addresses the search considers (reading y of the order of stage V4, as
 // its commissioner corrected it): of the executable addresses, a platform
 // event and an error event of a reserved code only where pending (M 2 "Due",
-// 5.3, 7.1), an activity where pending or not yet executed (M 7.2), every
-// other class while executable (M 5.3, 11.3). In search-classes.xml d and e
-// wait for each other, so whether the run deadlocks depends on p alone.
+// 5.3, 7.1), an activity where pending or not yet executed (M 7.2), an error
+// event of another code whose step stands in no event of its graph, and every
+// other class, while executable (M 5.3, 11.3); the error events of a step and
+// of a call: search-errors.test.ts. In search-classes.xml d and e wait for
+// each other, so whether the run deadlocks depends on p alone.
 
 import { describe, expect, it } from "vitest";
 import { replayWitness } from "../../index";
@@ -55,7 +57,7 @@ describe("search: error events (M 5.3; C 12 \"Reserved codes\")", () => {
     });
   }
 
-  it("an error event of another code happens without being pending, at any time", async () => {
+  it("an error event of another code whose step stands in no event of its graph happens without being pending, at any time", async () => {
     const { graph, result } = await searched(classed("x/err/e1", "error"));
     expect(reachable(result, "x__err__e1")).toBe(true);
     expect(result.deadlocks).toEqual([]);
