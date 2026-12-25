@@ -44,7 +44,7 @@ under `dcr-engine/test/kumbuka/`.
   whole view as it was and hands back the same run") and another through the
   shared helper `refused` (line 86, in "two runs over one graph do not disturb
   each other, and the graph is not changed"). Corrected in stage V2, part 2, at
-  commit `49d21a928a1b2d8ef06b5e65c211ad663f45df13`: the sentence said the
+  commit `78b9d3077d8665aa717163d535b9e80d6cd2037c`: the sentence said the
   file had one refusal, checked by hand.
 - **Spec:** build concept 5 (`startGraph`, "the run is a value held by the
   caller"); the order, point 1.

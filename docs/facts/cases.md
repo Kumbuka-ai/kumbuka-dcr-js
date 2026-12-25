@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about how the fork reads and plays the cases of the process corpus and
 prints their trace (stage V2, part 2). Format: `docs/facts/README.md`.
-**Commit** of every fact: `49d21a928a1b2d8ef06b5e65c211ad663f45df13`.
+**Commit** of every fact: `78b9d3077d8665aa717163d535b9e80d6cd2037c`.
 
 "BK" is the build concept `concept-process-kernel-build.md`, "M" the model
 concept `concept-process-model-on-hierarchical-dcr.md`, "the schema"
@@ -31,13 +31,14 @@ this stage. Code under `dcr-engine/src/kumbuka/`, tests under
   and not used, since the profile `graph` checks no actor. Name-keyed parts
   (start values, values of an act, `variables`, `marking`) become `Map`s, and
   every key of the document is read as an own property only (I13 of
-  `docs/facts/import.md`): a field under `__proto__` does not count. The checks
-  stand in code; there is no JSON Schema library.
+  `docs/facts/import.md`). No test guards the own lookups: no field name of the
+  format is a property of `Object.prototype`, so a lookup through the prototype
+  would give the same result for every case file. The checks stand in code;
+  there is no JSON Schema library.
 - **Source:** `caseRead.ts` `readCase`, `onlyKeys`, `own`; `caseTypes.ts`
   `KumbukaCase`. Tests: `case-read.test.ts` "reads every field the order names
   into a typed case", "reads a trace with its entries", "takes bytes as well as
-  text", "reads the tenant data of fixtures and does not use them", "reads
-  layers only as an own field: one under __proto__ does not count".
+  text", "reads the tenant data of fixtures and does not use them".
 - **Spec:** BK 7 (case format, table of fields, field `layers`); the schema; the
   order, point 1.
 
@@ -59,7 +60,8 @@ this stage. Code under `dcr-engine/src/kumbuka/`, tests under
 ## K3 Mistakes of the input, and the size limit
 
 - **Statement:** A case file that is no valid case of the layer `A` gives
-  `{ ok: false, kind: "invalid", rule, path, message }`, never a thrown error.
+  `{ ok: false, kind: "invalid", rule, path, message }`; the reader throws only
+  on a defect of its own, which it does not catch.
   The rules: `case-size` (more than `MAX_CASE_BYTES`, 1 MiB = 1048576 bytes,
   checked before parsing), `case-encoding` (no UTF-8), `case-json` (no JSON, or
   no object), `case-format` (`format` other than `kumbuka.process-case/2`),
@@ -114,8 +116,7 @@ this stage. Code under `dcr-engine/src/kumbuka/`, tests under
   `Deviation`, `CaseRunResult`. Tests: `case-run.test.ts` "plays start values,
   start.expect, result, code, variables, marking and end.accepting without a
   deviation", "checks of a marking only the fields the expect names (open test,
-  M 12)", "is indifferent to events and variables the case does not name",
-  "reads the actor and does not check it (profile graph)", "names a variable of
+  M 12)", "reads the actor and does not check it (profile graph)", "names a variable of
   an instance where exactly one instance holds it", the section "exactly one
   deviation per field" and "gives the refused start with the findings of part 1,
   not a crash".
