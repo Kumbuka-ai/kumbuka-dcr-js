@@ -41,3 +41,35 @@ describe("run: the bound of instances over all spawns of an act (X8)", () => {
     refused(run, "b", "not_executable");
   });
 });
+
+const GUARDED = fixture("run-bound-guarded.xml");
+
+describe("run: the bound of instances with guards that depend on the act (X8)", () => {
+  it("two spawns of s under a.go and !a.go, k:max 1: in the list, go true and go false each accepted with exactly one instance", async () => {
+    const run = await started(GUARDED);
+    expect(executable(run)).toContain("a");
+    for (const go of [true, false]) {
+      const after = accepted(run, "a", { go });
+      expect(Object.keys(view(after).instances)).toEqual(["", "s[1]"]);
+    }
+  });
+
+  it("one spawn of sp under x.go at its bound: in the list, go false accepted without a new instance, go true refused and nothing changed", async () => {
+    const run = accepted(await started(GUARDED), "z");
+    expect(Object.keys(view(run).instances)).toEqual(["", "sp[1]"]);
+    expect(executable(run)).toContain("x");
+    expect(Object.keys(view(accepted(run, "x", { go: false })).instances)).toEqual(["", "sp[1]"]);
+    refused(run, "x", "not_executable", { go: true });
+  });
+
+  it("a spawn whose guard reads the counter the same event raises: the new value decides", async () => {
+    // sys.c.started <= 1: the first act raises it to 1 and spawns t[1]; the
+    // second raises it to 2, the guard is false, nothing is spawned
+    let run = await started(GUARDED);
+    run = accepted(run, "c/spawn");
+    expect(Object.keys(view(run).instances)).toEqual(["", "t[1]"]);
+    expect(executable(run)).toContain("c/spawn");
+    run = accepted(run, "c/spawn");
+    expect(Object.keys(view(run).instances)).toEqual(["", "t[1]"]);
+  });
+});
