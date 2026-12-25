@@ -240,3 +240,46 @@ An entry has these fields:
   `rules-r11.test.ts`, `rules-imported.test.ts`, `rules-errors.test.ts`,
   `rules-check.test.ts`.
 - **Commit:** `142ce0ab25dce80aab915b34d1675c317b2a2f37`.
+
+### E5.1 The abstractions of the search and what they mean for a verdict
+
+- **Kind:** abstraction.
+- **Statement:** The search (`docs/facts/search.md`) explores the reachable
+  markings of the runs of the fork (DCR graphs with nesting, spawned
+  sub-processes and data) with these abstractions: every event, clock and
+  platform events included, may happen at any time while it is executable, so
+  times, admission and scheduling are absent; a value an act writes and a start
+  value are a free choice within the domain of the variable; a distribution is
+  explored with zero, one and two instances, and every counter of a
+  distribution read outside the next-element guard is a free choice within its
+  domain; a sub-process without `k:max` is unfolded up to an instance limit, and
+  the states up to a state limit. For a verdict this means, as M 11.3 states it
+  under its two rules for distributions:
+  what the search, where it is complete, reports as never happening (an event
+  dead, no deadlock, no accepting marking) does not happen in any run of the
+  model; what it reports as reachable is reachable for some choice of times,
+  inputs and values within their domains; and after a free reading of a
+  distribution (after the collector) it may report as reachable what no real
+  list produces, which its witness trace marks with the assumptions it rests on.
+  The reduction of an `int` domain to representatives is exact for the answers
+  (`docs/facts/search.md` S5). Two departures from what a model check of the
+  whole state space would give: the search holds at most two instances of a
+  distribution, which M 11.3 grounds in rule R9 and the free readings, so a
+  property that needs a third instance and is not covered by these two rules is
+  not seen; and one free value of a counter serves every instance that reads it
+  in a state, which the search reports as the limit `free-reading` where it could
+  matter. Where a limit is reached, nothing is claimed dead, unreachable or free
+  of deadlock.
+- **Published source:** Hildebrandt, Mukkamala: Declarative Event-Based Workflow
+  as Distributed Dynamic Condition Response Graphs, PLACES 2010, EPTCS 69
+  (markings, enabledness and acceptance of DCR graphs, the ground of the
+  reachable markings); Hildebrandt, Mukkamala, Slaats, FSEN 2011, as in E1.1
+  (nests); Debois, Hildebrandt, Slaats, BPM 2014, as in E1.1 (spawned
+  sub-processes, which make the state space unbounded without a maximum); Slaats
+  2015 as in E1.2 (data, whose values the search chooses freely); the model
+  concept M 11.1 and 11.3 for the abstractions themselves.
+- **Source:** `dcr-engine/src/kumbuka/search.ts`, `searchModel.ts`,
+  `searchWitness.ts`; tests `dcr-engine/test/kumbuka/search-answers.test.ts`,
+  `search-distribution.test.ts`, `search-free-write.test.ts`,
+  `search-spawn.test.ts`, `search-limits.test.ts`, `search-open-test.test.ts`.
+- **Commit:** `0583e4840c7af4034741736810a971fecde2e9c7`.

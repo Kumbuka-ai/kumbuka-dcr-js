@@ -1,0 +1,277 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+
+# Search: the model checker as a library
+
+Facts about the search over the runs of an imported Kumbuka model (stage V4,
+first part; fork specification section 3, E5). Format: `docs/facts/README.md`.
+**Commit** of every fact: `0583e4840c7af4034741736810a971fecde2e9c7`.
+
+"M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
+catalogue of templates, "FORMAT" the format of the process model file, "the
+fork specification" `concept-validator-fork-kumbuka-dcr-js.md`, all of the
+specification at commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`; "the order"
+is the build order of this stage, whose readings u to z and aa are decisions of
+its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
+`searchModel.ts`, `searchWitness.ts`, `searchTypes.ts`), tests under
+`dcr-engine/test/kumbuka/` (`search-*.test.ts`, fixtures `search-*.xml`).
+
+## S1 The states are the runs of the fork
+
+- **Statement:** `searchKumbukaModel(graph, options?)` searches an imported
+  Kumbuka graph breadth first. A state is the state of a run of the fork
+  (`docs/facts/execution.md` X1); the steps from a state are the acts
+  `actKumbukaRun` accepts on the addresses `executableAddresses` gives there,
+  with the values of S3. Executability, the effects of an act, the end of a run
+  and the bounds of instances and counters are those of the run; the search
+  evaluates no relation and no guard itself. It reads the run through
+  `startKumbukaRun`, `actKumbukaRun`, `executableAddresses`, `parseAddress`,
+  `holder`, `cloneState` and `leavesSection`; `leavesSection` of
+  `runExecute.ts` was exported for it without a change of its body. Two states
+  are one where every instance has the same marking, children and variables
+  (`stateKey`), the shadows of S4 left out. A graph is searched as the import
+  gives it, called models in their sections included.
+- **Source:** `search.ts` `searchKumbukaModel`, `stateKey`. Tests: every test of
+  `search-*.test.ts`; `search-answers.test.ts` "searches the section with the
+  graph of the called model: its events reachable, the traces replay".
+- **Spec:** M 11.1; the order, point 1 and reading u.
+
+## S2 A graph the start refuses is not searched
+
+- **Statement:** Where `startKumbukaRun` without start values refuses the graph,
+  the result is `{ searched: false, findings }` with the findings of the start
+  (`docs/facts/execution.md` X13); nothing is searched and nothing is thrown.
+- **Source:** `search.ts` `searchKumbukaModel`. Test: `search-answers.test.ts`
+  "is not searched and gives the findings of the start".
+- **Spec:** the order, point 1.
+
+## S3 The values of an act and the start values
+
+- **Statement:** An act gives a value for every variable its event writes that
+  the run does not count (`docs/facts/execution.md` X9), never a gap: a `bool`
+  `false` and `true`, an `enum` each of its keys in the order of `k:values`, an
+  `int` the values of S5, the `length` of a distribution those of S4. Every
+  combination of them is one act. Start values: every declared variable of the
+  main graph of the main model whose name is no system name and which no event
+  writes gets each value of the same choice; every other variable starts as a
+  gap, as the run starts it. Each combination of start values is an initial
+  state.
+- **Source:** `searchModel.ts` `searchModel` (`choices`, `inputs`),
+  `combinations`; `search.ts`. Tests: `search-free-write.test.ts` "reports both
+  deadlocks, through p.wahl = 1 and through p.wahl = 2, with traces that
+  replay"; `search-answers.test.ts` "is not brought down by events and variables
+  named constructor, toString or valueOf" (the start values `false` and `true`
+  of the variable `toString`).
+- **Spec:** M 4.3, 11.1, 11.3; FORMAT 5.3 (no default values); the order,
+  reading v.
+
+## S4 Distributions
+
+- **Statement:** A distribution is a sub-process with
+  `k:multiplicity="distribution"` and `k:over`; the ballots of a quorum carry the
+  same multiplicity without `k:over` (FORMAT 5.1) and are no distribution here:
+  they are unfolded up to `k:max` like every spawn and their counters read as
+  they are. The block of a distribution is what stands before `/body` in its
+  `k:id` (its whole `k:id` where it does not end in `/body`); its counters are
+  `sys.<block>.started`, `completed` and `length` of the same model.
+  - `length` is given by an act only as 0, 1 or 2, those within its domain.
+  - The search holds at most two instances of a distribution per enclosing
+    instance: a state with a third is not explored and makes the result no
+    less complete. `<block>/spawn` carries no guard (C 7) and is executable at
+    any time in the profile `graph`, so `length` alone does not bound the
+    instances.
+  - The next-element guard, a guard of exactly the form
+    `sys.<block>.started < sys.<block>.length` of one distribution, reads the
+    counters as they are.
+  - Every other guard that reads one of these counters reads, per declared
+    relation and counter, a shadow variable with the domain of the counter
+    instead. The shadows are variables of the main graph that no event writes;
+    the search sets them before each act and in each state. A shadow of an
+    effect of the event acted on, or of a condition or milestone into it, takes
+    every value of S5 for that act; the shadows of all conditions and milestones
+    take every combination of values when the search asks a state for its
+    executable addresses and for a deadlock.
+  - A reading whose value differs from the value the run holds there (in a
+    condition or milestone before the act, in an effect after the act has
+    written) is an assumption of the witness trace: act, `k:name` of the counter,
+    the instance that holds it, the relation, the value assumed and the value
+    held (S8).
+  - One shadow serves every instance that reads it in a state. Where a guard of
+    a condition or milestone into an event of a sub-process reads a shadow beside
+    another variable, instances could need different values; the search then
+    reports the limit `free-reading` (S10). No guard of `v2/models/` at the
+    specification commit has this form. This limit has no test.
+- **Source:** `searchModel.ts` `distributionCounters`, `isNextElement`,
+  `searchModel` (`shadows`, `conditionShadows`, `eventShadows`),
+  `DISTRIBUTION_LENGTHS`, `DISTRIBUTION_INSTANCES`; `search.ts` `withShadows`,
+  `deviations`, `third`. Tests: `search-distribution.test.ts` "reaches the end
+  with zero, one and two instances, never holds a third, and gives sys.v.length
+  0, 1 and 2 only" (k:max 3, domain of `length` 0 to 3); "reports both
+  deadlocks, w1 through sys.v.length = 3 and w2 through sys.v.length = 2, with
+  the readings as assumptions"; "reads a counter in a condition and a milestone
+  freely as well, before the opening has written it".
+- **Spec:** M 11.1, 11.3 ("Distributions", rules 1 and 2); C 7, C 9, R9;
+  FORMAT 5.1 (the table row `subProcess`); the order, reading w.
+
+## S5 Representatives of an int domain
+
+- **Statement:** An `int` variable is searched with representatives where every
+  comparison that reads it reads it alone: both sides sums of the variable and
+  integers, so that the comparison is `a*x op p`. Such a comparison changes its
+  truth only at `x = p/a`; the representatives are the bounds of the domain and,
+  for each such point, `floor(p/a) - 1` to `floor(p/a) + 2`, within the domain.
+  Every maximal interval of the domain on which every such comparison is
+  constant begins at a bound or next to such a point, so it holds a
+  representative; a guard reads the variable only through these comparisons,
+  and nothing else in a run reads its value, so every value of an interval gives
+  the same acts, the same executability and the same end, and the answers of S7
+  are those of the whole domain. Values of one interval that the search does not
+  take give states it does not hold; the number of states is smaller than with
+  the whole domain. A variable no guard reads is searched with its two bounds.
+  Where a comparison reads the variable beside another one, the whole domain up
+  to 64 values (`FULL_DOMAIN_LIMIT`) is searched, and a larger one with the
+  representatives and the limit `values` (S10).
+- **Source:** `searchModel.ts` `intChoices`, `linear`, `FULL_DOMAIN_LIMIT`.
+  Tests: `search-free-write.test.ts` "runs the domain 0 to 1000 through its
+  representatives: the bounds and the integers next to 1 and 2";
+  `search-limits.test.ts` "runs a domain of 1001 values read beside another
+  variable through its representatives, incomplete with the limit values".
+- **Spec:** the order, point 2.
+
+## S6 Spawns and the instance limit
+
+- **Statement:** A spawn acts as the run makes it act, so a sub-process with
+  `k:max` is unfolded up to `k:max` and a section up to one instance
+  (`docs/facts/execution.md` X8). A sub-process without `k:max` is unfolded up to
+  the instance limit per enclosing instance, by default 3
+  (`DEFAULT_INSTANCE_LIMIT`, option `instanceLimit`); a state beyond it is not
+  explored and the result is incomplete with the limit `instances`.
+- **Source:** `search.ts` `beyond`, `DEFAULT_INSTANCE_LIMIT`. Tests:
+  `search-spawn.test.ts` "reports the deadlock of two instances of s with k:max
+  2", "reports no deadlock with k:max 1"; `search-limits.test.ts` "ends for a
+  sub-process without k:max, incomplete with the instance limit, z
+  undetermined", "holds as many instances of it as the limit says".
+- **Spec:** M 11.1; C R8; the order, reading x.
+
+## S7 The answers
+
+- **Statement:** A deadlock is a state found in which the run has not ended
+  (`docs/facts/execution.md` X15) and no address is executable; every one found
+  is reported with its trace. An accepting marking is reachable where a state
+  found has ended. An event of the model document (an atomic event, by its
+  portal identifier, with the prefix of its model and its `k:id`; platform
+  events included) is reachable where an instance address of it is executable in
+  a state found, and dead where the search is complete and it is reachable in
+  none. Beside these, a state that is no deadlock, in which addresses are
+  executable but every act the search gives is refused (an undecided guard on an
+  effect, `docs/facts/execution.md` X12), is reported as `stuck` with its trace.
+  The search does not call `checkRules`: its rule findings stand beside the
+  answers, and none of them suppresses the search.
+- **Source:** `search.ts` `searchKumbukaModel`; `searchTypes.ts` `SearchAnswers`.
+  Tests: `search-answers.test.ts` "finds no deadlock in a, b with pre(a, b): a and
+  b reachable, z dead, an accepting marking reachable", "finds the deadlock the
+  condition b -> a adds, in the initial state: a and b dead, no accepting
+  marking", "is no deadlock where an address is executable, and is reported as
+  stuck".
+- **Spec:** M 11.1, 5.5, 5.6; the order, reading y and reading n.
+
+## S8 Witness traces and their replay
+
+- **Statement:** A witness trace holds the start values and the acts (instance
+  address and values, as `actKumbukaRun` takes them) from the start to the state
+  an answer is about; for an event up to the first state in which it is
+  executable, with the first accepted act on it there as the last act where one
+  is accepted (`acted`). A trace whose path rests on a free reading of S4 holds
+  the assumptions and is marked `replayable: false`; every other trace is
+  marked `replayable: true`. `replayWitness(graph, witness, claim)` plays a
+  trace with `startKumbukaRun` and `actKumbukaRun`: each act must be accepted,
+  and the end state must be the one claimed (a deadlock: not ended and no
+  executable address; accepting: ended; an event: the last act on it, or an
+  executable address of it; stuck: not ended, an executable address, and no act
+  the search gives accepted). It does not play a trace with assumptions.
+- **Source:** `search.ts` `witness`; `searchWitness.ts` `replayWitness`. Tests:
+  `search-answers.test.ts` "checks the state the trace ends in, not only that
+  every act is accepted"; every trace of every search test through
+  `replaysAll` of `search-helpers.ts`.
+- **Spec:** M 11.1, 11.3; the order, point 3.
+
+## S9 The open test with an empty positive part
+
+- **Statement:** `openTestEmptyPositive(graph, options?)` answers the open test
+  `+` with an empty trace for a Kumbuka model by the search: passed exactly where
+  an accepting marking is reachable, with the trace to it; failed where the
+  search is complete and finds none; undetermined otherwise; not searched where
+  the start refuses the graph. `runTest` (`src/tdm.ts`) and `alignTrace`
+  (`src/align.ts`), whose search is bounded by the optimum it computes first so
+  that the empty positive test always fails, are unchanged.
+- **Source:** `searchWitness.ts` `openTestEmptyPositive`. Tests:
+  `search-open-test.test.ts` "passes where an accepting marking is reachable,
+  with a trace that replays", "fails where no accepting marking is reachable".
+- **Spec:** the fork specification, section 2; the order, point 4 and reading aa.
+
+## S10 Completeness and the limits
+
+- **Statement:** The search holds at most the state limit of states, by default
+  50000 (`DEFAULT_STATE_LIMIT`, option `stateLimit`); a new state beyond it is
+  dropped, the states held are still expanded, and the result has the limit
+  `states`. The other limits are `instances` (S6), `values` (S5) and
+  `free-reading` (S4). `complete` is true exactly where no limit was reached.
+  Where it is false, the deadlocks, the reachable events and an accepting
+  marking that were found are reported with their traces; `deadlockFree`,
+  `reachable` of an event not found and of an accepting marking not found are
+  `"undetermined"`, and `deadEvents` is empty.
+- **Source:** `search.ts` `admit`, `DEFAULT_STATE_LIMIT`; `searchTypes.ts`
+  `SearchLimit`. Tests: `search-limits.test.ts` "keeps the deadlock found before
+  the limit, and claims no dead event and no unreachable one", "gives an
+  accepting marking it has not found as undetermined".
+- **Spec:** M 11.3 ("What it proves never happens does not happen in the
+  system"); the order, reading z.
+
+## S11 A fixed order and shortest traces
+
+- **Statement:** The initial states are taken in the order of the declared
+  input variables and of their values; a state is expanded in the order the
+  breadth-first search found it; its acts in the order of the sorted executable
+  addresses, then of the values of the shadows, then of the values of the act.
+  A state is taken from the first state that reaches it, and of the acts from
+  there that reach it, from the one with the fewest assumptions, the first of
+  those. So the same graph gives the same result and the same traces, and the
+  trace to a state has the fewest acts any path to it has. Names from the document are looked up
+  only in `Map`s and through own properties (`docs/facts/import.md` I13).
+- **Source:** `search.ts` `searchKumbukaModel`, `byDeviations`. Tests:
+  `search-answers.test.ts` "gives the same result and the same witness traces
+  for the same model searched twice", "is not brought down by events and
+  variables named constructor, toString or valueOf".
+- **Spec:** the order, point 2.
+
+## S12 The measurement over the measurement graphs
+
+- **Statement:** `yarn measure-search <spec checkout>` (from `dcr-engine/`)
+  imports every `*.xml` that is no `*.canonical.xml` of
+  `design/process-corpus/v2/measurement/`, searches it with the default limits
+  and prints one row per file, then the sums. Measured at the specification
+  commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`: 12 files; `G0.xml`
+  complete, 3 states, no deadlock, no dead event, accepting reachable;
+  `G0-dead.xml` complete, 3 states, no deadlock, the dead event `z`, accepting
+  reachable; `G0-deadlock.xml` complete, 1 state, 1 deadlock (in the initial
+  state), the dead events `a` and `b`, no accepting marking; the 9 files `G1*`
+  and `G2*` not searched, refused by the start with `start-system-variable`
+  (`docs/facts/execution.md` X13). Exit 0. The script is not part of CI and not
+  a test.
+- **Source:** `dcr-engine/scripts/measure-search.ts`; the entry
+  `measure-search` in `dcr-engine/package.json`. No test.
+- **Spec:** the order, point 5;
+  `design/process-corpus/measurement/validator-2026-12/README.md` (rows `G0`,
+  `G0-deadlock`, `G0-dead`, `G1-deadlock`, `G1-dead`).
+
+## S13 What the search does not do
+
+- **Statement:** This stage builds no command line `kumbuka-dcr validate`, no
+  JSON verdict, no refusal of dead calls (FORMAT 16.1 T6) and no measurement over
+  `models/` against `search` expectations. The search knows no time, clock or
+  deadline, no admission and no scheduling; a clock or platform event is an act
+  like any other (M 11.3).
+- **Source:** the absence of these in `dcr-engine/src/kumbuka/`. No test.
+- **Spec:** M 11.3; the order, section "Grenze".
