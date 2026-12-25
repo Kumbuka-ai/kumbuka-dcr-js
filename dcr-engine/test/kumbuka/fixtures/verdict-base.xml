@@ -1,0 +1,60 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- The activity a, pending, and the optional activities k and m; m waits for a -->
+<!-- (condition) and a for m while m is pending (milestone). z is excluded and -->
+<!-- included by nothing: dead, and no call; m is dead as well, as the run ends -->
+<!-- with a. No k:blocks and no platform event. No defect. verdict-*.test.ts add -->
+<!-- the response k -> m (a deadlock after k), the response a -> a (no accepting -->
+<!-- marking), an error event whose step the search cannot check, and others. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Urteil">
+  <specification>
+    <resources>
+      <events>
+        <event id="a" k:id="a" k:class="activity"/>
+        <event id="k" k:id="k" k:class="activity"/>
+        <event id="m" k:id="m" k:class="activity"/>
+        <event id="z" k:id="z" k:class="activity"/>
+      </events>
+      <subProcesses>
+      </subProcesses>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="a" targetId="m"/>
+      </conditions>
+      <responses>
+      </responses>
+      <excludes>
+      </excludes>
+      <includes>
+      </includes>
+      <milestones>
+        <milestone sourceId="m" targetId="a"/>
+      </milestones>
+      <spawns>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="a"/>
+        <event id="k"/>
+        <event id="m"/>
+      </included>
+      <pendingResponses>
+        <event id="a"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

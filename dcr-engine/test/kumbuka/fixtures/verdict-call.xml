@@ -1,0 +1,226 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A call in a call (FORMAT 10a, C 8), every model with k:blocks: the call c of the -->
+<!-- embedded model aussen, whose graph holds the call d of the embedded model innen. -->
+<!-- The errors s/err/e1 and s/forced of innen leave its section as d/err/e1 and -->
+<!-- d/err/forced_exit, which leave the section of aussen as c/err/e1 and -->
+<!-- c/err/forced_exit, handled at the call by the error tab c/tab. y and z are -->
+<!-- included, not pending, and wait for themselves: dead, and no call; a test adds -->
+<!-- a condition from one of them to make a call or its return dead. No defect. For -->
+<!-- verdict-*.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Aufruf">
+  <specification>
+    <resources>
+      <events>
+        <event id="c" k:id="c" k:class="platform"/>
+        <event id="c__return" k:id="c/return" k:class="platform"/>
+        <event id="c__err__e1" k:id="c/err/e1" k:class="error"/>
+        <event id="c__err__forced_exit" k:id="c/err/forced_exit" k:class="error"/>
+        <event id="c__tab" k:id="c/tab" k:class="activity"/>
+        <event id="z" k:id="z" k:class="activity"/>
+        <event id="ende" k:id="ende" k:class="platform"/>
+      </events>
+      <subProcesses>
+        <subProcess id="c__section" k:id="c/section" k:multiplicity="section" k:spawned-by="c">
+        </subProcess>
+      </subProcesses>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="c" targetId="c__return"/>
+        <condition sourceId="c__return" targetId="ende"/>
+        <condition sourceId="z" targetId="z"/>
+      </conditions>
+      <responses>
+      </responses>
+      <excludes>
+        <exclude sourceId="c__err__e1" targetId="c__section"/>
+        <exclude sourceId="c__err__forced_exit" targetId="c__section"/>
+      </excludes>
+      <includes>
+        <include sourceId="c__err__e1" targetId="c__tab"/>
+        <include sourceId="c__err__forced_exit" targetId="c__tab"/>
+      </includes>
+      <milestones>
+        <milestone sourceId="c__section" targetId="c__return"/>
+        <milestone sourceId="c" targetId="c__return"/>
+        <milestone sourceId="c__return" targetId="ende"/>
+      </milestones>
+      <spawns>
+        <spawn sourceId="c" targetId="c__section"/>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="c"/>
+        <event id="c__return"/>
+        <event id="c__err__e1"/>
+        <event id="c__err__forced_exit"/>
+        <event id="z"/>
+        <event id="ende"/>
+        <event id="c__section"/>
+      </included>
+      <pendingResponses>
+        <event id="c"/>
+        <event id="c__return"/>
+        <event id="c__tab"/>
+        <event id="ende"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+  <k:schedule>
+    <k:call event="c" process="aussen" version="1" sha256="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"/>
+  </k:schedule>
+  <k:blocks>
+    <k:block id="aufruf" template="step" name="Aufruf"/>
+  </k:blocks>
+  <k:embedded>
+    <k:model process="aussen" version="1" sha256="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa">
+      <dcrgraph title="Aussen">
+        <specification>
+          <resources>
+            <events>
+              <event id="d" k:id="d" k:class="platform"/>
+              <event id="d__return" k:id="d/return" k:class="platform"/>
+              <event id="d__err__e1" k:id="d/err/e1" k:class="error"/>
+              <event id="d__err__forced_exit" k:id="d/err/forced_exit" k:class="error"/>
+              <event id="y" k:id="y" k:class="activity"/>
+              <event id="weiter" k:id="weiter" k:class="platform"/>
+            </events>
+            <subProcesses>
+              <subProcess id="d__section" k:id="d/section" k:multiplicity="section" k:spawned-by="d">
+              </subProcess>
+            </subProcesses>
+            <expressions>
+            </expressions>
+            <variables>
+            </variables>
+            <variableAccesses>
+              <writeAccesses>
+              </writeAccesses>
+            </variableAccesses>
+          </resources>
+          <constraints>
+            <conditions>
+              <condition sourceId="d" targetId="d__return"/>
+              <condition sourceId="d__return" targetId="weiter"/>
+              <condition sourceId="y" targetId="y"/>
+            </conditions>
+            <responses>
+            </responses>
+            <excludes>
+              <exclude sourceId="d__err__e1" targetId="d__section"/>
+              <exclude sourceId="d__err__forced_exit" targetId="d__section"/>
+            </excludes>
+            <includes>
+            </includes>
+            <milestones>
+              <milestone sourceId="d__section" targetId="d__return"/>
+              <milestone sourceId="d" targetId="d__return"/>
+              <milestone sourceId="d__return" targetId="weiter"/>
+            </milestones>
+            <spawns>
+              <spawn sourceId="d" targetId="d__section"/>
+            </spawns>
+          </constraints>
+        </specification>
+        <runtime>
+          <marking>
+            <included>
+              <event id="d"/>
+              <event id="d__return"/>
+              <event id="d__err__e1"/>
+              <event id="d__err__forced_exit"/>
+              <event id="y"/>
+              <event id="weiter"/>
+              <event id="d__section"/>
+            </included>
+            <pendingResponses>
+              <event id="d"/>
+              <event id="d__return"/>
+              <event id="weiter"/>
+            </pendingResponses>
+          </marking>
+        </runtime>
+        <k:schedule>
+          <k:call event="d" process="innen" version="1" sha256="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"/>
+        </k:schedule>
+        <k:blocks>
+          <k:block id="aussen" template="step" name="Aussen"/>
+        </k:blocks>
+      </dcrgraph>
+    </k:model>
+    <k:model process="innen" version="1" sha256="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb">
+      <dcrgraph title="Innen">
+        <specification>
+          <resources>
+            <events>
+              <event id="s__region" type="nesting" k:id="s/region">
+                <event id="s" k:id="s" k:class="activity"/>
+                <event id="s__err__e1" k:id="s/err/e1" k:class="error"/>
+                <event id="s__forced" k:id="s/forced" k:class="error"/>
+              </event>
+              <event id="fertig" k:id="fertig" k:class="platform"/>
+            </events>
+            <subProcesses>
+            </subProcesses>
+            <expressions>
+            </expressions>
+            <variables>
+            </variables>
+            <variableAccesses>
+              <writeAccesses>
+              </writeAccesses>
+            </variableAccesses>
+          </resources>
+          <constraints>
+            <conditions>
+              <condition sourceId="s" targetId="fertig"/>
+            </conditions>
+            <responses>
+            </responses>
+            <excludes>
+              <exclude sourceId="s__err__e1" targetId="s__region"/>
+              <exclude sourceId="s__forced" targetId="s__region"/>
+            </excludes>
+            <includes>
+            </includes>
+            <milestones>
+              <milestone sourceId="s" targetId="fertig"/>
+            </milestones>
+            <spawns>
+            </spawns>
+          </constraints>
+        </specification>
+        <runtime>
+          <marking>
+            <included>
+              <event id="s"/>
+              <event id="s__err__e1"/>
+              <event id="fertig"/>
+            </included>
+            <pendingResponses>
+              <event id="s"/>
+              <event id="fertig"/>
+            </pendingResponses>
+          </marking>
+        </runtime>
+        <k:blocks>
+          <k:block id="innen" template="step" name="Innen"/>
+        </k:blocks>
+      </dcrgraph>
+    </k:model>
+  </k:embedded>
+</dcrgraph>

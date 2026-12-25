@@ -237,7 +237,11 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   accepted by `actKumbukaRun`. The search does not call `checkRules`: its rule
   findings stand beside the answers, and none of them suppresses the search.
 - **Source:** `searchPerformable.ts` `performable`, `performableAddresses`,
-  `RESERVED_CODES`; `search.ts` `searchKumbukaModel`; `searchTypes.ts`
+  `RESERVED_CODES`, and `deliveringStep` and `uncheckedError`, into which the
+  conditions on the step of an error event were drawn out of `performable`
+  without a change of behaviour in the second part of stage V4 (commit
+  `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a`; every test named here unchanged and green); the verdict reads
+  `uncheckedError` (`docs/facts/verdict.md` V4); `search.ts` `searchKumbukaModel`; `searchTypes.ts`
   `SearchAnswers`. Tests: `search-classes.test.ts` (one test per class: a
   platform event not pending and pending, the two reserved codes, an error whose
   step stands in no event of its graph, an optional and an executed activity,
@@ -359,12 +363,21 @@ its commissioner (reading y in the wording of its correction, S7). Code under
 
 ## S13 What the search does not do
 
-- **Statement:** This stage builds no command line `kumbuka-dcr validate`, no
-  JSON verdict, no refusal of dead calls (FORMAT 16.1 T6) and no measurement over
-  `models/` against `search` expectations. The search knows no time, no clock
+- **Statement:** The search builds no verdict: it gives its answers and
+  nothing else. The command line `kumbuka-dcr validate`, the JSON verdict and
+  the refusal of dead calls (FORMAT 16.1 T6) are built on top of it in the
+  second part of stage V4 (`docs/facts/verdict.md`); they read its answers and
+  change nothing in it. No measurement compares its answers with `search`
+  expectations of the corpus (`docs/facts/verdict.md` V12, V13). The search
+  knows no time, no clock
   and no concrete deadline, no admission and no scheduling: a clock or external
   event happens at any time while executable, a platform event whenever it is
   due, in any order with the other performable addresses, not in the fixpoint
   of M 7.1 (M 11.3).
-- **Source:** the absence of these in `dcr-engine/src/kumbuka/`. No test.
+- **Source:** the absence of these in `search.ts`, `searchModel.ts`,
+  `searchPerformable.ts`, `searchWitness.ts`; `verdict.ts` calls
+  `searchKumbukaModel` and reads its result, and passes it to `deadCalls.ts`,
+  which reads it. No test. Corrected in stage V4,
+  second part, at commit `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a` (before: "This stage builds no command line
+  `kumbuka-dcr validate`, no JSON verdict, no refusal of dead calls ...").
 - **Spec:** M 11.3; the order, section "Grenze".

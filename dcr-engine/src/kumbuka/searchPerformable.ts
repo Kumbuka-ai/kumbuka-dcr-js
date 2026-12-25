@@ -5,7 +5,8 @@
 // its commissioner corrected it): of the executable addresses of a run, those
 // someone may perform (M 2 "Due", 5.2, 5.3, 7.1, 7.2, 11.3; C 8 "Errors", C
 // 12). The run itself is not changed; this is the one place the search and the
-// replay of its traces read.
+// replay of its traces read, and `uncheckedError` the one place that names
+// the error events whose step the search cannot check.
 // Facts: docs/facts/search.md S7.
 
 import { errorName } from "./errorEvent";
@@ -47,14 +48,36 @@ export function performable(index: RunIndex, state: RunState, address: string): 
   if (info.class === "platform" || (info.class === "error" && name !== null && RESERVED_CODES.has(name.code)))
     return instance.pending.has(parsed.event);
   if (info.class === "activity") return offered(instance, parsed.event);
-  if (info.class === "error" && name !== null) {
-    const step = index.ids.get(index.container.get(parsed.event)!)!.get(name.step);
-    if (step === undefined || isSubProcess(index, step)) return true;
-    if (index.graph.kumbuka.calls.some((c) => c.event === step)) return false;
-    if (ownValue(index.graph.kumbuka.events, step)!.class === "activity")
-      return executable(index, state, instance, step) && offered(instance, step);
-  }
+  const step = info.class === "error" ? deliveringStep(index, parsed.event) : undefined;
+  if (step !== undefined) return !step.call && executable(index, state, instance, step.event) && offered(instance, step.event);
   return true;
+}
+
+// The step whose act delivers an error event of class `error` with a code that
+// is not reserved: the event of k:id `<s>` of `<s>/err/<c>` in the same graph,
+// where it is a call or an `activity`; undefined where there is no such step
+// the search can check (no form errorName reads, no event `<s>` in the graph,
+// a sub-process, or another class). Not for a reserved code.
+function deliveringStep(index: RunIndex, event: string): { event: string; call: boolean } | undefined {
+  const name = errorName(ownValue(index.graph.kumbuka.events, event)!.kumbukaId);
+  if (name === null) return undefined;
+  const step = index.ids.get(index.container.get(event)!)!.get(name.step);
+  if (step === undefined || isSubProcess(index, step)) return undefined;
+  if (index.graph.kumbuka.calls.some((c) => c.event === step)) return { event: step, call: true };
+  if (ownValue(index.graph.kumbuka.events, step)!.class === "activity") return { event: step, call: false };
+  return undefined;
+}
+
+// Whether an atomic event is an unchecked error event (docs/facts/search.md
+// S7): of class `error`, its code not reserved, and no step deliveringStep can
+// check. `performable` lets such an event happen while it is executable; the
+// verdict reads this same function (verdict.ts).
+export function uncheckedError(index: RunIndex, event: string): boolean {
+  const info = ownValue(index.graph.kumbuka.events, event);
+  if (info === undefined || info.class !== "error") return false;
+  const name = errorName(info.kumbukaId);
+  if (name !== null && RESERVED_CODES.has(name.code)) return false;
+  return deliveringStep(index, event) === undefined;
 }
 
 // the executable addresses that may be performed, sorted
