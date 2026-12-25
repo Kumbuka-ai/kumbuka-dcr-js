@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about the search over the runs of an imported Kumbuka model (stage V4,
 first part; fork specification section 3, E5). Format: `docs/facts/README.md`.
-**Commit** of every fact: `8d515c8615e8fd80b72d5d45db8f595e8be29d0d`.
+**Commit** of every fact: `7828971ca1657a8bbd61affaf15d7fd09366d614`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, "the
