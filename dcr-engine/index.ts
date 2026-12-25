@@ -119,6 +119,21 @@ import { playCaseFiles, traceJson, type CaseOutcome } from "./src/kumbuka/caseFi
 import { kumbukaDcr, type CliResult } from "./src/kumbuka/caseCli";
 import { CASE_FORMAT, TRACE_FORMAT, MAX_CASE_BYTES } from "./src/kumbuka/caseTypes";
 import { callEvents, deadCallEvents, CALL_DEAD, type CallEvent } from "./src/kumbuka/deadCalls";
+import { uncheckedError } from "./src/kumbuka/searchPerformable";
+import { validateKumbukaModel, verdictJson, verdictLines, VERDICT_FORMAT } from "./src/kumbuka/verdict";
+import type {
+  Verdict,
+  VerdictValue,
+  VerdictResult,
+  VerdictOptions,
+  VerdictAnswers,
+  Defect,
+  DefectKind,
+  Unproven,
+  UnprovenReason,
+  RestsOn,
+  MarkedWitness,
+} from "./src/kumbuka/verdict";
 import type {
   KumbukaCase,
   CaseStep,
@@ -303,4 +318,20 @@ export {
   deadCallEvents,
   CALL_DEAD,
   type CallEvent,
+  uncheckedError,
+  validateKumbukaModel,
+  verdictJson,
+  verdictLines,
+  VERDICT_FORMAT,
+  type Verdict,
+  type VerdictValue,
+  type VerdictResult,
+  type VerdictOptions,
+  type VerdictAnswers,
+  type Defect,
+  type DefectKind,
+  type Unproven,
+  type UnprovenReason,
+  type RestsOn,
+  type MarkedWitness,
 };
