@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about the search over the runs of an imported Kumbuka model (stage V4,
 first part; fork specification section 3, E5). Format: `docs/facts/README.md`.
-**Commit** of every fact: `2c0efaa2713cd9eb69f2d0ba660f51abe7d66002`.
+**Commit** of every fact: `8d515c8615e8fd80b72d5d45db8f595e8be29d0d`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, "the
@@ -200,12 +200,20 @@ its commissioner (reading y in the wording of its correction, S7). Code under
     of its own; it happens only in the act on the error in the section that
     leaves it (M 5.2; C 8 "Errors": "one execution"). Where the step is an
     `activity`: only while the step may be performed itself, executable and
-    pending or not yet executed (M 7.2). Where there is no such event, or it is
-    a sub-process or of another class: while executable. That is the safe side
-    for what the search reports as never happening to an event or an accepting
-    marking (it explores more runs, never fewer); for deadlocks it is not: an
-    error that no step can deliver yet counts as performable and can stand in
-    the way of a deadlock the system has;
+    pending or not yet executed (M 7.2);
+  - an unchecked error event, of class `error` whose code is not reserved and
+    whose step the search cannot check: the `k:id` has none of the forms
+    `errorName` reads; or the step `<s>` stands in no event of its graph; or
+    that event is a sub-process; or it is neither a call nor an `activity`:
+    while executable, although in the system only the act on its step delivers
+    it (M 5.3, row `error`; C 12). This is the safe side for an event reported
+    dead and an accepting marking reported unreachable: the search explores
+    more runs, never fewer. It is not for the other answers: such an event
+    counts as performable and can stand in the way of a deadlock the system
+    has, so "no deadlock" does not carry over to the system for a model with
+    one; and an event or an accepting marking reported reachable through a
+    trace that rests on an act on such an event (the event itself and
+    everything after it) may be reachable in the abstraction alone;
   - every other class (`clock`, `external`, `control`, `call`) and an event
     without a class: while executable (M 5.3; M 11.3: clock and external events
     happen at any time while executable).
@@ -233,10 +241,12 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   `SearchAnswers`. Tests: `search-classes.test.ts` (one test per class: a
   platform event not pending and pending, the two reserved codes, an error whose
   step stands in no event of its graph, an optional and an executed activity,
-  clock and external); `search-errors.test.ts` (the error at a call reached
-  through the section, dead where the section handles it, a section that can
-  never end; the error of an activity while the step is open, again once it is
-  pending again);
+  clock, external, control, call and an event without a class; "is performed
+  although no act of the system delivers it: reported reachable, accepting and
+  free of deadlock" for an unchecked error event); `search-errors.test.ts` (the
+  error at a call reached through the section, dead where the section handles
+  it, a section that can never end; the error of an activity while the step is
+  open, again once it is pending again; an error that leaves two sections);
   `search-distribution.test.ts` "reports the deadlock of a body that can never
   end, with a trace that replays", "reports no deadlock for the same graph whose
   body can end"; `search-answers.test.ts` "finds no deadlock in a, b with pre(a,
@@ -271,7 +281,9 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   every act is accepted"; `search-classes.test.ts` "the replay rejects a
   deadlock claimed where an address may still be performed, and takes it after
   the act"; `search-errors.test.ts` "the replay rejects the claim where the
-  last act does not execute the error at the call"; every trace of every
+  last act does not execute the error at the call", "the replay rejects the
+  claim on the error at the outer call where the last act does not execute
+  it"; every trace of every
   search test through `replaysAll` of `search-helpers.ts`.
 - **Spec:** M 11.1, 11.3; the order, point 3.
 
