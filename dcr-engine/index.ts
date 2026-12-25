@@ -97,6 +97,7 @@ import type {
   RefusalCode,
   CallerError,
 } from "./src/kumbuka/runTypes";
+import { checkRules, RULES, type RuleFinding, type RuleId } from "./src/kumbuka/rules";
 import { readCase } from "./src/kumbuka/caseRead";
 import { runCase, compareTraces } from "./src/kumbuka/caseRun";
 import { playCaseFiles, traceJson, type CaseOutcome } from "./src/kumbuka/caseFile";
@@ -241,6 +242,10 @@ export {
   type StartRule,
   type RefusalCode,
   type CallerError,
+  checkRules,
+  RULES,
+  type RuleFinding,
+  type RuleId,
   readCase,
   runCase,
   compareTraces,

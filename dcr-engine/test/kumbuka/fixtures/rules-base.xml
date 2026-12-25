@@ -1,0 +1,311 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A model that keeps every rule of rules.ts (no finding), for rules-*.test.ts: the -->
+<!-- step p with its region p/region and the error p/err/x, handled by its error tab; -->
+<!-- the step q without region in the nest o, its error q/err/y beside it in o, handled -->
+<!-- by its error tab; the nest n with m; the loop l after C 6 with the counters of -->
+<!-- M 4.4 (l/spawn, l/body/end), whose forced exit as error l/forced and whose body -->
+<!-- error l/body/w/err/z (excluding l/body from inside) are handled by catchers spawned -->
+<!-- directly, without counters; in the body the nest l/body/n and the sub-process -->
+<!-- l/body/inner; k:blocks with one block. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Basis">
+  <specification>
+    <resources>
+      <events>
+        <event id="p__region" type="nesting" k:id="p/region">
+          <event id="p" k:id="p" k:class="activity"/>
+          <event id="p__err__x" k:id="p/err/x" k:class="error"/>
+        </event>
+        <event id="p__tab__x" k:id="p/tab/x" k:class="activity"/>
+        <event id="o" type="nesting" k:id="o">
+          <event id="q" k:id="q" k:class="activity"/>
+          <event id="q__err__y" k:id="q/err/y" k:class="error"/>
+        </event>
+        <event id="q__tab__y" k:id="q/tab/y" k:class="activity"/>
+        <event id="n" type="nesting" k:id="n">
+          <event id="m" k:id="m" k:class="activity"/>
+        </event>
+        <event id="l__start" k:id="l/start" k:class="platform"/>
+        <event id="l__spawn" k:id="l/spawn" k:class="platform"/>
+        <event id="l" k:id="l" k:class="platform"/>
+        <event id="l__forced" k:id="l/forced" k:class="error"/>
+        <event id="l__done" k:id="l/done" k:class="platform"/>
+      </events>
+      <subProcesses>
+        <subProcess id="l__body" k:id="l/body" k:multiplicity="rounds" k:max="2" k:spawned-by="l/spawn">
+          <dcrgraph title="l/body">
+            <specification>
+              <resources>
+                <events>
+                  <event id="l__body__w" k:id="l/body/w" k:class="activity"/>
+                  <event id="l__body__w__err__z" k:id="l/body/w/err/z" k:class="error"/>
+                  <event id="l__body__end" k:id="l/body/end" k:class="platform"/>
+                  <event id="l__body__n" type="nesting" k:id="l/body/n">
+                    <event id="l__body__m" k:id="l/body/m" k:class="activity"/>
+                  </event>
+                </events>
+                <subProcesses>
+                  <subProcess id="l__body__inner" k:id="l/body/inner" k:multiplicity="rounds" k:max="1">
+                    <dcrgraph title="l/body/inner">
+                      <specification>
+                        <resources>
+                          <events>
+                            <event id="l__body__inner__t" k:id="l/body/inner/t" k:class="activity"/>
+                          </events>
+                          <subProcesses>
+                          </subProcesses>
+                          <expressions>
+                          </expressions>
+                          <variables>
+                          </variables>
+                          <variableAccesses>
+                            <writeAccesses>
+                            </writeAccesses>
+                          </variableAccesses>
+                        </resources>
+                        <constraints>
+                          <conditions>
+                          </conditions>
+                          <responses>
+                          </responses>
+                          <excludes>
+                          </excludes>
+                          <includes>
+                          </includes>
+                          <milestones>
+                          </milestones>
+                          <spawns>
+                          </spawns>
+                        </constraints>
+                      </specification>
+                      <runtime>
+                        <marking>
+                          <included>
+                            <event id="l__body__inner__t"/>
+                          </included>
+                          <pendingResponses>
+                            <event id="l__body__inner__t"/>
+                          </pendingResponses>
+                        </marking>
+                      </runtime>
+                    </dcrgraph>
+                  </subProcess>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                  <variable id="sys___l___completed" k:name="sys.l.completed" k:domain="int" k:min="0" k:max="2"/>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                    <writeAccess variableId="sys___l___completed" eventId="l__body__end"/>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                  <condition sourceId="l__body__w" targetId="l__body__end"/>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                  <exclude sourceId="l__body__w__err__z" targetId="l__body"/>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                  <milestone sourceId="l__body__w" targetId="l__body__end"/>
+                </milestones>
+                <spawns>
+                  <spawn sourceId="l__body__w__err__z" targetId="f__catch__z"/>
+                  <spawn sourceId="l__body__m" targetId="l__body__inner"/>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="l__body__w"/>
+                  <event id="l__body__w__err__z"/>
+                  <event id="l__body__end"/>
+                  <event id="l__body__m"/>
+                  <event id="l__body__inner"/>
+                </included>
+                <pendingResponses>
+                  <event id="l__body__w"/>
+                  <event id="l__body__end"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+        <subProcess id="f__catch__z" k:id="f/catch/z" k:multiplicity="catch">
+          <dcrgraph title="f/catch/z">
+            <specification>
+              <resources>
+                <events>
+                  <event id="f__catch__z__w" k:id="f/catch/z/w" k:class="activity"/>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                </milestones>
+                <spawns>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="f__catch__z__w"/>
+                </included>
+                <pendingResponses>
+                  <event id="f__catch__z__w"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+        <subProcess id="f__catch__forced_exit" k:id="f/catch/forced_exit" k:multiplicity="catch">
+          <dcrgraph title="f/catch/forced_exit">
+            <specification>
+              <resources>
+                <events>
+                  <event id="f__catch__forced_exit__w" k:id="f/catch/forced_exit/w" k:class="activity"/>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                </milestones>
+                <spawns>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="f__catch__forced_exit__w"/>
+                </included>
+                <pendingResponses>
+                  <event id="f__catch__forced_exit__w"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <expressions>
+        <expression id="g1" value="l___cond &amp;&amp; sys___l___started &lt; 2"/>
+        <expression id="g2" value="l___cond &amp;&amp; sys___l___started = 2"/>
+      </expressions>
+      <variables>
+        <variable id="l___cond" k:name="l.cond" k:domain="bool"/>
+        <variable id="sys___l___started" k:name="sys.l.started" k:domain="int" k:min="0" k:max="2"/>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess variableId="l___cond" eventId="l"/>
+          <writeAccess variableId="sys___l___started" eventId="l__spawn"/>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="l__start" targetId="l"/>
+        <condition sourceId="l" targetId="l__done"/>
+      </conditions>
+      <responses>
+        <response sourceId="l__start" targetId="l__spawn"/>
+        <response sourceId="l" targetId="l__spawn" expressionId="g1"/>
+        <response sourceId="l" targetId="l__forced" expressionId="g2"/>
+      </responses>
+      <excludes>
+        <exclude sourceId="p__err__x" targetId="p__region"/>
+      </excludes>
+      <includes>
+        <include sourceId="p__err__x" targetId="p__tab__x"/>
+        <include sourceId="q__err__y" targetId="q__tab__y"/>
+        <include sourceId="l" targetId="l__forced" expressionId="g2"/>
+      </includes>
+      <milestones>
+        <milestone sourceId="l__spawn" targetId="l"/>
+        <milestone sourceId="l__body" targetId="l"/>
+        <milestone sourceId="l__body" targetId="l__done"/>
+        <milestone sourceId="l__start" targetId="l"/>
+        <milestone sourceId="l" targetId="l__done"/>
+      </milestones>
+      <spawns>
+        <spawn sourceId="l__spawn" targetId="l__body"/>
+        <spawn sourceId="l__forced" targetId="f__catch__forced_exit"/>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="p"/>
+        <event id="p__err__x"/>
+        <event id="q"/>
+        <event id="q__err__y"/>
+        <event id="m"/>
+        <event id="l__start"/>
+        <event id="l__spawn"/>
+        <event id="l"/>
+        <event id="l__done"/>
+        <event id="l__body"/>
+        <event id="f__catch__z"/>
+        <event id="f__catch__forced_exit"/>
+      </included>
+      <pendingResponses>
+        <event id="p"/>
+        <event id="q"/>
+        <event id="p__tab__x"/>
+        <event id="q__tab__y"/>
+        <event id="l__start"/>
+        <event id="l"/>
+        <event id="l__done"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+  <k:blocks>
+    <k:block id="basis" template="step" name="Basis"/>
+  </k:blocks>
+</dcrgraph>

@@ -1,0 +1,107 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A repetition with an end date after C 11 (Z5): the clock r/every requests r/spawn, -->
+<!-- which spawns r/body with its end r/body/end; no counters, no guard reads one -->
+<!-- (C 0, R11, the one exception). No finding. For rules-r11.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Wiederholung">
+  <specification>
+    <resources>
+      <events>
+        <event id="r__every" k:id="r/every" k:class="clock"/>
+        <event id="r__spawn" k:id="r/spawn" k:class="platform"/>
+      </events>
+      <subProcesses>
+        <subProcess id="r__body" k:id="r/body" k:multiplicity="rounds" k:spawned-by="r/spawn">
+          <dcrgraph title="r/body">
+            <specification>
+              <resources>
+                <events>
+                  <event id="r__body__w" k:id="r/body/w" k:class="activity"/>
+                  <event id="r__body__end" k:id="r/body/end" k:class="platform"/>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                  <condition sourceId="r__body__w" targetId="r__body__end"/>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                  <milestone sourceId="r__body__w" targetId="r__body__end"/>
+                </milestones>
+                <spawns>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="r__body__w"/>
+                  <event id="r__body__end"/>
+                </included>
+                <pendingResponses>
+                  <event id="r__body__w"/>
+                  <event id="r__body__end"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+      </conditions>
+      <responses>
+        <response sourceId="r__every" targetId="r__spawn"/>
+      </responses>
+      <excludes>
+      </excludes>
+      <includes>
+      </includes>
+      <milestones>
+      </milestones>
+      <spawns>
+        <spawn sourceId="r__spawn" targetId="r__body"/>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="r__every"/>
+        <event id="r__spawn"/>
+        <event id="r__body"/>
+      </included>
+      <pendingResponses>
+      </pendingResponses>
+    </marking>
+  </runtime>
+  <k:blocks>
+    <k:block id="wiederholung" template="step" name="Wiederholung"/>
+  </k:blocks>
+</dcrgraph>
