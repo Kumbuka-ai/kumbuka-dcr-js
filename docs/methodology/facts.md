@@ -173,7 +173,8 @@ An entry has these fields:
 - **Kind:** extension.
 - **Statement:** In a run of the fork every relation of a Kumbuka model may carry
   a guard of the subset of E1.5: a condition or milestone counts for the
-  executability of its target only while its guard holds, and an exclude,
+  executability of its target while its guard holds or is undecided (E3.3), not
+  while it is false, and an exclude,
   include, response or spawn of an executed event is applied only where its guard
   holds over the values the event has just written (data before relations, M
   5.4). The relations are applied in the order excludes, includes, responses,

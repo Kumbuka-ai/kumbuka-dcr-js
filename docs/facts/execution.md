@@ -38,8 +38,9 @@ under `dcr-engine/test/kumbuka/`.
   `dcr-engine/index.ts`. Tests: `run-values.test.ts` "a refused act leaves the
   whole view as it was and hands back the same run", "an accepted act leaves the
   run it was given as it was", "two runs over one graph do not disturb each
-  other, and the graph is not changed"; every refusal in the run tests through
-  `refused` of `run-helpers.ts`, which checks the run handed back and the view.
+  other, and the graph is not changed"; the refusals of the run tests through
+  `refused` of `run-helpers.ts`, which checks the run handed back and the view
+  (the one refusal of `run-values.test.ts` checks both by hand).
 - **Spec:** build concept 5 (`startGraph`, "the run is a value held by the
   caller"); the order, point 1.
 
@@ -154,8 +155,9 @@ under `dcr-engine/test/kumbuka/`.
   its instances in the instance the relation acts in, the ended ones too, and
   with each everything nested in it: an excluded instance and every instance
   below it is marked excluded and none of its atomic events stays included. The
-  sub-process itself stays included and can be spawned again; the next instance
-  continues the ordinals.
+  sub-process itself stays included and can be spawned again within its bound
+  (X8, which counts the excluded instances too); the next instance continues the
+  ordinals.
 - **Source:** `runExecute.ts` `executeEvent` (exclude of a sub-process);
   `runInstances.ts` `excludeInstance`. Tests: `run-instances.test.ts` "excludes
   every instance, the ended one and the nested one included, leaves the
@@ -383,6 +385,8 @@ under `dcr-engine/test/kumbuka/`.
   code units); per instance address the variables it holds by `k:name`, a gap as
   `null`, an `enum` by its key (`variables`); whether the main graph accepts and
   whether the run has ended. Excluded instances stay in the view.
-- **Source:** `runView.ts` `view`; `runTypes.ts` `RunView`. Tests: every run test
-  reads the view; `run-instances.test.ts` (`instances`, `executable`).
+- **Source:** `runView.ts` `view`; `runTypes.ts` `RunView`. Tests: the run tests
+  read the view, except the guard table of `run-guards.test.ts` and the
+  findings tests of `run-start.test.ts`; `run-instances.test.ts` (`instances`,
+  `executable`).
 - **Spec:** build concept 5 (`view`), 7 (trace format); the order, point 1.
