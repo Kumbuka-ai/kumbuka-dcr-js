@@ -151,7 +151,9 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   ...", "only through an assumption: ...", "in a model without deadlock: ...",
   "a deadlock reached only through an act on it: ...", "an accepting marking
   reached only through an act on it: ...", "makes every answer never unproven:
-  ...", "gives no such point where the model has no distribution", and "one
+  ...", "gives no defect for a dead call and for no accepting marking there,
+  which it gives without the finding", "gives no such point where the model
+  has no distribution", and "one
   reached without an assumption beside ones with: a defect and points not
   proven at once").
 - **Spec:** M 11.3 ("What it proves never happens does not happen in the
@@ -215,7 +217,9 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   these fields:
   - `format`: the string `kumbuka.validator-verdict/1`;
   - `verdict`: `valid`, `unproven` or `defect` (V6);
-  - `options`: `stateLimit` and `instanceLimit`, the limits the search ran with;
+  - `options`: `stateLimit` and `instanceLimit`, the limits given to the search
+    (the defaults where none is given); they stand there also where nothing
+    was searched (import or start refused);
   - `defects`: a list, empty where there is none; each with `kind` (`import`,
     `start`, `rule`, `call-dead`, `deadlock`, `never-accepting`), `id`, and
     `message`, an English sentence that begins with `<id>: `; and what the

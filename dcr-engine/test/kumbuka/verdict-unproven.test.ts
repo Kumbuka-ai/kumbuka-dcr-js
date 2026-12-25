@@ -7,7 +7,7 @@
 // accepting marking whose trace rests on one; an unchecked error event while
 // no deadlock is claimed; a finding rule-r9 in a model with a distribution.
 // An answer "never" not proven gives no defect. Fixtures: verdict-base.xml,
-// search-unbounded.xml, search-distribution.xml.
+// verdict-call.xml, search-unbounded.xml, search-distribution.xml.
 
 import { describe, expect, it } from "vitest";
 import { fixture, variant } from "./helpers";
@@ -15,6 +15,7 @@ import { edit } from "./rules-helpers";
 import { defects, eventPointer, judged, reasons, replaysAll } from "./verdict-helpers";
 
 const BASE = fixture("verdict-base.xml");
+const CALL = fixture("verdict-call.xml");
 const BLOCKS = (block: string) => `</runtime>\n  <k:blocks>\n    <k:block id="${block}" template="step" name="${block}"/>\n  </k:blocks>\n</dcrgraph>`;
 // the distribution of search-distribution.xml with k:blocks, so that its platform events are allowed
 const DISTRIBUTION = edit(fixture("search-distribution.xml"), ["</runtime>\n</dcrgraph>", BLOCKS("v")]);
@@ -135,6 +136,34 @@ describe("unproven: rule-r9 in a model with a distribution", () => {
     const point = v.unproven!.find((u) => u.reason === "rule-r9-distribution")!;
     expect(point).toMatchObject({ model: "", relation: "condition v__body -> v__body__s" });
     expect(point.answers).toContain(eventPointer(v, "v__body__s"));
+  });
+
+  it("gives no defect for a dead call and for no accepting marking there, which it gives without the finding", async () => {
+    // verdict-call.xml with a distribution q/body, spawned by z, which never
+    // happens, and z making c dead: c, c/return, d and d/return dead, no
+    // accepting marking
+    const DIST_CALL = edit(
+      CALL,
+      [
+        '<subProcess id="c__section" k:id="c/section" k:multiplicity="section" k:spawned-by="c">\n        </subProcess>',
+        '<subProcess id="c__section" k:id="c/section" k:multiplicity="section" k:spawned-by="c">\n        </subProcess>\n        <subProcess id="q__body" multiInstance="true" k:id="q/body" k:multiplicity="distribution" k:over="case.liste" k:element="eintrag" k:mode="parallel" k:max="2" k:spawned-by="z">\n          <dcrgraph title="q/body"><specification><resources><events><event id="q__body__x" k:id="q/body/x" k:class="activity"/></events><subProcesses></subProcesses><expressions></expressions><variables></variables><variableAccesses><writeAccesses></writeAccesses></variableAccesses></resources><constraints><conditions></conditions><responses></responses><excludes></excludes><includes></includes><milestones></milestones><spawns></spawns></constraints></specification><runtime><marking><included><event id="q__body__x"/></included><pendingResponses></pendingResponses></marking></runtime></dcrgraph>\n        </subProcess>',
+      ],
+      ['<condition sourceId="z" targetId="z"/>', '<condition sourceId="z" targetId="z"/>\n        <condition sourceId="z" targetId="c"/>']
+    );
+    const control = await judged(DIST_CALL);
+    expect(defects(control).map((d) => d.id)).toEqual(["rule-call-dead", "rule-call-dead", "rule-call-dead", "rule-call-dead", "deadlock", "never-accepting"]);
+    expect(reasons(control)).toEqual([]);
+    // the finding rule-r9: the condition from the distribution onto its own step
+    const xml = edit(DIST_CALL, ['<condition sourceId="z" targetId="c"/>', '<condition sourceId="z" targetId="c"/>\n        <condition sourceId="q__body" targetId="q__body__x"/>']);
+    const v = await judged(xml);
+    expect(v.answers).toMatchObject({ complete: true, accepting: { reachable: false } });
+    expect(v.answers!.deadEvents).toEqual(expect.arrayContaining(["c", "c__return"]));
+    expect(defects(v)).toEqual([
+      { kind: "rule", id: "rule-r9", model: "", event: "q/body/x" },
+      { kind: "deadlock", id: "deadlock" },
+    ]);
+    expect(reasons(v)).toEqual(["rule-r9-distribution"]);
+    expect(v.unproven![0].answers).toEqual(expect.arrayContaining(["/answers/accepting", eventPointer(v, "c"), eventPointer(v, "c__return")]));
   });
 
   it("gives no such point where the model has no distribution", async () => {
