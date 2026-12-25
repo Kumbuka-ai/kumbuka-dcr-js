@@ -46,12 +46,24 @@ function held(index: RunIndex, state: RunState, instance: Instance, event: strin
   return false;
 }
 
-// whether a spawn into `sub` from `instance` stays within the bound of `sub`
-export function spawnWithinBound(index: RunIndex, state: RunState, instance: Instance, sub: string): boolean {
-  const max = index.max.get(sub);
-  if (max === undefined) return true;
-  const at = instanceOf(state, instance.key, index.container.get(sub)!)!;
-  return (at.children.get(sub)?.length ?? 0) + 1 <= max;
+// The one count of the bound of instances: the spawns of an event in
+// `instance`, counted per target sub-process and the instance it spawns into;
+// the first sub-process whose existing instances plus these spawns go beyond
+// its k:max, or undefined when every one stays within.
+export function spawnBeyondBound(index: RunIndex, state: RunState, instance: Instance, spawns: ResolvedRelation[]): string | undefined {
+  const counts = new Map<string, { sub: string; at: Instance; n: number }>();
+  for (const r of spawns) {
+    const at = instanceOf(state, instance.key, index.container.get(r.target)!)!;
+    const key = `${at.key}\u0000${r.target}`;
+    const entry = counts.get(key) ?? { sub: r.target, at, n: 0 };
+    entry.n++;
+    counts.set(key, entry);
+  }
+  for (const { sub, at, n } of counts.values()) {
+    const max = index.max.get(sub);
+    if (max !== undefined && (at.children.get(sub)?.length ?? 0) + n > max) return sub;
+  }
+  return undefined;
 }
 
 // Executable in the current marking. The bounds are judged on what does not
@@ -62,10 +74,10 @@ export function executable(index: RunIndex, state: RunState, instance: Instance,
   if (instance.excluded || !instance.included.has(event)) return false;
   if (held(index, state, instance, event)) return false;
   for (const c of raisedCounters(index, state, instance.key, event, undefined)) if (!withinDomain(index, c.id, c.value)) return false;
-  for (const r of index.effects.get(event) ?? [])
-    if (r.kind === "spawn" && guardValue(index, state, instance.key, r).value !== false && !spawnWithinBound(index, state, instance, r.target))
-      return false;
-  return true;
+  const spawns = (index.effects.get(event) ?? []).filter(
+    (r) => r.kind === "spawn" && guardValue(index, state, instance.key, r).value !== false
+  );
+  return spawnBeyondBound(index, state, instance, spawns) === undefined;
 }
 
 // The instance addresses of the executable events, sorted; none after the end.

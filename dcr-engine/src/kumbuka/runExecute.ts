@@ -19,7 +19,7 @@ import {
 } from "./runInstances";
 import type { RunIndex } from "./runIndex";
 import { isSubProcess, kumbukaId } from "./runIndex";
-import { executable, guardValue, spawnWithinBound } from "./runEnabled";
+import { executable, guardValue, spawnBeyondBound } from "./runEnabled";
 import { raisedCounters, resolveValues, variable, withinDomain, writeValues } from "./runVariables";
 import type { ActResult, KumbukaRun, RunAct, RunValue } from "./runTypes";
 
@@ -52,6 +52,8 @@ function executeEvent(index: RunIndex, state: RunState, key: string, event: stri
     }
     if (decision.value) holding.push(r);
   }
+  const beyond = spawnBeyondBound(index, state, instance, holding.filter((r) => r.kind === "spawn"));
+  if (beyond !== undefined) return { ok: false, message: `not_executable: ${kid} would spawn ${kumbukaId(index, beyond)} beyond its bound` };
   for (const kind of ORDER)
     for (const r of holding) {
       if (r.kind !== kind) continue;
@@ -61,11 +63,7 @@ function executeEvent(index: RunIndex, state: RunState, key: string, event: stri
         else target.included.delete(r.target);
       } else if (kind === "include") target.included.add(r.target);
       else if (kind === "response") target.pending.add(r.target);
-      else {
-        if (!spawnWithinBound(index, state, instance, r.target))
-          return { ok: false, message: `not_executable: ${kid} would spawn ${kumbukaId(index, r.target)} beyond its bound` };
-        newInstance(index, state, r.target, target);
-      }
+      else newInstance(index, state, r.target, target);
     }
   return { ok: true };
 }
