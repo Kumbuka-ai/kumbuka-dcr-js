@@ -34,4 +34,10 @@ describe("run: the bound of instances over all spawns of an act (X8)", () => {
     expect(executable(run)).not.toContain("b");
     refused(run, "b", "not_executable");
   });
+
+  it("a k:max that is no number bounds every spawn: b not executable", async () => {
+    const run = await started(variant("run-bound.xml", 'k:max="1" k:spawned-by="b"', 'k:max="x" k:spawned-by="b"'));
+    expect(executable(run)).not.toContain("b");
+    refused(run, "b", "not_executable");
+  });
 });

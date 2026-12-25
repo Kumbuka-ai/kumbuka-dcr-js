@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // The loop with test after and maximum 3 (C 6) row by row as the worked
-// example of M 4.4 counts it, its forced exit, `started` at the bound, the end
+// example of M 4.4 counts it (its b is the loop l here), its forced exit, `started` at the bound, the end
 // of the run, and a nested loop whose counters start at 0 in every instance of
 // the outer loop (M 4.3). Fixtures: run-loop.xml, run-nested-loop.xml.
 
@@ -19,36 +19,36 @@ const pass = (run: KumbukaRun, n: number) => play(run, [`l/body[${n}]/l/body/s`,
 describe("run: loop with test after, maximum 3 (M 4.4 worked example, C 6)", () => {
   it("counts started and completed row by row as the table of M 4.4", async () => {
     let run = await started(LOOP);
-    // b/start requests the first pass (no guard): 0, 0, b/spawn pending
+    // l/start requests the first pass (no guard): 0, 0, l/spawn pending
     run = accepted(run, "l/start");
     expect(counters(run)).toEqual([0, 0]);
     expect(marking(run, "l/spawn").pending).toBe(true);
     // the check waits while a requested pass has not started
     refused(run, "l", "not_executable");
-    // b/spawn: 1, 0, instance b/body[1]
+    // l/spawn: 1, 0, instance l/body[1]
     run = accepted(run, "l/spawn");
     expect(counters(run)).toEqual([1, 0]);
     expect(marking(run, "l/body[1]/l/body/s")).toEqual({ executed: false, included: true, pending: true });
     // ... and while it runs
     refused(run, "l", "not_executable");
-    // b/body[1] ... b/body/end: 1, 1, the instance accepting, the check may run
+    // l/body[1] ... l/body/end: 1, 1, the instance accepting, the check may run
     run = pass(run, 1);
     expect(counters(run)).toEqual([1, 1]);
     expect(view(run).instances["l/body[1]"]).toEqual({ excluded: false, accepting: true });
     expect(executable(run)).toContain("l");
-    // check, condition true, 1 < 3: b/spawn pending
+    // check, condition true, 1 < 3: l/spawn pending
     run = accepted(run, "l", { cond: true });
     expect(counters(run)).toEqual([1, 1]);
     expect(marking(run, "l/spawn").pending).toBe(true);
     expect(marking(run, "l").pending).toBe(true);
-    // b/spawn, b/body[2] ... b/body/end: 2, 2
+    // l/spawn, l/body[2] ... l/body/end: 2, 2
     run = pass(accepted(run, "l/spawn"), 2);
     expect(counters(run)).toEqual([2, 2]);
     // check, condition true, 2 < 3
     run = accepted(run, "l", { cond: true });
     expect(counters(run)).toEqual([2, 2]);
     expect(marking(run, "l/spawn").pending).toBe(true);
-    // b/spawn, b/body[3] ... b/body/end: 3, 3
+    // l/spawn, l/body[3] ... l/body/end: 3, 3
     run = pass(accepted(run, "l/spawn"), 3);
     expect(counters(run)).toEqual([3, 3]);
     // check, condition false: the loop is left after three passes
