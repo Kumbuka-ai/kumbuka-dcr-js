@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about how the fork executes an imported Kumbuka model (stage V2, part 1;
 fork specification section 3, E3). Format: `docs/facts/README.md`. **Commit** of
-every fact: `54c12eaec4ec532d7cf61281a65a2e160df03bf9`.
+every fact: `df164c5395c5b9008d80413bf38b04d5e7c66822`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, all of the
@@ -178,19 +178,32 @@ under `dcr-engine/test/kumbuka/`.
   sub-process without `k:max` has no bound.
   `k:max` is read with `Number`; the fork does not check its form (FORMAT 14 and
   the kernel do), and a value that is no number admits no spawn.
-  In the list of executable events the bound is judged for the spawns whose
-  guard is not false over the current values; an act judges it again, before it
-  applies any of them, for the spawns whose guard holds over the values it has
-  written, and is refused with `not_executable` where they go beyond. Both use
-  the one count `spawnBeyondBound`, so the list and the act judge alike wherever
-  the guards do not depend on the values of the act.
+  In the list of executable events a spawn counts for the bound exactly when it
+  has no guard or its guard is decided true by the evaluation with three
+  results over the values the event will write: the counters every execution
+  raises with their new value; every other variable it writes, whose value the
+  act gives (approve and refuse included), as a gap; anything else with its
+  value now. An undecided guard does not count there: the act decides it, or
+  refuses the event for its gap (X12). This judgement changes nothing in the
+  run; conditions and milestones are read over the values now (X4). An act
+  judges the bound again, before it applies any relation, for the spawns whose
+  guard holds over the values it has written, and is refused with
+  `not_executable` where they go beyond. Both use the one count
+  `spawnBeyondBound`. The two part only one way: an event the list leaves out
+  for the bound is refused by every act, but an event in the list can be refused
+  by an act whose values turn an undecided spawn guard true beyond the bound.
 - **Source:** `runIndex.ts` `buildIndex` (`max`); `runEnabled.ts`
-  `spawnBeyondBound`, `executable`; `runExecute.ts` `executeEvent`. Tests:
-  `run-bound.test.ts` "k:max 1, a spawn of s directly and one through the nest
+  `spawnBeyondBound`, `executable`; `runVariables.ts` `assignmentBeforeAct`;
+  `runExecute.ts` `executeEvent`. Tests: `run-bound.test.ts` "k:max 1, a spawn of s directly and one through the nest
   holding the event: not executable, the act refused, nothing changed", "k:max 2,
   the same two spawns: executable, the act spawns s[1] and s[2]", "k:max 1
   without any counter: one spawn of t executable, the second not", "a k:max that
   is no number bounds every spawn: b not executable";
+  "two spawns of s under a.go and !a.go, k:max 1: in the list, go true and go
+  false each accepted with exactly one instance", "one spawn of sp under x.go at
+  its bound: in the list, go false accepted without a new instance, go true
+  refused and nothing changed", "a spawn whose guard reads the counter the same
+  event raises: the new value decides" (fixture `run-bound-guarded.xml`);
   `run-loop.test.ts` "is at its bound after three passes ..." (bound and counter
   domain together).
 - **Spec:** M 4.3 ("bounded by the maximum the template declares"), C 0 R8; the
@@ -272,7 +285,9 @@ under `dcr-engine/test/kumbuka/`.
 ## X12 Undecided guards in a run
 
 - **Statement:** A guard is decided over the values the run holds, a gap as no
-  value (`evaluateKumbukaGuardOverGaps`, `docs/facts/guards.md` G-F13). A guard
+  value (`evaluateKumbukaGuardOverGaps`, `docs/facts/guards.md` G-F13); for the
+  bound of instances in the list of executable events a spawn guard is decided
+  over the values the event will write instead (X8). A guard
   of a condition or milestone is read from the instance of its target, a guard of
   an effect from the instance of its source. An undecided guard on a condition
   or milestone holds the target (X4). An undecided guard on an exclude, include,
