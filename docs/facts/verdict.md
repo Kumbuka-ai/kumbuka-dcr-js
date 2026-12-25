@@ -242,9 +242,27 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
     `accepting` (`reachable`, and where reachable `witness` and `restsOn`), as
     `docs/facts/search.md` S7, S8, S10 give them.
 
-  A witness trace is `{ start, acts, assumptions, replayable }`
-  (`docs/facts/search.md` S8). The verdict holds no file path, no time and no
-  host name; the same bytes and limits give the same output on every run.
+  A witness trace (`Witness` of `searchTypes.ts`, `docs/facts/search.md` S8
+  for what it means) has exactly these fields:
+  - `start`: an object from the name of a variable (its `k:name`) to its start
+    value, a scalar: a `bool` a boolean, an `int` a number, an `enum` the key of
+    its value as a string (`RunValues` of `runTypes.ts`); empty where the run
+    starts without start values;
+  - `acts`: a list, in the order played, of objects with `event`, the instance
+    address of the event acted on (M 4.4), and `values` where the act gives
+    values, an object of the same form as `start` (`RunAct` of `runTypes.ts`;
+    `x` for the variable `<k:id of the event>.x`, else the full `k:name`);
+  - `assumptions`: a list, empty where the trace rests on no free reading, of
+    objects with `act` (the index of the act in `acts`, or the number of acts
+    for the state the trace ends in), `variable` (the `k:name` of the counter
+    read freely), `instance` (the address of the instance that holds it),
+    `relation` (the relation whose guard reads it, as declared), `value` (the
+    scalar assumed) and `actual` (the scalar the run holds there, or `null`
+    for a gap) (`Assumption` of `searchTypes.ts`);
+  - `replayable`: a boolean, `true` exactly where `assumptions` is empty.
+
+  The verdict holds no file path, no time and no host name; the same bytes and
+  limits give the same output on every run.
 
   The verdict over `verdict-base.xml` (exit 0):
 
