@@ -375,8 +375,9 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   due, in any order with the other performable addresses, not in the fixpoint
   of M 7.1 (M 11.3).
 - **Source:** the absence of these in `search.ts`, `searchModel.ts`,
-  `searchPerformable.ts`, `searchWitness.ts`; `verdict.ts` and `deadCalls.ts`
-  call `searchKumbukaModel` and read its result. No test. Corrected in stage V4,
+  `searchPerformable.ts`, `searchWitness.ts`; `verdict.ts` calls
+  `searchKumbukaModel` and reads its result, and passes it to `deadCalls.ts`,
+  which reads it. No test. Corrected in stage V4,
   second part, at commit `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a` (before: "This stage builds no command line
   `kumbuka-dcr validate`, no JSON verdict, no refusal of dead calls ...").
 - **Spec:** M 11.3; the order, section "Grenze".
