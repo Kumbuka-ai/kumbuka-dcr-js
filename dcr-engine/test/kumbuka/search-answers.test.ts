@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { replayWitness, searchKumbukaModel, viewKumbukaRun } from "../../index";
 import { fixture, variant } from "./helpers";
 import { graphOf } from "./run-helpers";
-import { reachable, replaysAll, searched } from "./search-helpers";
+import { reachable, replaysAll, searched, variants } from "./search-helpers";
 
 const BASE = fixture("search-base.xml");
 // the one relation the deadlock graph adds: b waits for a, and a for b
@@ -45,6 +45,26 @@ describe("search: deadlock, dead events, reachability (M 11.1, reading y)", () =
     expect(result.deadEvents).toEqual(["a", "b", "z"]);
     expect(result.accepting).toEqual({ reachable: false });
     expect(replaysAll(graph, result)).toBe(1);
+  });
+});
+
+describe("search: a state where every act is refused", () => {
+  it("is no deadlock where an address is executable, and is reported as stuck", async () => {
+    // a response of a guarded by z.x, which only z writes, and z is never included
+    const xml = variants("search-base.xml", [
+      ["<expressions>\n", '<expressions>\n        <expression id="g1" value="z___x"/>\n'],
+      ["<variables>\n", '<variables>\n        <variable id="z___x" k:name="z.x" k:domain="bool"/>\n'],
+      ["<writeAccesses>\n", '<writeAccesses>\n          <writeAccess variableId="z___x" eventId="z"/>\n'],
+      ["<responses>\n", '<responses>\n        <response sourceId="a" targetId="b" expressionId="g1"/>\n'],
+    ]);
+    const { graph, result } = await searched(xml);
+    expect(result.complete).toBe(true);
+    expect(result.deadlocks).toEqual([]);
+    expect(result.stuck).toEqual([{ start: {}, acts: [], assumptions: [], replayable: true }]);
+    expect(result.events.find((e) => e.event === "a")).toMatchObject({ reachable: true, acted: false });
+    expect(reachable(result, "b")).toBe(false);
+    expect(result.accepting).toEqual({ reachable: false });
+    expect(replaysAll(graph, result)).toBe(2);
   });
 });
 

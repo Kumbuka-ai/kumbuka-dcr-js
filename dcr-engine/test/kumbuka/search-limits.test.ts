@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { fixture } from "./helpers";
-import { reachable, replaysAll, searched } from "./search-helpers";
+import { reachable, replaysAll, searched, variants } from "./search-helpers";
 
 describe("search: the instance limit (reading x)", () => {
   it("ends for a sub-process without k:max, incomplete with the instance limit, z undetermined", async () => {
@@ -49,5 +49,22 @@ describe("search: the state limit (reading z)", () => {
     const { result } = await searched(fixture("search-free-write.xml"), { stateLimit: 1 });
     expect(result.accepting).toEqual({ reachable: "undetermined" });
     expect(result.deadlockFree).toBe("undetermined");
+  });
+});
+
+describe("search: a domain without representatives shown to suffice", () => {
+  it("runs a domain of 1001 values read beside another variable through its representatives, incomplete with the limit values", async () => {
+    // p writes q.n as well, and the guard of w1 compares p.wahl with q.n
+    const xml = variants("search-free-write.xml", [
+      ['value="p___wahl = 1"', 'value="p___wahl = q___n"'],
+      ["<variables>\n", '<variables>\n        <variable id="q___n" k:name="q.n" k:domain="int" k:min="0" k:max="1000"/>\n'],
+      ["<writeAccesses>\n", '<writeAccesses>\n          <writeAccess variableId="q___n" eventId="p"/>\n'],
+    ]);
+    const { graph, result } = await searched(xml);
+    expect(result.complete).toBe(false);
+    expect(result.limits).toEqual(["values"]);
+    expect(result.deadlocks[0]).toEqual({ start: {}, acts: [{ event: "p", values: { "p.wahl": 0, "q.n": 0 } }], assumptions: [], replayable: true });
+    expect(result.deadEvents).toEqual([]);
+    replaysAll(graph, result);
   });
 });

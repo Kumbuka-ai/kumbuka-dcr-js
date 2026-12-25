@@ -7,6 +7,7 @@
 import { expect } from "vitest";
 import { replayWitness, searchKumbukaModel } from "../../index";
 import type { KumbukaGraph, SearchAnswers, SearchOptions, Witness } from "../../index";
+import { fixture } from "./helpers";
 import { graphOf } from "./run-helpers";
 
 export async function searched(xml: string, options?: SearchOptions): Promise<{ graph: KumbukaGraph; result: SearchAnswers }> {
@@ -41,3 +42,14 @@ export function replaysAll(graph: KumbukaGraph, result: SearchAnswers): number {
 }
 
 export const reachable = (result: SearchAnswers, event: string) => result.events.find((e) => e.event === event)?.reachable;
+
+// Changes against a fixture, in order: each `from` must occur exactly once.
+export function variants(name: string, changes: Array<[string, string]>): string {
+  let text = fixture(name);
+  for (const [from, to] of changes) {
+    const at = text.indexOf(from);
+    if (at < 0 || text.indexOf(from, at + 1) >= 0) throw new Error(`"${from}" does not occur exactly once in ${name}`);
+    text = text.slice(0, at) + to + text.slice(at + from.length);
+  }
+  return text;
+}

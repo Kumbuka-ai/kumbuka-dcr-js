@@ -14,7 +14,7 @@ import { searchKumbukaModel, viewKumbukaRun } from "../../index";
 import type { KumbukaRun, RunValue } from "../../index";
 import { fixture } from "./helpers";
 import { graphOf } from "./run-helpers";
-import { replaysAll, searched } from "./search-helpers";
+import { replaysAll, searched, variants } from "./search-helpers";
 
 const DISTRIBUTION = fixture("search-distribution.xml");
 
@@ -69,6 +69,30 @@ describe("search: values read from a distribution are a free choice (M 11.3, rea
     // a run with at most two instances never gives sys.v.length 3: every trace to a
     // deadlock rests on a free reading, and none of them is played
     expect(result.deadlocks.every((d) => !d.replayable)).toBe(true);
+    replaysAll(graph, result);
+  });
+
+  it("reads a counter in a condition and a milestone freely as well, before the opening has written it", async () => {
+    // pre(v, v/collect) guarded by sys.v.length = 2
+    const xml = variants("search-distribution.xml", [
+      ['<condition sourceId="v" targetId="v__collect"/>', '<condition sourceId="v" targetId="v__collect" expressionId="g4"/>'],
+      ['<milestone sourceId="v" targetId="v__collect"/>', '<milestone sourceId="v" targetId="v__collect" expressionId="g4"/>'],
+    ]);
+    const { graph, result } = await searched(xml);
+    expect(result.complete).toBe(true);
+    const collect = result.events.find((e) => e.id === "v/collect")!;
+    expect(collect.witness).toEqual({
+      start: {},
+      acts: [{ event: "v/collect" }],
+      assumptions: [
+        { act: 0, variable: "sys.v.length", instance: "", relation: "condition v -> v__collect", value: 0, actual: null },
+        { act: 0, variable: "sys.v.length", instance: "", relation: "milestone v -> v__collect", value: 0, actual: null },
+        // the effects of the collector read the gap freely too
+        { act: 0, variable: "sys.v.length", instance: "", relation: "response v__collect -> w1", value: 0, actual: null },
+        { act: 0, variable: "sys.v.length", instance: "", relation: "response v__collect -> w2", value: 0, actual: null },
+      ],
+      replayable: false,
+    });
     replaysAll(graph, result);
   });
 });
