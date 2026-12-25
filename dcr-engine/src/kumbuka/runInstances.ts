@@ -141,7 +141,7 @@ export type Address =
   | { ok: true; instance: string; event: string }
   | { ok: false; error: CallerError; message: string };
 
-const ORDINAL = /\[(0|[1-9][0-9]*)\]/g;
+const ORDINAL = /\[([1-9][0-9]*)\]/g;
 
 // Reads an instance address along the structure: the k:id of a sub-process
 // with its ordinal, link by link, then the unabridged k:id of an atomic event
