@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about how the fork executes an imported Kumbuka model (stage V2, part 1;
 fork specification section 3, E3). Format: `docs/facts/README.md`. **Commit** of
-every fact: `a59c91f2047ebaa3946ab086d0b9823ecaebdafc`.
+every fact: `54c12eaec4ec532d7cf61281a65a2e160df03bf9`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, all of the
@@ -177,7 +177,7 @@ under `dcr-engine/test/kumbuka/`.
   for example one declared from the event and one from a nest holding it). A
   sub-process without `k:max` has no bound.
   `k:max` is read with `Number`; the fork does not check its form (FORMAT 14 and
-  the kernel do), and a value that is no number bounds every spawn to nothing.
+  the kernel do), and a value that is no number admits no spawn.
   In the list of executable events the bound is judged for the spawns whose
   guard is not false over the current values; an act judges it again, before it
   applies any of them, for the spawns whose guard holds over the values it has
@@ -189,7 +189,8 @@ under `dcr-engine/test/kumbuka/`.
   `run-bound.test.ts` "k:max 1, a spawn of s directly and one through the nest
   holding the event: not executable, the act refused, nothing changed", "k:max 2,
   the same two spawns: executable, the act spawns s[1] and s[2]", "k:max 1
-  without any counter: one spawn of t executable, the second not";
+  without any counter: one spawn of t executable, the second not", "a k:max that
+  is no number bounds every spawn: b not executable";
   `run-loop.test.ts` "is at its bound after three passes ..." (bound and counter
   domain together).
 - **Spec:** M 4.3 ("bounded by the maximum the template declares"), C 0 R8; the

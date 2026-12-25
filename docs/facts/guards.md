@@ -207,12 +207,11 @@ of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class
   `evaluateKumbukaGuardOverGaps` (G-F13).
 - **Source:** `dcr-engine/src/kumbuka/guards.ts`, `GuardEvaluation` (line 309),
   `evaluateKumbukaGuard`. Tests: `guards-evaluate.test.ts` "reports the missing
-  variables and does not evaluate" (line 118), `run-guards.test.ts` "leaves
-  evaluateKumbukaGuard as it was: every missing variable reported, no short
-  circuit (G-F9)", "reports a value outside the
+  variables and does not evaluate" (line 118), "reports a value outside the
   domain of its variable" (line 130), "accepts constructor declared as bool,
   evaluates it and reports it missing" (line 192, a value only on the prototype
-  is missing).
+  is missing); `run-guards.test.ts` "leaves evaluateKumbukaGuard as it was:
+  every missing variable reported, no short circuit (G-F9)".
 - **Spec:** M 4.3, 5.5.
 
 ## G-F10 A graph without the root declaration: guards dropped, named in the warning
