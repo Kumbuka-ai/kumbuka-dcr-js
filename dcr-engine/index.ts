@@ -118,6 +118,7 @@ import { runCase, compareTraces } from "./src/kumbuka/caseRun";
 import { playCaseFiles, traceJson, type CaseOutcome } from "./src/kumbuka/caseFile";
 import { kumbukaDcr, type CliResult } from "./src/kumbuka/caseCli";
 import { CASE_FORMAT, TRACE_FORMAT, MAX_CASE_BYTES } from "./src/kumbuka/caseTypes";
+import { callEvents, deadCallEvents, CALL_DEAD, type CallEvent } from "./src/kumbuka/deadCalls";
 import type {
   KumbukaCase,
   CaseStep,
@@ -298,4 +299,8 @@ export {
   type NotMeasured,
   type ProcessTrace,
   type ProcessTraceEntry,
+  callEvents,
+  deadCallEvents,
+  CALL_DEAD,
+  type CallEvent,
 };
