@@ -70,11 +70,8 @@ describe("run: a value", () => {
 
   it("two runs over one graph do not disturb each other, and the graph is not changed", async () => {
     const graph = await graphOf(RELATIONS);
-    const snapshot = JSON.stringify({
-      marking: [...graph.marking.included].sort(),
-      pending: [...graph.marking.pending.keys()].sort(),
-      executed: [...graph.marking.executed.keys()].sort(),
-    });
+    // a deep copy of the whole graph, its sets, maps and the parent links of its sub-processes
+    const snapshot = structuredClone(graph);
     const a = startKumbukaRun(graph);
     const b = startKumbukaRun(graph);
     if (!a.ok || !b.ok) throw new Error("not started");
@@ -85,13 +82,7 @@ describe("run: a value", () => {
     const rb = accepted(b.run, "z");
     expect(Object.keys(view(rb).instances)).toEqual(["", "sp[1]"]);
     expect(values(rb)["x.go"]).toBeNull();
-    expect(
-      JSON.stringify({
-        marking: [...graph.marking.included].sort(),
-        pending: [...graph.marking.pending.keys()].sort(),
-        executed: [...graph.marking.executed.keys()].sort(),
-      })
-    ).toBe(snapshot);
+    expect(graph).toEqual(snapshot);
     refused(ra, "t1", "not_executable");
   });
 });

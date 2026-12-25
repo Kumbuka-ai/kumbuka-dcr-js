@@ -68,9 +68,9 @@ describe("guards over gaps: evaluateKumbukaGuardOverGaps (M 5.5, engine concept 
   });
 
   it("leaves evaluateKumbukaGuard as it was: every missing variable reported, no short circuit (G-F9)", () => {
-    const parsed = parseKumbukaGuard("true || a", DOMAINS);
+    const parsed = parseKumbukaGuard("b || true || a", DOMAINS);
     if (!parsed.ok) throw new Error(parsed.message);
-    expect(evaluateKumbukaGuard(parsed.guard, {})).toEqual({ ok: false, reason: "missing", missing: ["a"] });
+    expect(evaluateKumbukaGuard(parsed.guard, {})).toEqual({ ok: false, reason: "missing", missing: ["b", "a"] });
   });
 });
 

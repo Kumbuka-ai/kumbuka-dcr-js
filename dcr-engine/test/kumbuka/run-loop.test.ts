@@ -84,7 +84,7 @@ describe("run: loop with test after, maximum 3 (M 4.4 worked example, C 6)", () 
     refused(run, "l/spawn", "not_executable");
   });
 
-  it("ends with the end node: every act refused with run_ended, nothing executable (M 5.6)", async () => {
+  it("ends with the end node: an act on an event refused with run_ended, also on one not included, nothing executable (M 5.6)", async () => {
     let run = pass(play(await started(LOOP), ["l/start", "l/spawn"]), 1);
     run = play(run, [["l", { cond: false }], "l/done"]);
     expect(view(run).ended).toBe(false);

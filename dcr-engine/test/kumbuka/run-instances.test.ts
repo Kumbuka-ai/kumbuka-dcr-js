@@ -117,7 +117,8 @@ describe("run: addresses (order, point 10)", () => {
     expect(act(run, "v/body[1]")).toMatchObject({ result: "error", error: "address-invalid", run });
     // a sub-process without an ordinal
     expect(act(run, "v/body")).toMatchObject({ result: "error", error: "address-invalid", run });
-    // an ordinal written with a leading zero, or no ordinal in the brackets
+    // the ordinal 0, an ordinal written with a leading zero, or no ordinal in the brackets
+    expect(act(run, "v/body[0]/v/body/s")).toMatchObject({ result: "error", error: "address-invalid", run });
     expect(act(run, "v/body[01]/v/body/s")).toMatchObject({ result: "error", error: "address-invalid", run });
     expect(act(run, "v/body[]/v/body/s")).toMatchObject({ result: "error", error: "address-invalid", run });
   });
