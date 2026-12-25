@@ -10,7 +10,7 @@ Facts about how the fork reads and evaluates the guards of a Kumbuka model
 **Commit** of every fact:
 `52a758064a34770150ffb450afcf495cc5b3c9f6` (first written at
 `827298bcaf620f20fa97ed3fbd18fd1c23a3f400`); of G-F6, G-F7, G-F9 and G-F13:
-`dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
+`900db8e432ea2d60bd500874672b8a4dde0fe16d`.
 
 The reference for meaning and message is `design/process-corpus/format/check.py`
 of the specification at commit `e14acaa91e45094675aabe2419b71480ea13bf4e` (class

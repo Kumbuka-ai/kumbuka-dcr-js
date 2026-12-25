@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about how the fork executes an imported Kumbuka model (stage V2, part 1;
 fork specification section 3, E3). Format: `docs/facts/README.md`. **Commit** of
-every fact: `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
+every fact: `900db8e432ea2d60bd500874672b8a4dde0fe16d`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, all of the
@@ -71,7 +71,7 @@ under `dcr-engine/test/kumbuka/`.
 
 - **Statement:** An address is read along the structure: each `<k:id>[<n>]` must
   name a sub-process of the graph reached, with `n` a decimal number from 1
-  without leading zero, followed by `/`; the last part must be the `k:id` of an
+  without leading zero (`[0]` and `[01]` are malformed), followed by `/`; the last part must be the `k:id` of an
   atomic event of the graph reached. A `k:id` that no atomic event or
   sub-process of the run carries gives the error `event-unknown`; a `k:id` that
   exists in another graph (the ordinal missing), an ordinal at an atomic event, a
@@ -269,7 +269,7 @@ under `dcr-engine/test/kumbuka/`.
   gap (`false && x`, `true || x`) is decided and applied.
 - **Source:** `runEnabled.ts` `guardValue`, `held`; `runExecute.ts`
   `executeEvent`. Tests: `run-guards.test.ts` "an undecided guard on an effect
-  halts the event before it is executed" (six tests); `run-relations.test.ts`
+  halts the event before it is executed" (seven tests); `run-relations.test.ts`
   "with a guard: undecided over a gap it holds the target ...", "with a guard:
   undecided it holds like a condition ...".
 - **Spec:** M 5.5, 14.1; engine concept 10.3 (O7.9); the order, points 2 and 6.
@@ -329,14 +329,16 @@ under `dcr-engine/test/kumbuka/`.
 
 - **Statement:** A run has ended when every instance that is not excluded, the
   main graph included, accepts; this is checked after the start and after every
-  accepted act, and stays so. After the end every act is refused with
-  `run_ended`, also on an event that is not included, and the list of executable
-  events is empty. An end event reaches the end through its excludes (FORMAT
+  accepted act, and stays so. After the end every act whose address and values
+  are well formed is refused with `run_ended`, also on an event that is not
+  included (a malformed address or value is still a mistake of the caller,
+  judged first, X3), and the list of executable events is empty. An end event reaches the end through its excludes (FORMAT
   6.1). End labels are not read (`k:blocks`).
 - **Source:** `runInstances.ts` `runEnded`; `runExecute.ts` `act`; `run.ts`
   `startKumbukaRun`; `runEnabled.ts` `executableAddresses`. Tests:
-  `run-loop.test.ts` "ends with the end node: every act refused with run_ended,
-  nothing executable"; `run-call.test.ts` (both files end).
+  `run-loop.test.ts` "ends with the end node: an act on an event refused with
+  run_ended, also on one not included, nothing executable"; `run-call.test.ts`
+  (both files end).
 - **Spec:** M 5.6; C 2; FORMAT 6.1; the order, point 9.
 
 ## X16 The view
