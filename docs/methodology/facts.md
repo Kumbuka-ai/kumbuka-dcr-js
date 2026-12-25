@@ -312,3 +312,35 @@ An entry has these fields:
   `search-distribution.test.ts`, `search-free-write.test.ts`,
   `search-spawn.test.ts`, `search-limits.test.ts`, `search-open-test.test.ts`.
 - **Commit:** `7828971ca1657a8bbd61affaf15d7fd09366d614`.
+
+### E6.1 The verdict: what a defect is, and what stays unproven
+
+- **Kind:** abstraction (a judgement over the answers of E5.1).
+- **Statement:** The verdict over a model file (`docs/facts/verdict.md`) is
+  `defect`, `unproven` or `valid`. A defect is a fault the fork shows in the
+  model itself or in the runs the search explores: the import or the start
+  refuses it, a rule of E4.1 is broken, the search is
+  complete and finds a call event or its return dead, or no accepting marking;
+  or it finds a deadlock through a witness trace that rests on no assumption
+  and on no act on an unchecked error event, and so replays in the fork. What
+  the search does not prove stays unproven and is named with the answers it
+  concerns, never counted as valid and never as a defect: a limit reached; a
+  deadlock or an accepting marking whose trace rests on an assumption or on an
+  unchecked error event (E5.1: such a trace may hold in the abstraction alone);
+  "no deadlock" in a model with an unchecked error event; and every answer
+  "never" in a document where rule R9 is broken and a distribution stands, as
+  zero, one and two instances then no longer stand for every number. A dead
+  event that is no call, and a state where every act is refused for an
+  undecided guard, are answers, not defects (M 5.5). The verdict does not
+  answer whether a run can still end from every state it reaches, only whether
+  some run reaches an accepting marking.
+- **Published source:** the model concept M 11.3 ("What it proves never happens
+  does not happen in the system. What it proves reachable is reachable for some
+  choice of times, inputs and values"; rules 1 and 2 of "Distributions"); the
+  engine concept, requirement 7 "Verifiable structure"; FORMAT 16.1 T6; the
+  build concept 8 (V4). DCR graphs as in E5.1 for deadlock and acceptance.
+- **Source:** `dcr-engine/src/kumbuka/verdict.ts`, `deadCalls.ts`,
+  `searchPerformable.ts` `uncheckedError`; tests
+  `dcr-engine/test/kumbuka/verdict-defects.test.ts`,
+  `verdict-unproven.test.ts`, `verdict-calls.test.ts`, `verdict-cli.test.ts`.
+- **Commit:** `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a`.

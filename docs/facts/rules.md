@@ -40,8 +40,10 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   per rule. Two checks of one graph, and checks of two imports of one document,
   give the same list; the graph is only read. `importProcessModel` refuses
   nothing new and `startKumbukaRun` does not call the check: a graph with
-  findings imports and starts. The verdict "refused" is V4's (`kumbuka-dcr
-  validate`), from this list.
+  findings imports and starts. The verdict of `kumbuka-dcr validate` counts
+  every finding of this list as a defect of kind `rule`
+  (`docs/facts/verdict.md` V3; corrected at commit
+  `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a`, before: "The verdict "refused" is V4's").
 - **Source:** `rules.ts` `checkRules`, `RULES`, `RuleFinding`; export in
   `dcr-engine/index.ts`. Tests: `rules-check.test.ts` "collects every finding,
   the rules in a fixed order, and two checks give the same list", "leaves the
@@ -207,7 +209,9 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
 - **Statement:** Not checked: the termination of template graphs (M 7.1, a
   property of the templates); everything that needs a search (deadlock, dead
   events, and the third case of FORMAT 16.1 T6, relations that make a call or
-  its return dead), which is stage V4; under R11 whether the response onto
+  its return dead), which the verdict of stage V4 judges from the answers of the
+  search, not `checkRules` (`docs/facts/verdict.md` V2, V3; corrected at commit
+  `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a`); under R11 whether the response onto
   `<b>/spawn` carries a guard (the first pass has none, C 6) and whether
   `<S>/end` waits for the exit of its instance; the other rules of the
   catalogue (R1 to R8, R10, R12 to R15) and the rules of FORMAT 14, which

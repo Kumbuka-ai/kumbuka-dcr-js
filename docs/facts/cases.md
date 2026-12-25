@@ -218,14 +218,19 @@ this stage. Code under `dcr-engine/src/kumbuka/`, tests under
   mistake of the input - a file not readable, the model refused (also a model
   without the Kumbuka root, which the run cannot take), the start refused, the
   case invalid or not of the layer `A`, or other arguments than `run`, a model
-  and a case; with exit 2 stdout is empty. The argument decides the model; the
+  and a case where the first is not `validate` (the second command,
+  `docs/facts/verdict.md` V9); with exit 2 stdout is empty, and for other
+  arguments the usage on stderr names both commands. The argument decides the model; the
   case's field `model` is named on stderr only where its file name differs from
   the argument's. yarn itself writes a line `Done in ...` on stdout unless it
   runs with `YARN_SILENT=1` (or `yarn --silent` in `dcr-engine/`).
 - **Source:** `caseCli.ts` `kumbukaDcr`; `caseFile.ts` `playCaseFiles`;
   `dcr-engine/scripts/kumbuka-dcr.ts`. Tests: `case-cli.test.ts` (exit 0, exit
   1, each mistake of the input with exit 2, the model of the argument, and the
-  script once as a process with exit 0 and 2).
+  script once as a process with exit 0 and 2). Corrected at commit
+  `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a`: the usage has a second line
+  for `validate`, and the test of the usage gives `check` instead of
+  `validate` as the wrong command.
 - **Spec:** BK 8, stage V2 ("CLI `kumbuka-dcr run <model.xml> <case.json>`
   printing the trace of section 7"); the order, point 4.
 
