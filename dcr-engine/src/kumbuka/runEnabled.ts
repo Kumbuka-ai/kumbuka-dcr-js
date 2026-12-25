@@ -11,7 +11,7 @@ import type { Instance, RunState } from "./runInstances";
 import { eventAddress, instanceOf, subIncluded, subOpen } from "./runInstances";
 import type { ResolvedRelation, RunIndex } from "./runIndex";
 import { isSubProcess, kumbukaId } from "./runIndex";
-import { assignment, raisedCounters, withinDomain } from "./runVariables";
+import { assignment, assignmentBeforeAct, raisedCounters, withinDomain } from "./runVariables";
 
 // "true", "false" or "undecided" for the guard of a relation, seen from an instance
 export function guardValue(index: RunIndex, state: RunState, from: string, relation: ResolvedRelation) {
@@ -69,15 +69,21 @@ export function spawnBeyondBound(index: RunIndex, state: RunState, instance: Ins
 
 // Executable in the current marking. The bounds are judged on what does not
 // depend on the values of the act: the counters raised whatever it gives, and
-// the spawns whose guard is not false now; approve and refuse, and spawns over
-// the values the act writes, are judged again when the act executes.
+// the spawns without a guard or whose guard is decided true over the values
+// the event will write (assignmentBeforeAct); a spawn whose guard is undecided
+// there depends on the act, does not count here and is judged by the act,
+// which counts the spawns whose guard holds over the values it has written.
+// Approve and refuse are judged by the act as well.
 export function executable(index: RunIndex, state: RunState, instance: Instance, event: string): boolean {
   if (instance.excluded || !instance.included.has(event)) return false;
   if (held(index, state, instance, event)) return false;
   for (const c of raisedCounters(index, state, instance.key, event, undefined)) if (!withinDomain(index, c.id, c.value)) return false;
-  const spawns = (index.effects.get(event) ?? []).filter(
-    (r) => r.kind === "spawn" && guardValue(index, state, instance.key, r).value !== false
-  );
+  const spawns = (index.effects.get(event) ?? []).filter((r) => {
+    if (r.kind !== "spawn") return false;
+    if (!r.guard) return true;
+    const decision = evaluateKumbukaGuardOverGaps(r.guard, assignmentBeforeAct(index, state, instance.key, event, r.guard));
+    return decision.ok && decision.value === true;
+  });
   return spawnBeyondBound(index, state, instance, spawns) === undefined;
 }
 

@@ -100,6 +100,21 @@ export function writeValues(index: RunIndex, state: RunState, from: string, even
   }
 }
 
+// The assignment a guard of an event's relation reads before the act is known:
+// the counters every execution raises with their new value; every other
+// variable the event writes, whose value the act gives (approve and refuse
+// included), as a gap; anything else with its value now.
+export function assignmentBeforeAct(index: RunIndex, state: RunState, from: string, event: string, guard: ParsedGuard): GuardAssignment {
+  const result = assignment(index, state, from, guard);
+  const raised = new Map(raisedCounters(index, state, from, event, undefined).map((c) => [c.id, c.value]));
+  for (const id of ownValue(index.graph.kumbuka.writes, event) ?? []) {
+    if (!Object.prototype.hasOwnProperty.call(guard.variables, id)) continue;
+    if (raised.has(id)) result[id] = raised.get(id)!;
+    else delete result[id];
+  }
+  return result;
+}
+
 // The assignment a guard reads, seen from an instance: an enum as the ordinal
 // of its key (FORMAT 5.3), a gap as no value.
 export function assignment(index: RunIndex, state: RunState, from: string, guard: ParsedGuard): GuardAssignment {
