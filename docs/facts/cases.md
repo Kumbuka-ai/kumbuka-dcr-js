@@ -238,15 +238,24 @@ this stage. Code under `dcr-engine/src/kumbuka/`, tests under
   each case of the layer `A` on its model (`model` relative to
   `design/process-corpus/v2/`), prints a line per case (green; a deviation with
   its first place; not layer A; an input error) with the number of fields not
-  measured, and the sums; it exits with 1 on a deviation or an input error. It
+  measured, and the sums; it exits with 1 on a deviation or an input error. A
+  case file or a model file that cannot be read (rights, a directory in its
+  place) is a row `input error` with the reason, and the other cases run on
+  (since stage V3, commit `bc94f48d4d12aa7ace62d2580fe46da3e2f5735d`; before,
+  the script ended without a row). It
   is no test and not part of CI, since the corpus is not copied into the fork.
   Measured at corpus commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`: 123
   cases, 123 of the layer `A`, 123 green, 0 deviations, 0 not layer A, 0 input
   errors, 236 fields not measured (122 `end.label`, 114
   `end.journalContains`); no case of the corpus has a field `trace`.
+  Measured again in stage V3 at the same corpus commit, with the same numbers.
 - **Source:** `dcr-engine/scripts/measure-cases.ts`, run as
   `yarn vite-node scripts/measure-cases.ts <spec checkout>` in `dcr-engine/`.
-  Guard: no test; the corpus is read where it lies, and the measurement is
-  repeated when the stage is accepted after C2.
+  Guard of the measurement: none, the corpus is read where it lies, and the
+  measurement is repeated when the stage is accepted after C2. Guard of the
+  unreadable file: `measure-cases.test.ts` "is a row input error with its
+  reason, the other cases run on, the exit is 1" (the script as a process on a
+  corpus in a temporary folder).
 - **Spec:** BK 8, stage V2 ("the corpus cases with `layers` `A` execute in the
-  fork with their predicted results"); the order, point 6.
+  fork with their predicted results"); the order, point 6; the order of stage
+  V3, point 4.

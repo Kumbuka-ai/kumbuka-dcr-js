@@ -258,7 +258,8 @@ Unless a fact names another, **Commit** is
   `profile-attribute`), a missing required attribute refuses (`profile-required`),
   a `type` other than `nesting` refuses (`profile-value`). The content of
   `k:process`, `k:admission`, `k:blocks`, `k:compute`, `k:clock`, `k:retries` and
-  of the `k:inputs` and `k:outputs` of a call is read past, not checked. This is no
+  of the `k:inputs` and `k:outputs` of a call is read past, not checked; of
+  `k:blocks` the graph notes only whether it holds an element (I8). This is no
   XSD validation: order and number of children and the types of values are not
   checked; that is step 2 of FORMAT 14, the kernel's and `check.py`'s.
 - **Source:** `dcr-engine/src/kumbuka/profile.ts`, `SPECS`, `checkProfile`.
@@ -286,12 +287,18 @@ Unless a fact names another, **Commit** is
   attributes of events (`k:id`, `k:class`, `k:label`), of nests and of sub-processes
   (`k:multiplicity`, `multiInstance`, `k:max`, `k:spawned-by`, `k:over`,
   `k:element`, `k:mode`) are kept in `kumbuka.events`, `kumbuka.nests`,
-  `kumbuka.subProcesses`. Identifiers of events, nests and sub-processes are unique
+  `kumbuka.subProcesses`. Since stage V3, `kumbuka.blocks` holds per model, by
+  its prefix (`""` for the main model), whether the root of the model holds a
+  `k:blocks` with at least one element; an absent and an empty `k:blocks` both
+  give `false`, and nothing else of it is read (commit
+  `142ce0ab25dce80aab915b34d1675c317b2a2f37`; the rule that reads it:
+  `docs/facts/rules.md` R-F4). Identifiers of events, nests and sub-processes are unique
   per model (`graph-id-duplicate`); an expression is named within its own graph; a
   relation, expression or marking that names what the model does not hold refuses
   (`graph-reference`).
 - **Source:** `dcr-engine/src/kumbuka/model.ts`, `readModel`, `place`,
-  `buildGraph`. Tests: `test/kumbuka/import-graph.test.ts`.
+  `buildGraph`. Tests: `test/kumbuka/import-graph.test.ts`; for `blocks`
+  `test/kumbuka/rules-imported.test.ts`.
 - **Spec:** FORMAT 5.1, 5.2, 5.4; M 4.4, 4.7.
 
 ## I9 Duplicate relations
@@ -444,7 +451,10 @@ Unless a fact names another, **Commit** is
   `python3 design/process-corpus/v2/hostile/make_large.py --out <dir>`: 561
   rows, 544 equal, 0 not equal, 17 not measured, 0 not present, exit 0; no
   row is read in mode `upstream`, in any folder, so no row depends on the
-  upstream path.
+  upstream path. Measured again in stage V3 at commit
+  `bc94f48d4d12aa7ace62d2580fe46da3e2f5735d`, at the same specification commit
+  and with the same output of `make_large.py`: the same 561 rows, 544 equal, 0
+  not equal, 17 not measured, 0 not present, exit 0.
 
   | Folder | Files | Equal | Not equal | Not measured | Not present |
   |---|---|---|---|---|---|
