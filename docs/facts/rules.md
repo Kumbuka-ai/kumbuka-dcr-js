@@ -31,8 +31,11 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   the portal ids the model document declares, `variable` by `k:name`. Each model
   of the document is checked on its own: the main model and every called model
   at each place the import put it, in the order the import placed them; per
-  model the rules in the order of `RULES`; per rule the declared relations and
-  the events in the order of the import. Relations are read with their nests
+  model the rules in the order of `RULES`; for R9, the imported graph, the
+  error region and the unhandled error the declared relations and the events
+  in the order of the import, for R11 the blocks in the order of their first
+  reading relation and per block the sub-conditions in their order (R-F3).
+  Relations are read with their nests
   resolved onto their members, and a declared relation gives at most one finding
   per rule. Two checks of one graph, and checks of two imports of one document,
   give the same list; the graph is only read. `importProcessModel` refuses
@@ -131,7 +134,11 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
 
 - **Statement:** One function, `errorName`, reads the step and the code of an
   error event from its `k:id`: `<s>/err/<c>` gives step `s` and code `c`,
-  `<b>/forced` gives step `b` and code `forced_exit`; the run
+  `<b>/forced` gives step `b` and code `forced_exit`. The step is never empty:
+  a `k:id` such as `/err/c` matches neither form, since FORMAT 10b admits a
+  `k:id` only with an identifier as its first segment; the import does not check
+  that pattern (`docs/facts/import.md` I13), and the rules report such an event
+  as wrongly named. The run
   (`docs/facts/execution.md` X14) and the rules use it both. An event of class
   `error` with another name is a finding of `rule-error-region`. Where the model
   holds a nest whose `k:id` is `<s>/region`, the error event stands in it,
@@ -151,13 +158,20 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   16.1 T6; corpus v2 README, "a step has a region nest only where it has
   companions"; the order, point 2 and reading r.
 
-## R-F6 The unhandled business error (reading s)
+## R-F6 The unhandled business error (readings s and t)
 
 - **Statement:** An event of class `error` is handled when at least one include
   (error tab) or spawn (catcher) without guard has it among its sources after
-  the resolution of nests, or when it stands in a called model whose call `b`
-  has, in the graph of the call event, an event `<b>/err/<c>` of class `error`
-  with the code `errorName` gives. Otherwise it is a finding. The event at the
+  the resolution of nests, or when it stands in a called model, carries no
+  include and no spawn at all (guarded or not, after the resolution of nests),
+  and its call `b` has, in the graph of the call event, an event `<b>/err/<c>`
+  of class `error` with the code `errorName` gives (reading t of the
+  commissioner). Otherwise it is a finding. Reason of reading t: the section
+  passes on only an error it does not handle itself (C 8), and the run leaves
+  the section only from an error event without include and spawn (X14); an
+  error event with guarded handlings alone stays in the section when the
+  guards are false, the error at the call is not executed, and the error is
+  unhandled. The finding names this reason (commit `{h}`). The event at the
   call is an error event of the calling model and is checked there in its turn.
   A called model is checked at each place of its call. An include or spawn with
   a guard is no handling. The run is not touched by this reading: it leaves a
@@ -167,10 +181,12 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   `rules-errors.test.ts`, describe "the unhandled business error" (accepted:
   rules-base.xml, rules-call.xml; refused: in the main model, only an include
   with a guard, a spawn with a guard, `<b>/forced` unhandled, a called error
-  without its error at the call, `s/forced` without `c/err/forced_exit`, an
+  without its error at the call, a called error whose only handling is an
+  include or a spawn with a guard although its call has the error, `s/forced` without `c/err/forced_exit`, an
   event of another class at the call, the error at the call unhandled).
 - **Spec:** C 8 ("Errors"), C 12 ("Unhandled: refused at putting into force");
-  M 8.2; FORMAT 10a (S15x), 16.1 T6; the order, point 2 and reading s.
+  M 8.2; FORMAT 10a (S15x), 16.1 T6; the order, point 2 and reading s; reading
+  t of the first round of review.
 
 ## R-F7 No duplicate spawn
 
@@ -228,10 +244,12 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   them (`G1.xml`, `G1-dead.xml`, `G1-deadlock.xml`, `G1-nosubsource.xml`,
   `G2.xml`) with 14 findings of `rule-r9`: in each the guarded spawn
   `c/check/1 =>> c/round` (in `G2.xml` ten times, `c00` to `c09`), whose source
-  stands in the round it spawns (the round of a checked step of the measurement
-  of 245.9, from before `b/spawn`); exit 1. The rule is not loosened for them;
-  whether these graphs are to keep the finding is a question of the order to
-  its commissioner. `measure-corpus` (with the output of `make_large.py`) and
+  stands in the round it spawns (the round of a checked step in the earlier
+  measurement graphs, written before the counters of M 4.4 and their own spawn
+  event); exit 1. These findings are right, and exit 1 is the right result at
+  this corpus commit: the rule stays as it is and `rule-r9` is not expected in
+  `measurement/`. They fall away when the specification rewrites these graphs to
+  the counters of M 4.4, with a spawn event outside the round. `measure-corpus` (with the output of `make_large.py`) and
   `measure-cases` measure as before: 561 rows, 544 equal, 0 not equal, 17 not
   measured; 123 cases, 123 green, 0 deviations.
 - **Source:** `dcr-engine/scripts/measure-rules.ts`, run as
