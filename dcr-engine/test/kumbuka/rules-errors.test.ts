@@ -108,6 +108,32 @@ describe("rules: the unhandled business error", () => {
     await expectFindings(xml, [{ rule: "rule-error-unhandled", model: "c__section:", event: "s/err/e1" }]);
   });
 
+  // reading t: s/err/e1 writes s.on and carries a handling only under the guard s.on;
+  // it does not leave the section, so c/err/e1 at the call does not handle it
+  const guarded = (handling: string, more: Array<[string, string]> = []) =>
+    edit(
+      CALL,
+      ['<expressions>\n            </expressions>', '<expressions><expression id="g1" value="s___on"/></expressions>'],
+      ['<variables>\n            </variables>', '<variables><variable id="s___on" k:name="s.on" k:domain="bool"/></variables>'],
+      ['<writeAccesses>\n              </writeAccesses>', '<writeAccesses><writeAccess variableId="s___on" eventId="s__err__e1"/></writeAccesses>'],
+      ...more,
+      [handling.startsWith("<include") ? "<includes>\n            </includes>" : "<spawns>\n            </spawns>", handling]
+    );
+
+  it("refuses an error of a called model whose only handling is an include with a guard, although its call has c/err/e1", async () => {
+    const xml = guarded('<includes><include sourceId="s__err__e1" targetId="s__tab__e1" expressionId="g1"/></includes>', [
+      ['<event id="fertig" k:id="fertig" k:class="platform"/>', '<event id="fertig" k:id="fertig" k:class="platform"/><event id="s__tab__e1" k:id="s/tab/e1" k:class="activity"/>'],
+    ]);
+    await expectFindings(xml, [{ rule: "rule-error-unhandled", model: "c__section:", event: "s/err/e1" }]);
+  });
+
+  it("refuses an error of a called model whose only handling is a spawn with a guard, although its call has c/err/e1", async () => {
+    const xml = guarded('<spawns><spawn sourceId="s__err__e1" targetId="s__catch" expressionId="g1"/></spawns>', [
+      ['<subProcesses>\n            </subProcesses>', '<subProcesses><subProcess id="s__catch" k:id="s/catch" k:multiplicity="catch"/></subProcesses>'],
+    ]);
+    await expectFindings(xml, [{ rule: "rule-error-unhandled", model: "c__section:", event: "s/err/e1" }]);
+  });
+
   it("checks the error event at the call in its turn: unhandled there, it is refused at the call", async () => {
     const xml = edit(CALL, ['<include sourceId="c__err__e1" targetId="c__tab"/>', ""]);
     await expectFindings(xml, [{ rule: "rule-error-unhandled", model: "", event: "c/err/e1" }]);

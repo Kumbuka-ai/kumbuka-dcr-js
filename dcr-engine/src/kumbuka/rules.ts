@@ -15,7 +15,10 @@
 // the model document declares them; a declared relation gives at most one
 // finding per rule. Every finding is collected, in a fixed order: the models in
 // the order the import placed them, per model the rules in the order of
-// RULES, per rule the relations and events in the order of the import.
+// RULES; for R9, the imported graph, the error region and the unhandled error
+// the relations and events in the order of the import, for R11 the blocks in
+// the order of their first reading relation and per block the sub-conditions
+// in their order.
 
 import { errorName } from "./errorEvent";
 import { ownValue } from "./guards";
@@ -218,17 +221,25 @@ export function checkRules(graph: KumbukaGraph): RuleFinding[] {
     }
 
     // the unhandled business error (C 8, C 12; M 8.2; FORMAT 16.1 T6; reading
-    // s): an error event is handled by an include (error tab) or a spawn
+    // s, t): an error event is handled by an include (error tab) or a spawn
     // (catcher) without guard, or, in a called model, by its error at the call
+    // when it carries no include and no spawn at all, guarded or not: only
+    // then does it leave the section (runExecute.ts, leavesSection)
     for (const e of events) {
       if (k.events[e].class !== "error") continue;
-      const handled = relations.some(
-        (r) => (r.kind === "include" || r.kind === "spawn") && r.guard === undefined && resolve(r.source).includes(e)
-      );
-      if (handled) continue;
+      const handlings = relations.filter((r) => (r.kind === "include" || r.kind === "spawn") && resolve(r.source).includes(e));
+      if (handlings.some((r) => r.guard === undefined)) continue;
       const name = errorName(kid(e));
       if (model === "" || name === null) {
         push("rule-error-unhandled", `the error event ${kid(e)} carries no include and no spawn without guard`, { event: kid(e) });
+        continue;
+      }
+      if (handlings.length) {
+        push(
+          "rule-error-unhandled",
+          `the error event ${kid(e)} carries only an include or spawn with a guard, so it does not leave the section to the error at its call`,
+          { event: kid(e) }
+        );
         continue;
       }
       const call = k.subProcesses[model.slice(0, -1)].call!.event;
