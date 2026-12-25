@@ -248,11 +248,13 @@ An entry has these fields:
   markings of the runs of the fork (DCR graphs with nesting, spawned
   sub-processes and data) with these abstractions: of the executable events only
   those someone may perform happen (a platform event and an error event of a
-  reserved code when pending, an activity when pending or not yet executed, a
-  clock, external, control or call event and any other error event while
-  executable), in any order and at any time, so that times, the fixpoint of the
-  platform events, admission and scheduling are absent; a value an act writes and a start
-  value are a free choice within the domain of the variable; a distribution is
+  reserved code when pending, an activity when pending or not yet executed, the
+  error event of another code of an activity while that activity may be
+  performed and that of a call only in the act on the error in the section, a
+  clock, external, control or call event, and an error event whose step stands
+  in no event of its graph, while executable), in any order and at any time,
+  so that times, the fixpoint of the platform events, admission and scheduling
+  are absent; a value an act writes and a start value are a free choice within the domain of the variable; a distribution is
   explored with zero, one and two instances, and every counter of a
   distribution read outside the next-element guard is a free choice within its
   domain; a sub-process without `k:max` outside a distribution is unfolded up to
@@ -291,4 +293,4 @@ An entry has these fields:
   `dcr-engine/test/kumbuka/search-answers.test.ts`, `search-classes.test.ts`,
   `search-distribution.test.ts`, `search-free-write.test.ts`,
   `search-spawn.test.ts`, `search-limits.test.ts`, `search-open-test.test.ts`.
-- **Commit:** `9d0d2219da6074b1551e8ff6b56b4c21e3d6cc72`.
+- **Commit:** `2c0efaa2713cd9eb69f2d0ba660f51abe7d66002`.

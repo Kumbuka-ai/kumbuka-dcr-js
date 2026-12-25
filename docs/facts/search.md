@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about the search over the runs of an imported Kumbuka model (stage V4,
 first part; fork specification section 3, E5). Format: `docs/facts/README.md`.
-**Commit** of every fact: `9d0d2219da6074b1551e8ff6b56b4c21e3d6cc72`.
+**Commit** of every fact: `2c0efaa2713cd9eb69f2d0ba660f51abe7d66002`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, "the
@@ -190,31 +190,50 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   - `activity`: where pending (a task), or not yet executed in its instance
     (offered as optional); not where it is executed and not pending again (M
     7.2: "gets no task");
-  - every other class (`clock`, `external`, `control`, `call`, `error` with
-    another code) and an event without a class: while executable (M 5.3; M
-    11.3: clock and external events happen at any time while executable).
+  - `error` with another code, of the form `<s>/err/<c>` (`errorName`):
+    delivered by the act on its step (M 5.3, row `error`: "the
+    act that delivers the declared business error of its step"; C 12: the
+    error event is "performed only by the act that delivers the declared
+    business error"). The step is the event of `k:id` `<s>` in the same graph
+    (`index.ids` of the container), so in the same instance. Where the step is
+    a call (an event a called model hangs on, `kumbuka.calls`): never as an act
+    of its own; it happens only in the act on the error in the section that
+    leaves it (M 5.2; C 8 "Errors": "one execution"). Where the step is an
+    `activity`: only while the step may be performed itself, executable and
+    pending or not yet executed (M 7.2). Where there is no such event, or it is
+    a sub-process or of another class: while executable, which is the safe side
+    (the search then explores more runs, never fewer);
+  - every other class (`clock`, `external`, `control`, `call`) and an event
+    without a class: while executable (M 5.3; M 11.3: clock and external events
+    happen at any time while executable).
 
   This one set is used everywhere: the steps from a state (S1); a deadlock is a
   state found in which the run has not ended (`docs/facts/execution.md` X15)
   and no address is performable, and every one found is reported with its
   trace; an event of the model document (an atomic event, by its portal
   identifier, with the prefix of its model and its `k:id`) is reachable where an
-  instance address of it is performable in a state found, and dead where the
-  search is complete and it is reachable in none; a state that is no deadlock,
+  instance address of it is performable in a state found, or where an accepted
+  act executes it with the event acted on because an error leaves a section
+  (`leavesSection`, `docs/facts/execution.md` X14; the error at the call is
+  reached with that act as the last of its trace), and dead where the search is
+  complete and it is reachable in none; a state that is no deadlock,
   in which addresses are performable but every act the search gives on them is
   refused (an undecided guard on an effect, `docs/facts/execution.md` X12), is
   reported as `stuck` with its trace, and `deadlockFree` says nothing of such
   states. An accepting marking is reachable where a state found has ended. The
-  acts of an error that leaves a section (`docs/facts/execution.md` X14) follow
-  the act on the event performed, as the run executes them. The run itself is
+  run itself is
   unchanged: an address the search does not perform is still executable and
   accepted by `actKumbukaRun`. The search does not call `checkRules`: its rule
   findings stand beside the answers, and none of them suppresses the search.
 - **Source:** `searchPerformable.ts` `performable`, `performableAddresses`,
   `RESERVED_CODES`; `search.ts` `searchKumbukaModel`; `searchTypes.ts`
   `SearchAnswers`. Tests: `search-classes.test.ts` (one test per class: a
-  platform event not pending and pending, the two reserved codes, another error
-  code, an optional and an executed activity, clock and external);
+  platform event not pending and pending, the two reserved codes, an error whose
+  step stands in no event of its graph, an optional and an executed activity,
+  clock and external); `search-errors.test.ts` (the error at a call reached
+  through the section, dead where the section handles it, a section that can
+  never end; the error of an activity while the step is open, again once it is
+  pending again);
   `search-distribution.test.ts` "reports the deadlock of a body that can never
   end, with a trace that replays", "reports no deadlock for the same graph whose
   body can end"; `search-answers.test.ts` "finds no deadlock in a, b with pre(a,
@@ -222,7 +241,8 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   deadlock the condition b -> a adds, in the initial state: a and b dead, no
   accepting marking", "is no deadlock where an address is executable, and is
   reported as stuck".
-- **Spec:** M 2, 5.3, 5.5, 5.6, 7.1, 7.2, 11.1, 11.3; C 12; the order, reading y
+- **Spec:** M 2, 5.2, 5.3, 5.5, 5.6, 7.1, 7.2, 11.1, 11.3; C 8 "Errors", C 12;
+  the order, reading y
   as its commissioner corrected it, and reading n.
 
 ## S8 Witness traces and their replay
@@ -230,22 +250,26 @@ its commissioner (reading y in the wording of its correction, S7). Code under
 - **Statement:** A witness trace holds the start values and the acts (instance
   address and values, as `actKumbukaRun` takes them) from the start to the state
   an answer is about; for an event up to the first state in which it is
-  performable (S7), with the first accepted act on it there as the last act where one
-  is accepted (`acted`). A trace whose path rests on a free reading of S4 holds
+  performable (S7), with the first accepted act on it there as the last act
+  where one is accepted (`acted`); for an event an accepted act executes with
+  it where an error leaves a section, up to and including that act (`acted`). A trace whose path rests on a free reading of S4 holds
   the assumptions and is marked `replayable: false`; every other trace is
   marked `replayable: true`. `replayWitness(graph, witness, claim)` plays a
   trace with `startKumbukaRun` and `actKumbukaRun`: each act must be accepted,
   and the end state must be the one claimed, read through the performable
   addresses of S7 (a deadlock: not ended and no performable address; accepting:
-  ended; an event: the last act on it, or a performable address of it; stuck:
+  ended; an event: the last act on it, or the last act executing it with the
+  event acted on where an error leaves a section, read in the state before
+  that act (`leavesSection`), or a performable address of it; stuck:
   not ended, a performable address, and no act the search gives on one
   accepted). It does not play a trace with assumptions.
 - **Source:** `search.ts` `witness`; `searchWitness.ts` `replayWitness`. Tests:
   `search-answers.test.ts` "checks the state the trace ends in, not only that
   every act is accepted"; `search-classes.test.ts` "the replay rejects a
   deadlock claimed where an address may still be performed, and takes it after
-  the act"; every trace of every search test through
-  `replaysAll` of `search-helpers.ts`.
+  the act"; `search-errors.test.ts` "the replay rejects the claim where the
+  last act does not execute the error at the call"; every trace of every
+  search test through `replaysAll` of `search-helpers.ts`.
 - **Spec:** M 11.1, 11.3; the order, point 3.
 
 ## S9 The open test with an empty positive part
