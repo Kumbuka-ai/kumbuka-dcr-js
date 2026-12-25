@@ -27,7 +27,9 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   `actKumbukaRun` accepts on the performable addresses there (S7: those of the
   addresses `executableAddresses` gives that someone may perform), with the
   values of S3. The runs the search explores are therefore some of the runs of
-  the fork. Executability, the effects of an act, the end of a run and the
+  the fork, except where a counter of a distribution is read freely (S4): there
+  the guard reads a shadow instead, and a trace that rests on such a reading
+  carries its assumptions and is marked not replayable (S8). Executability, the effects of an act, the end of a run and the
   bounds of instances and counters are those of the run; the search evaluates
   no relation and no guard itself. It reads the run through
   `startKumbukaRun`, `actKumbukaRun`, `executableAddresses`, `parseAddress`,

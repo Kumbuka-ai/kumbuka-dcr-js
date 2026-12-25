@@ -12,7 +12,8 @@
 // Measured: every *.xml that is no *.canonical.xml of
 // design/process-corpus/v2/measurement/, with the default limits.
 //
-// Exit: 1 when a file cannot be read or its import fails, 2 when the folder is
+// Exit: 1 when a file cannot be read, its import fails or it is imported in
+// mode upstream, 2 when the folder is
 // missing or holds no file to measure, else 0; the answers decide nothing.
 //
 // Usage, from dcr-engine/: yarn measure-search <spec checkout>

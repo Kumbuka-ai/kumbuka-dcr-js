@@ -269,7 +269,9 @@ An entry has these fields:
   distribution (after the collector) it may report as reachable what no real
   list produces, which its witness trace marks with the assumptions it rests on.
   The reduction of an `int` domain to representatives is exact for the answers
-  (`docs/facts/search.md` S5). Two departures from what a model check of the
+  where every comparison reads the variable alone, or the domain has at most 64
+  values; otherwise the search reports the limit `values` (`docs/facts/search.md`
+  S5). Two departures from what a model check of the
   whole state space would give: the search holds at most two instances of a
   distribution, which M 11.3 grounds in rule R9 and the free readings, and
   reports the limit `instances` where a third would arise; and one free value of a counter serves every instance that reads it
