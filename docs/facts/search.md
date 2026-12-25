@@ -7,15 +7,16 @@ SPDX-License-Identifier: MIT
 
 Facts about the search over the runs of an imported Kumbuka model (stage V4,
 first part; fork specification section 3, E5). Format: `docs/facts/README.md`.
-**Commit** of every fact: `ad735d0d60466c46153edfcf48a0a45c62a6ecc2`.
+**Commit** of every fact: `9d0d2219da6074b1551e8ff6b56b4c21e3d6cc72`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, "the
 fork specification" `concept-validator-fork-kumbuka-dcr-js.md`, all of the
 specification at commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`; "the order"
 is the build order of this stage, whose readings u to z and aa are decisions of
-its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
-`searchModel.ts`, `searchWitness.ts`, `searchTypes.ts`), tests under
+its commissioner (reading y in the wording of its correction, S7). Code under
+`dcr-engine/src/kumbuka/` (`search.ts`, `searchModel.ts`, `searchPerformable.ts`,
+`searchWitness.ts`, `searchTypes.ts`), tests under
 `dcr-engine/test/kumbuka/` (`search-*.test.ts`, fixtures `search-*.xml`).
 
 ## S1 The states are the runs of the fork
@@ -23,17 +24,20 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
 - **Statement:** `searchKumbukaModel(graph, options?)` searches an imported
   Kumbuka graph breadth first. A state is the state of a run of the fork
   (`docs/facts/execution.md` X1); the steps from a state are the acts
-  `actKumbukaRun` accepts on the addresses `executableAddresses` gives there,
-  with the values of S3. Executability, the effects of an act, the end of a run
-  and the bounds of instances and counters are those of the run; the search
-  evaluates no relation and no guard itself. It reads the run through
+  `actKumbukaRun` accepts on the performable addresses there (S7: those of the
+  addresses `executableAddresses` gives that someone may perform), with the
+  values of S3. The runs the search explores are therefore some of the runs of
+  the fork. Executability, the effects of an act, the end of a run and the
+  bounds of instances and counters are those of the run; the search evaluates
+  no relation and no guard itself. It reads the run through
   `startKumbukaRun`, `actKumbukaRun`, `executableAddresses`, `parseAddress`,
   `holder`, `cloneState` and `leavesSection`; `leavesSection` of
   `runExecute.ts` was exported for it without a change of its body. Two states
   are one where every instance has the same marking, children and variables
   (`stateKey`), the shadows of S4 left out. A graph is searched as the import
   gives it, called models in their sections included.
-- **Source:** `search.ts` `searchKumbukaModel`, `stateKey`. Tests: every test of
+- **Source:** `search.ts` `searchKumbukaModel`, `stateKey`; `searchPerformable.ts`
+  `performableAddresses`. Tests: every test of
   `search-*.test.ts`; `search-answers.test.ts` "searches the section with the
   graph of the called model: its events reachable, the traces replay".
 - **Spec:** M 11.1; the order, point 1 and reading u.
@@ -78,10 +82,12 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
   `sys.<block>.started`, `completed` and `length` of the same model.
   - `length` is given by an act only as 0, 1 or 2, those within its domain.
   - The search holds at most two instances of a distribution per enclosing
-    instance: a state with a third is not explored and makes the result no
-    less complete. `<block>/spawn` carries no guard (C 7) and is executable at
-    any time in the profile `graph`, so `length` alone does not bound the
-    instances.
+    instance. With `length` at most 2, the next-element guard and `<block>/spawn`
+    performed only when pending (S7), no third instance arises; where a state
+    with a third is reached, something else drives the spawning and M 11.3 no
+    longer grounds zero, one and two instances: the state is not explored and
+    the result is incomplete with the limit `instances` (S10). The instance
+    limit of S6 does not apply to a distribution.
   - The next-element guard, a guard of exactly the form
     `sys.<block>.started < sys.<block>.length` of one distribution, reads the
     counters as they are.
@@ -92,7 +98,7 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
     effect of the event acted on, or of a condition or milestone into it, takes
     every value of S5 for that act; the shadows of all conditions and milestones
     take every combination of values when the search asks a state for its
-    executable addresses and for a deadlock.
+    performable addresses and for a deadlock.
   - A reading whose value differs from the value the run holds there (in a
     condition or milestone before the act, in an effect after the act has
     written) is an assumption of the witness trace: act, `k:name` of the counter,
@@ -107,7 +113,10 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
   `DISTRIBUTION_LENGTHS`, `DISTRIBUTION_INSTANCES`; `search.ts` `withShadows`,
   `deviations`, `third`. Tests: `search-distribution.test.ts` "reaches the end
   with zero, one and two instances, never holds a third, and gives sys.v.length
-  0, 1 and 2 only" (k:max 3, domain of `length` 0 to 3); "reports both
+  0, 1 and 2 only" (k:max 3, domain of `length` 0 to 3); "explores a
+  distribution without k:max with zero, one and two instances, completely,
+  whatever the instance limit"; "makes the result incomplete where something
+  other than the next element spawns it"; "reports both
   deadlocks, w1 through sys.v.length = 3 and w2 through sys.v.length = 2, with
   the readings as assumptions"; "reads a counter in a condition and a milestone
   freely as well, before the opening has written it", "reports the limit
@@ -130,8 +139,8 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
   guard (`runVariables.ts` `assignment`; `raisedCounters` reads the counters and
   the `enum` `<k:id>.value` of a vote, `resolveValues` checks the domain), so
   every value of an interval gives the same acts, the same executability and the
-  same end, and the answers of S7 are those of the whole domain. Values of one interval that the search does not
-  take give states it does not hold; the number of states is smaller than with
+  same end, and the answers of S7 are those of the whole domain. Values of one
+  interval that the search does not take give states it does not hold; the number of states is smaller than with
   the whole domain. A variable no guard reads is searched with its two bounds.
   Where a comparison reads the variable beside another one, the whole domain up
   to 64 values (`FULL_DOMAIN_LIMIT`) is searched, and a larger one with the
@@ -147,58 +156,93 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
 
 - **Statement:** A spawn acts as the run makes it act, so a sub-process with
   `k:max` is unfolded up to `k:max` and a section up to one instance
-  (`docs/facts/execution.md` X8). A sub-process without `k:max` is unfolded up to
-  the instance limit per enclosing instance, by default 3
+  (`docs/facts/execution.md` X8). A sub-process without `k:max` outside a
+  distribution is unfolded up to the instance limit per enclosing instance, by
+  default 3
   (`DEFAULT_INSTANCE_LIMIT`, option `instanceLimit`); a state beyond it is not
-  explored and the result is incomplete with the limit `instances`.
+  explored and the result is incomplete with the limit `instances`. A
+  distribution is bounded by S4, not by this limit.
 - **Source:** `search.ts` `beyond`, `DEFAULT_INSTANCE_LIMIT`. Tests:
   `search-spawn.test.ts` "reports the deadlock of two instances of s with k:max
   2", "reports no deadlock with k:max 1"; `search-limits.test.ts` "ends for a
   sub-process without k:max, incomplete with the instance limit, z
   undetermined", "holds as many instances of it as the limit says, 3 by
-  default".
+  default"; `search-distribution.test.ts` "explores a distribution without
+  k:max with zero, one and two instances, completely, whatever the instance
+  limit".
 - **Spec:** M 11.1; C R8; the order, reading x.
 
-## S7 The answers
+## S7 The performable addresses and the answers
 
-- **Statement:** A deadlock is a state found in which the run has not ended
-  (`docs/facts/execution.md` X15) and no address is executable; every one found
-  is reported with its trace. An accepting marking is reachable where a state
-  found has ended. An event of the model document (an atomic event, by its
-  portal identifier, with the prefix of its model and its `k:id`; platform
-  events included) is reachable where an instance address of it is executable in
-  a state found, and dead where the search is complete and it is reachable in
-  none. Beside these, a state that is no deadlock, in which addresses are
-  executable but every act the search gives is refused (an undecided guard on an
-  effect, `docs/facts/execution.md` X12), is reported as `stuck` with its trace;
-  `deadlockFree` is about deadlocks alone and says nothing of such states.
-  The search does not call `checkRules`: its rule findings stand beside the
-  answers, and none of them suppresses the search.
-- **Source:** `search.ts` `searchKumbukaModel`; `searchTypes.ts` `SearchAnswers`.
-  Tests: `search-answers.test.ts` "finds no deadlock in a, b with pre(a, b): a and
-  b reachable, z dead, an accepting marking reachable", "finds the deadlock the
-  condition b -> a adds, in the initial state: a and b dead, no accepting
-  marking", "is no deadlock where an address is executable, and is reported as
-  stuck".
-- **Spec:** M 11.1, 5.5, 5.6; the order, reading y and reading n.
+- **Statement:** The search considers, of the executable addresses of a state,
+  only the performable ones, decided by the `k:class` of the event in
+  `searchPerformable.ts` `performable`:
+  - `platform`: only where the event is pending in its instance (M 2: "Due
+    means executable and pending"; M 5.3: the engine performs it when due; M
+    7.1);
+  - `error` with a reserved code, `forced_exit` or `deadline_expired` as
+    `errorName` (`errorEvent.ts`) reads it from the `k:id` (`<b>/forced`,
+    `<b>/err/deadline_expired`, and an error at a call `<b>/err/forced_exit`):
+    likewise only where pending (M 5.3, 7.1: these count as platform events; C
+    12 "Reserved codes");
+  - `activity`: where pending (a task), or not yet executed in its instance
+    (offered as optional); not where it is executed and not pending again (M
+    7.2: "gets no task");
+  - every other class (`clock`, `external`, `control`, `call`, `error` with
+    another code) and an event without a class: while executable (M 5.3; M
+    11.3: clock and external events happen at any time while executable).
+
+  This one set is used everywhere: the steps from a state (S1); a deadlock is a
+  state found in which the run has not ended (`docs/facts/execution.md` X15)
+  and no address is performable, and every one found is reported with its
+  trace; an event of the model document (an atomic event, by its portal
+  identifier, with the prefix of its model and its `k:id`) is reachable where an
+  instance address of it is performable in a state found, and dead where the
+  search is complete and it is reachable in none; a state that is no deadlock,
+  in which addresses are performable but every act the search gives on them is
+  refused (an undecided guard on an effect, `docs/facts/execution.md` X12), is
+  reported as `stuck` with its trace, and `deadlockFree` says nothing of such
+  states. An accepting marking is reachable where a state found has ended. The
+  acts of an error that leaves a section (`docs/facts/execution.md` X14) follow
+  the act on the event performed, as the run executes them. The run itself is
+  unchanged: an address the search does not perform is still executable and
+  accepted by `actKumbukaRun`. The search does not call `checkRules`: its rule
+  findings stand beside the answers, and none of them suppresses the search.
+- **Source:** `searchPerformable.ts` `performable`, `performableAddresses`,
+  `RESERVED_CODES`; `search.ts` `searchKumbukaModel`; `searchTypes.ts`
+  `SearchAnswers`. Tests: `search-classes.test.ts` (one test per class: a
+  platform event not pending and pending, the two reserved codes, another error
+  code, an optional and an executed activity, clock and external);
+  `search-distribution.test.ts` "reports the deadlock of a body that can never
+  end, with a trace that replays", "reports no deadlock for the same graph whose
+  body can end"; `search-answers.test.ts` "finds no deadlock in a, b with pre(a,
+  b): a and b reachable, z dead, an accepting marking reachable", "finds the
+  deadlock the condition b -> a adds, in the initial state: a and b dead, no
+  accepting marking", "is no deadlock where an address is executable, and is
+  reported as stuck".
+- **Spec:** M 2, 5.3, 5.5, 5.6, 7.1, 7.2, 11.1, 11.3; C 12; the order, reading y
+  as its commissioner corrected it, and reading n.
 
 ## S8 Witness traces and their replay
 
 - **Statement:** A witness trace holds the start values and the acts (instance
   address and values, as `actKumbukaRun` takes them) from the start to the state
   an answer is about; for an event up to the first state in which it is
-  executable, with the first accepted act on it there as the last act where one
+  performable (S7), with the first accepted act on it there as the last act where one
   is accepted (`acted`). A trace whose path rests on a free reading of S4 holds
   the assumptions and is marked `replayable: false`; every other trace is
   marked `replayable: true`. `replayWitness(graph, witness, claim)` plays a
   trace with `startKumbukaRun` and `actKumbukaRun`: each act must be accepted,
-  and the end state must be the one claimed (a deadlock: not ended and no
-  executable address; accepting: ended; an event: the last act on it, or an
-  executable address of it; stuck: not ended, an executable address, and no act
-  the search gives accepted). It does not play a trace with assumptions.
+  and the end state must be the one claimed, read through the performable
+  addresses of S7 (a deadlock: not ended and no performable address; accepting:
+  ended; an event: the last act on it, or a performable address of it; stuck:
+  not ended, a performable address, and no act the search gives on one
+  accepted). It does not play a trace with assumptions.
 - **Source:** `search.ts` `witness`; `searchWitness.ts` `replayWitness`. Tests:
   `search-answers.test.ts` "checks the state the trace ends in, not only that
-  every act is accepted"; every trace of every search test through
+  every act is accepted"; `search-classes.test.ts` "the replay rejects a
+  deadlock claimed where an address may still be performed, and takes it after
+  the act"; every trace of every search test through
   `replaysAll` of `search-helpers.ts`.
 - **Spec:** M 11.1, 11.3; the order, point 3.
 
@@ -221,7 +265,8 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
 - **Statement:** The search holds at most the state limit of states, by default
   50000 (`DEFAULT_STATE_LIMIT`, option `stateLimit`); a new state beyond it is
   dropped, the states held are still expanded, and the result has the limit
-  `states`. The other limits are `instances` (S6), `values` (S5) and
+  `states`. The other limits are `instances` (S6, and a third instance of a
+  distribution, S4), `values` (S5) and
   `free-reading` (S4). `complete` is true exactly where no limit was reached.
   Where it is false, the deadlocks, the reachable events and an accepting
   marking that were found are reported with their traces; `deadlockFree`,
@@ -238,13 +283,13 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
 
 - **Statement:** The initial states are taken in the order of the declared
   input variables and of their values; a state is expanded in the order the
-  breadth-first search found it; its acts in the order of the sorted executable
+  breadth-first search found it; its acts in the order of the sorted performable
   addresses, then of the values of the shadows, then of the values of the act.
   A state is taken from the first state that reaches it, and of the acts from
   there that reach it, from the one with the fewest assumptions, the first of
   those. So the same graph gives the same result and the same traces, and the
-  trace to a state has the fewest acts any path to it has. Names from the document are looked up
-  only in `Map`s and through own properties (`docs/facts/import.md` I13).
+  trace to a state has the fewest acts any path to it has. Names from the
+  document are looked up only in `Map`s and through own properties (`docs/facts/import.md` I13).
 - **Source:** `search.ts` `searchKumbukaModel`, `byDeviations`. Tests:
   `search-answers.test.ts` "gives the same result and the same witness traces
   for the same model searched twice", "is not brought down by events and
@@ -275,8 +320,10 @@ its commissioner. Code under `dcr-engine/src/kumbuka/` (`search.ts`,
 
 - **Statement:** This stage builds no command line `kumbuka-dcr validate`, no
   JSON verdict, no refusal of dead calls (FORMAT 16.1 T6) and no measurement over
-  `models/` against `search` expectations. The search knows no time, clock or
-  deadline, no admission and no scheduling; a clock or platform event is an act
-  like any other (M 11.3).
+  `models/` against `search` expectations. The search knows no time, no clock
+  and no concrete deadline, no admission and no scheduling: a clock or external
+  event happens at any time while executable, a platform event whenever it is
+  due, in any order with the other performable addresses, not in the fixpoint
+  of M 7.1 (M 11.3).
 - **Source:** the absence of these in `dcr-engine/src/kumbuka/`. No test.
 - **Spec:** M 11.3; the order, section "Grenze".
