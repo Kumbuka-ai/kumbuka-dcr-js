@@ -4,15 +4,16 @@
 // The search over the runs of an imported Kumbuka model (M 11.1, 11.3; fork
 // specification E5; reading u of the order of stage V4): a breadth-first search
 // whose states are the states of a run of the fork and whose steps are the acts
-// the run accepts, on the executable addresses, with the values of searchModel.
-// It evaluates no relation itself: executability, acts and the end of a run are
-// those of startKumbukaRun, actKumbukaRun and executableAddresses. Answers:
+// the run accepts on the performable addresses (searchPerformable.ts: the
+// executable ones someone may perform, reading y), with the values of
+// searchModel. It evaluates no relation itself: executability, acts and the end
+// of a run are those of startKumbukaRun, actKumbukaRun and executableAddresses.
+// Answers:
 // deadlocks, dead events, reachability of each event and of an accepting
 // marking, each with a shortest witness trace. Facts: docs/facts/search.md.
 
 import { ownRecord, ownValue } from "./guards";
 import { startKumbukaRun, actKumbukaRun } from "./run";
-import { executableAddresses } from "./runEnabled";
 import { leavesSection } from "./runExecute";
 import type { GraphId } from "./runIndex";
 import type { RunState } from "./runInstances";
@@ -22,6 +23,7 @@ import type { KumbukaRun, RunAct, RunValue, RunValues } from "./runTypes";
 import type { KumbukaGraph } from "./types";
 import type { SearchModel } from "./searchModel";
 import { combinations, DISTRIBUTION_INSTANCES, searchModel } from "./searchModel";
+import { performableAddresses } from "./searchPerformable";
 import type { Assumption, EventAnswer, SearchLimit, SearchOptions, SearchResult, Witness } from "./searchTypes";
 
 export const DEFAULT_STATE_LIMIT = 50000;
@@ -148,21 +150,25 @@ export function searchKumbukaModel(graph: KumbukaGraph, options: SearchOptions =
     admit({ run: result.run, start, parent: null, act: null, assumptions: [] });
   }
 
-  // a third instance of a distribution, which the search does not explore (M
-  // 11.3: zero, one and two instances stand for every number): `<b>/spawn`
-  // carries no guard and is executable at any time in the profile `graph`
+  // a third instance of a distribution, which the search does not explore: with
+  // `length` at most 2 and the next-element guard none arises, so where one
+  // does, something else drives the spawning and M 11.3 no longer grounds zero,
+  // one and two instances; the result is incomplete (limit `instances`)
   const third = (state: RunState) =>
     [...state.instances.values()].some((i) => [...i.children].some(([sub, list]) => model.distributions.has(sub) && list.length > DISTRIBUTION_INSTANCES));
   // the instances beyond the instance limit of a sub-process without k:max
+  // outside a distribution (reading x)
   const beyond = (state: RunState) =>
-    [...state.instances.values()].some((i) => [...i.children].some(([sub, list]) => !index.max.has(sub) && list.length > instanceLimit));
+    [...state.instances.values()].some((i) =>
+      [...i.children].some(([sub, list]) => !index.max.has(sub) && !model.distributions.has(sub) && list.length > instanceLimit)
+    );
 
   for (let head = 0; head < queue.length; head++) {
     const node = queue[head];
     const state = node.run.state;
     if (state.ended && accepting === undefined) accepting = witness(node);
 
-    // executability and deadlock under every value of the shadows conditions read
+    // the performable addresses and deadlock under every value of the shadows conditions read
     const sigmas = byDeviations(
       combinations(model.conditionShadows, model.choices).map((values) => ({
         values,
@@ -172,21 +178,21 @@ export function searchKumbukaModel(graph: KumbukaGraph, options: SearchOptions =
     const addresses = new Map<string, string>();
     let deadlock = false;
     for (const sigma of sigmas) {
-      const executable = executableAddresses(index, withShadows(state, sigma.values));
-      if (!state.ended && executable.length === 0 && !deadlock) {
+      const performing = performableAddresses(index, withShadows(state, sigma.values));
+      if (!state.ended && performing.length === 0 && !deadlock) {
         deadlock = true;
         deadlocks.push(witness(node, { assumptions: sigma.assumptions }));
       }
-      for (const address of executable) {
+      for (const address of performing) {
         if (addresses.has(address)) continue;
         const parsed = parseAddress(index, address);
-        if (!parsed.ok) throw new Error(`executable address ${address} does not resolve`);
+        if (!parsed.ok) throw new Error(`performable address ${address} does not resolve`);
         addresses.set(address, parsed.event);
         if (!reached.has(parsed.event)) reached.set(parsed.event, { witness: witness(node, { assumptions: sigma.assumptions }), acted: false, open: true });
       }
     }
 
-    // the acts: every executable address, every value of the shadows it reads
+    // the acts: every performable address, every value of the shadows it reads
     // and every combination of the values it gives; per new state the one with
     // the fewest assumptions
     const successors = new Map<string, { run: KumbukaRun; act: RunAct; assumptions: Omit<Assumption, "act">[] }>();
@@ -217,8 +223,7 @@ export function searchKumbukaModel(graph: KumbukaGraph, options: SearchOptions =
             r.witness = witness(node, { act, assumptions });
             r.acted = true;
           }
-          if (third(result.run.state)) continue;
-          if (beyond(result.run.state)) {
+          if (third(result.run.state) || beyond(result.run.state)) {
             limits.add("instances");
             continue;
           }

@@ -14,6 +14,7 @@ import type { KumbukaRun, RunAct, RunValue } from "./runTypes";
 import type { KumbukaGraph } from "./types";
 import { searchKumbukaModel } from "./search";
 import { combinations, searchModel } from "./searchModel";
+import { performableAddresses } from "./searchPerformable";
 import type { OpenTestResult, ReplayResult, SearchOptions, Witness, WitnessClaim } from "./searchTypes";
 
 const eventOf = (run: KumbukaRun, address: string) => {
@@ -22,11 +23,12 @@ const eventOf = (run: KumbukaRun, address: string) => {
 };
 
 // Plays the trace with startKumbukaRun and actKumbukaRun: every act must be
-// accepted, and the state reached must be the one claimed: a deadlock not ended
-// with no executable address; accepting ended; an event with its last act on
-// an address of the event (acted) or an executable address of it; stuck not
-// ended, no deadlock, and no act the search gives accepted. A trace with
-// assumptions is not played.
+// accepted, and the state reached must be the one claimed, read through the
+// performable addresses the search reads (searchPerformable.ts): a deadlock not
+// ended with no performable address; accepting ended; an event with its last
+// act on an address of the event (acted) or a performable address of it; stuck
+// not ended, a performable address, and no act the search gives on one
+// accepted. A trace with assumptions is not played.
 export function replayWitness(graph: KumbukaGraph, witness: Witness, claim: WitnessClaim): ReplayResult {
   if (witness.assumptions.length > 0)
     return { replayed: false, reason: "assumptions", message: "the trace rests on free readings of a distribution and does not replay" };
@@ -40,10 +42,11 @@ export function replayWitness(graph: KumbukaGraph, witness: Witness, claim: Witn
     run = result.run;
   }
   const view = viewKumbukaRun(run);
+  const performing = performableAddresses(run.index, run.state);
   const endState = (message: string): ReplayResult => ({ replayed: false, reason: "end-state", message });
   switch (claim.kind) {
     case "deadlock":
-      return !view.ended && view.executable.length === 0 ? { replayed: true } : endState("the run reached is no deadlock");
+      return !view.ended && performing.length === 0 ? { replayed: true } : endState("the run reached is no deadlock");
     case "accepting":
       return view.ended ? { replayed: true } : endState("the run reached has not ended");
     case "event": {
@@ -51,12 +54,12 @@ export function replayWitness(graph: KumbukaGraph, witness: Witness, claim: Witn
         const last = witness.acts[witness.acts.length - 1];
         return last !== undefined && eventOf(start.run, last.event) === claim.event ? { replayed: true } : endState(`the last act is not on ${claim.event}`);
       }
-      return view.executable.some((a) => eventOf(run, a) === claim.event) ? { replayed: true } : endState(`${claim.event} is not executable`);
+      return performing.some((a) => eventOf(run, a) === claim.event) ? { replayed: true } : endState(`${claim.event} is not performable`);
     }
     case "stuck": {
-      if (view.ended || view.executable.length === 0) return endState("the run reached is not stuck");
+      if (view.ended || performing.length === 0) return endState("the run reached is not stuck");
       const model = searchModel(graph);
-      for (const address of view.executable) {
+      for (const address of performing) {
         const event = eventOf(run, address)!;
         const writes = [...(ownValue(graph.kumbuka.writes, event) ?? [])].filter((v) => !run.index.counter.has(v));
         for (const values of combinations(writes, model.choices)) {

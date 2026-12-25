@@ -11,14 +11,15 @@ export interface SearchOptions {
   // the most states the search holds; the default is DEFAULT_STATE_LIMIT
   stateLimit?: number;
   // the most instances per enclosing instance of a sub-process without k:max
-  // (reading x); the default is DEFAULT_INSTANCE_LIMIT
+  // outside a distribution (reading x); the default is DEFAULT_INSTANCE_LIMIT
   instanceLimit?: number;
   // called once for every state the search holds, in the order it finds them
   onState?: (run: KumbukaRun) => void;
 }
 
 // A limit the search reached: `states` the state limit, `instances` the
-// instance limit of a sub-process without k:max, `values` a domain too large to
+// instance limit of a sub-process without k:max outside a distribution, or a
+// third instance of a distribution, `values` a domain too large to
 // be run through whole where no representatives are shown to suffice,
 // `free-reading` a free reading of a distribution counter in a condition or
 // milestone the search cannot give one value per instance (search.md).
@@ -57,7 +58,7 @@ export interface EventAnswer {
   id: string;
   reachable: Answer;
   // where reachable: the trace to the first state in which an instance address
-  // of the event is executable, with the first accepted act on it in that
+  // of the event is performable, with the first accepted act on it in that
   // state as its last act where one is accepted (`acted`)
   witness?: Witness;
   acted?: boolean;
@@ -67,7 +68,8 @@ export interface SearchAnswers {
   complete: boolean;
   limits: SearchLimit[];
   states: number;
-  // every state found in which the run has not ended and no address is executable
+  // every state found in which the run has not ended and no address is
+  // performable (searchPerformable.ts)
   deadlocks: Witness[];
   deadlockFree: Answer;
   events: EventAnswer[];
@@ -75,7 +77,7 @@ export interface SearchAnswers {
   // where the search is not complete
   deadEvents: string[];
   accepting: { reachable: Answer; witness?: Witness };
-  // states that are no deadlock, where addresses are executable but every act
+  // states that are no deadlock, where addresses are performable but every act
   // the search gives them is refused (an undecided guard on an effect, M 5.5)
   stuck: Witness[];
 }
