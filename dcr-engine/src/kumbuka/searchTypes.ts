@@ -59,7 +59,9 @@ export interface EventAnswer {
   reachable: Answer;
   // where reachable: the trace to the first state in which an instance address
   // of the event is performable, with the first accepted act on it in that
-  // state as its last act where one is accepted (`acted`)
+  // state as its last act where one is accepted (`acted`); for an event an
+  // accepted act executes with it where an error leaves a section, up to and
+  // including that act (`acted`)
   witness?: Witness;
   acted?: boolean;
 }

@@ -9,6 +9,7 @@
 
 import { ownRecord, ownValue } from "./guards";
 import { actKumbukaRun, startKumbukaRun, viewKumbukaRun } from "./run";
+import { leavesSection } from "./runExecute";
 import { parseAddress } from "./runInstances";
 import type { KumbukaRun, RunAct, RunValue } from "./runTypes";
 import type { KumbukaGraph } from "./types";
@@ -22,11 +23,24 @@ const eventOf = (run: KumbukaRun, address: string) => {
   return parsed.ok ? parsed.event : undefined;
 };
 
+// the events an act on `address` executes in `run`: its own, and each error at
+// a call it executes with it where an error leaves a section (M 5.2)
+function executedBy(run: KumbukaRun, address: string): string[] {
+  const parsed = parseAddress(run.index, address);
+  if (!parsed.ok) return [];
+  const events = [parsed.event];
+  for (let next = leavesSection(run.index, run.state, parsed.instance, parsed.event); next; next = leavesSection(run.index, run.state, next.key, next.event))
+    events.push(next.event);
+  return events;
+}
+
 // Plays the trace with startKumbukaRun and actKumbukaRun: every act must be
 // accepted, and the state reached must be the one claimed, read through the
 // performable addresses the search reads (searchPerformable.ts): a deadlock not
 // ended with no performable address; accepting ended; an event with its last
-// act on an address of the event (acted) or a performable address of it; stuck
+// act on an address of the event, or executing the event with it where an
+// error leaves a section, read in the state before that act (acted), or a
+// performable address of it; stuck
 // not ended, a performable address, and no act the search gives on one
 // accepted. A trace with assumptions is not played.
 export function replayWitness(graph: KumbukaGraph, witness: Witness, claim: WitnessClaim): ReplayResult {
@@ -35,10 +49,12 @@ export function replayWitness(graph: KumbukaGraph, witness: Witness, claim: Witn
   const start = startKumbukaRun(graph, witness.start);
   if (!start.ok) return { replayed: false, reason: "start-refused", message: start.findings.map((f) => f.message).join("; ") };
   let run = start.run;
+  let before = run;
   for (const [at, act] of witness.acts.entries()) {
     const result = actKumbukaRun(run, act);
     if (result.result !== "accepted")
       return { replayed: false, reason: "act-not-accepted", at, message: `${act.event}: ${result.message}` };
+    before = run;
     run = result.run;
   }
   const view = viewKumbukaRun(run);
@@ -52,7 +68,9 @@ export function replayWitness(graph: KumbukaGraph, witness: Witness, claim: Witn
     case "event": {
       if (claim.acted) {
         const last = witness.acts[witness.acts.length - 1];
-        return last !== undefined && eventOf(start.run, last.event) === claim.event ? { replayed: true } : endState(`the last act is not on ${claim.event}`);
+        return last !== undefined && executedBy(before, last.event).includes(claim.event)
+          ? { replayed: true }
+          : endState(`the last act does not execute ${claim.event}`);
       }
       return performing.some((a) => eventOf(run, a) === claim.event) ? { replayed: true } : endState(`${claim.event} is not performable`);
     }

@@ -218,10 +218,15 @@ export function searchKumbukaModel(graph: KumbukaGraph, options: SearchOptions =
             return deviations(model, model.conditionShadows.includes(s) ? state : result.run.state, value, () => readers.get(s)!);
           });
           clearShadows(result.run.state, model);
-          const r = reached.get(event);
-          if (r && r.open && (!r.acted || assumptions.length < r.witness.assumptions.length)) {
-            r.witness = witness(node, { act, assumptions });
-            r.acted = true;
+          // the event and every event the act executes with it where an error
+          // leaves a section (M 5.2) are reached with this act as the last
+          for (const c of chain) {
+            const r = reached.get(c.event);
+            if (r === undefined) reached.set(c.event, { witness: witness(node, { act, assumptions }), acted: true, open: true });
+            else if (r.open && (!r.acted || assumptions.length < r.witness.assumptions.length)) {
+              r.witness = witness(node, { act, assumptions });
+              r.acted = true;
+            }
           }
           if (third(result.run.state) || beyond(result.run.state)) {
             limits.add("instances");
