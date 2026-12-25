@@ -149,8 +149,9 @@ An entry has these fields:
   not excluded does not accept; excluding it excludes every instance with
   everything nested in it, and it can be spawned again. Unlike DCR with spawning,
   where the number of instances is unbounded, a sub-process with `k:max` has at
-  most that many instances per enclosing instance, and an event that would spawn
-  one more is not executable (M 14.1: every repetition is bounded); the counters
+  most that many instances per enclosing instance, and an event whose spawns in
+  one act, counted together, would go beyond it is not executable (M 14.1: every
+  repetition is bounded); the counters
   of a repeated sub-process, `started` (post) and `completed` (gap), are written
   by the events of the template and held by the instance in which the block
   stands (M 4.4, "Counting instances").
@@ -162,9 +163,10 @@ An entry has these fields:
   maximum, the addresses and the counters (M 4.3, 4.4, 14.1).
 - **Source:** `dcr-engine/src/kumbuka/runInstances.ts`, `runEnabled.ts`,
   `runExecute.ts`, `runIndex.ts`; tests `dcr-engine/test/kumbuka/run-loop.test.ts`,
-  `run-instances.test.ts`, `run-quorum.test.ts`; facts
+  `run-instances.test.ts`, `run-quorum.test.ts`, `run-bound.test.ts`; facts
   `docs/facts/execution.md` X2, X6 to X10.
-- **Commit:** `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
+- **Commit:** `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`; the count over all spawns of an act
+  `a59c91f2047ebaa3946ab086d0b9823ecaebdafc`.
 
 ### E3.2 Guarded relations in a run
 

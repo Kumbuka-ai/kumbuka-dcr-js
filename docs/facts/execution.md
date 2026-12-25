@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 
 Facts about how the fork executes an imported Kumbuka model (stage V2, part 1;
 fork specification section 3, E3). Format: `docs/facts/README.md`. **Commit** of
-every fact: `900db8e432ea2d60bd500874672b8a4dde0fe16d`.
+every fact: `a59c91f2047ebaa3946ab086d0b9823ecaebdafc`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, all of the
@@ -169,16 +169,29 @@ under `dcr-engine/test/kumbuka/`.
 - **Statement:** A sub-process with `k:max` has at most that many instances per
   enclosing instance, counted over every instance spawned there, excluded ones
   included (so the bound is the highest ordinal); a section
-  (`k:multiplicity="section"`) has the bound 1. An event that would spawn beyond
-  the bound is not executable. A sub-process without `k:max` has no bound.
+  (`k:multiplicity="section"`) has the bound 1. The spawns of one event are
+  counted together, per target sub-process and the instance they spawn into: an
+  event is not executable where the existing instances there plus all of its
+  spawns into that sub-process go beyond the bound, also where each spawn alone
+  would stay within it (two spawn relations of the event onto one sub-process,
+  for example one declared from the event and one from a nest holding it). A
+  sub-process without `k:max` has no bound.
   `k:max` is read with `Number`; the fork does not check its form (FORMAT 14 and
   the kernel do), and a value that is no number bounds every spawn to nothing.
   In the list of executable events the bound is judged for the spawns whose
-  guard is not false over the current values; an act judges it again for the
-  spawns it applies and is refused with `not_executable` where one goes beyond.
+  guard is not false over the current values; an act judges it again, before it
+  applies any of them, for the spawns whose guard holds over the values it has
+  written, and is refused with `not_executable` where they go beyond. Both use
+  the one count `spawnBeyondBound`, so the list and the act judge alike wherever
+  the guards do not depend on the values of the act.
 - **Source:** `runIndex.ts` `buildIndex` (`max`); `runEnabled.ts`
-  `spawnWithinBound`, `executable`; `runExecute.ts` `executeEvent`. Tests:
-  `run-loop.test.ts` "is at its bound after three passes ...".
+  `spawnBeyondBound`, `executable`; `runExecute.ts` `executeEvent`. Tests:
+  `run-bound.test.ts` "k:max 1, a spawn of s directly and one through the nest
+  holding the event: not executable, the act refused, nothing changed", "k:max 2,
+  the same two spawns: executable, the act spawns s[1] and s[2]", "k:max 1
+  without any counter: one spawn of t executable, the second not";
+  `run-loop.test.ts` "is at its bound after three passes ..." (bound and counter
+  domain together).
 - **Spec:** M 4.3 ("bounded by the maximum the template declares"), C 0 R8; the
   order, point 4.
 
@@ -299,7 +312,10 @@ under `dcr-engine/test/kumbuka/`.
   and their canonical files) import and start; all 24 files of
   `v2/measurement/` import, 6 start (`G0*`), and the 18 files `G1*` and `G2*` are
   refused with `start-system-variable` alone, for `sys.l.passes` and
-  `sys.c.reworks` (in `G2*` for each prefix `c00/` to `c09/`).
+  `sys.c.reworks` (in `G2*` for each prefix `c00/` to `c09/`). This refusal is the
+  intended result: the run supports the counters of M 4.3 and no other system
+  variable, and mapping these two variables onto the counters of M 4.4 belongs
+  to the corpus, not to the fork.
 - **Source:** `runStartCheck.ts` `checkStart`; `runTypes.ts` `StartRule`. Tests:
   `run-start.test.ts`, one test per rule and "collects every finding",
   "accepts an exclude of a sub-process and a condition or milestone from one".
