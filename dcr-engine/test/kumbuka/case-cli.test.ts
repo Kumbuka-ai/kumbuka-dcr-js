@@ -101,7 +101,11 @@ describe("kumbuka-dcr run: exit 2, a mistake of the input", () => {
   });
 
   it("other arguments than run, a model and a case", async () => {
-    expect(await kumbukaDcr(["validate", MODEL], files())).toEqual({ exit: 2, stdout: "", stderr: "usage: kumbuka-dcr run <model.xml> <case.json>\n" });
+    expect(await kumbukaDcr(["check", MODEL], files())).toEqual({
+      exit: 2,
+      stdout: "",
+      stderr: "usage: kumbuka-dcr run <model.xml> <case.json>\n       kumbuka-dcr validate <model.xml> [--state-limit <n>] [--instance-limit <n>]\n",
+    });
   });
 });
 
