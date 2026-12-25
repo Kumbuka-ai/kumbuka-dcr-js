@@ -98,6 +98,17 @@ import type {
   CallerError,
 } from "./src/kumbuka/runTypes";
 import { checkRules, RULES, type RuleFinding, type RuleId } from "./src/kumbuka/rules";
+import { searchKumbukaModel, DEFAULT_STATE_LIMIT, DEFAULT_INSTANCE_LIMIT } from "./src/kumbuka/search";
+import type {
+  SearchOptions,
+  SearchLimit,
+  SearchResult,
+  SearchAnswers,
+  Answer,
+  EventAnswer,
+  Assumption,
+  Witness,
+} from "./src/kumbuka/searchTypes";
 import { readCase } from "./src/kumbuka/caseRead";
 import { runCase, compareTraces } from "./src/kumbuka/caseRun";
 import { playCaseFiles, traceJson, type CaseOutcome } from "./src/kumbuka/caseFile";
@@ -246,6 +257,17 @@ export {
   RULES,
   type RuleFinding,
   type RuleId,
+  searchKumbukaModel,
+  DEFAULT_STATE_LIMIT,
+  DEFAULT_INSTANCE_LIMIT,
+  type SearchOptions,
+  type SearchLimit,
+  type SearchResult,
+  type SearchAnswers,
+  type Answer,
+  type EventAnswer,
+  type Assumption,
+  type Witness,
   readCase,
   runCase,
   compareTraces,
