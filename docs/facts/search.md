@@ -201,8 +201,11 @@ its commissioner (reading y in the wording of its correction, S7). Code under
     leaves it (M 5.2; C 8 "Errors": "one execution"). Where the step is an
     `activity`: only while the step may be performed itself, executable and
     pending or not yet executed (M 7.2). Where there is no such event, or it is
-    a sub-process or of another class: while executable, which is the safe side
-    (the search then explores more runs, never fewer);
+    a sub-process or of another class: while executable. That is the safe side
+    for what the search reports as never happening to an event or an accepting
+    marking (it explores more runs, never fewer); for deadlocks it is not: an
+    error that no step can deliver yet counts as performable and can stand in
+    the way of a deadlock the system has;
   - every other class (`clock`, `external`, `control`, `call`) and an event
     without a class: while executable (M 5.3; M 11.3: clock and external events
     happen at any time while executable).

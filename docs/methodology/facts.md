@@ -277,8 +277,11 @@ An entry has these fields:
   whole state space would give: the search holds at most two instances of a
   distribution, which M 11.3 grounds in rule R9 and the free readings, and
   reports the limit `instances` where a third would arise; and one free value of a counter serves every instance that reads it
-  in a state, which the search reports as the limit `free-reading` where it could
-  matter. Where a limit is reached, nothing is claimed dead, unreachable or free
+  in a state, which the search reports as the limit `free-reading` where a
+  condition or milestone into an event of a sub-process reads such a value
+  beside another variable (`docs/facts/search.md` S4); an error event whose step
+  stands in no event of its graph counts as performable while executable, which
+  can stand in the way of a deadlock (`docs/facts/search.md` S7). Where a limit is reached, nothing is claimed dead, unreachable or free
   of deadlock.
 - **Published source:** Hildebrandt, Mukkamala: Declarative Event-Based Workflow
   as Distributed Dynamic Condition Response Graphs, PLACES 2010, EPTCS 69
