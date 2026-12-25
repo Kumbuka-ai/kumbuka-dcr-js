@@ -214,16 +214,17 @@ An entry has these fields:
 - **Kind:** extension (rules of well-formedness on top of DCR graphs).
 - **Statement:** The fork checks rules of an imported Kumbuka model that DCR
   graphs do not have (`docs/facts/rules.md`): R9, no relation between a
-  sub-process and an element in it except an exclude from inside onto it, the
-  precondition under which the search explores a distribution with zero, one
-  and two instances only and stands for every number of instances (M 11.3);
-  R11, the counters `started` and `completed` of a repeated sub-process written
-  by `<b>/spawn` and `<S>/end` alone, so that every guard reads the count of
-  instances started so far and an excluded instance is never counted as
-  completed (M 4.4); the handling of a business error by an error tab, a catcher
-  or its error at the call, and the error event in the region of its step (M
-  8.2, C 12); and no platform events in an imported graph, on which the
-  termination of the fixpoint of the engine rests (M 4.7, 7.1). The check
+  sub-process and an element in it except an exclude from inside onto it,
+  which M 11.3 names as the first of the two rules under which a search with
+  zero, one and two instances of a distribution stands for every number of
+  instances (the search is stage V4); R11, for a block whose counter a guard
+  reads, the counters `started` and `completed` of the repeated sub-process
+  written by `<b>/spawn` and `<S>/end` alone, part of the form M 4.4 gives the
+  counting of instances (what R11 does not check: `docs/facts/rules.md` R-F8);
+  the handling of a business error by an error tab, a catcher or its error at
+  the call, and the error event in the region of its step (M 8.2, C 12); and no
+  platform events in an imported graph, which M 7.1 names as the ground of the
+  termination of the fixpoint in a graph without templates (M 4.7). The check
   stands beside the import and the run and refuses nothing there (reading n of
   the order of stage V3).
 - **Published source:** Debois, Hildebrandt, Slaats: Hierarchical Declarative

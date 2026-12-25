@@ -85,7 +85,12 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   whichever graph of the model it is declared. A sub-condition that needs what
   an earlier one did not find is not judged: without `<b>/spawn` neither its
   writer nor its spawn relation; without S nothing of `<S>/end`; without
-  `<S>/end` not the writer of `sys.<b>.completed`. Other relations of
+  `<S>/end` not the writer of `sys.<b>.completed`. A spawn relation of
+  `<b>/spawn` that carries a guard and targets no sub-process is one finding
+  naming both, and a declared relation is named in at most one finding of R11,
+  the first that reaches it, also where two blocks reach it; the blocks are
+  taken in the order of their first reading relation (commit
+  `1c80222b98545884e10ed7c6a5d53ba5ff71123f`). Other relations of
   `<b>/spawn` may carry a guard (C 13). A counter that no guard reads is not
   checked; "read" means read by a guard: `k:admission`, `k:schedule` (except
   `k:call`) and `k:process` are read past by the fork (fork specification 1), so
@@ -95,7 +100,8 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   `started`, no and two spawn relations, a guard on it, a spawn onto an event,
   `<b>/spawn` in S, a second spawner of S, no `<S>/end`, another class, not
   initially pending, not initially included, a second writer of `completed`,
-  `completed` not declared); accepted: the loop of rules-base.xml, the quorum
+  `completed` not declared), and "names a relation in one finding of R11 only"
+  (twice: a guarded spawn onto an event, a relation two blocks reach); accepted: the loop of rules-base.xml, the quorum
   of rules-quorum.xml (ballots counted in a round), the catchers of
   rules-base.xml and the repetition of rules-repetition.xml (no counters), a
   guarded exclude of `<b>/spawn`, and no check where no guard reads a counter.
