@@ -68,6 +68,12 @@ describe("run: response, include, exclude (M 5.4)", () => {
     expect(marking(run, "e1")).toEqual({ executed: false, included: false, pending: false });
   });
 
+  it("an excluded event is not executable (M 2)", async () => {
+    const run = accepted(await started(RELATIONS), "x", { go: false });
+    expect(executable(run)).not.toContain("e1");
+    refused(run, "e1", "not_executable");
+  });
+
   it("guarded by the value the event has just written: applied where it is true", async () => {
     // the guards of x read x.go, a gap before x; read over the old value they
     // would be undecided and the act refused
