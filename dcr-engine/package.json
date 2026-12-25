@@ -8,7 +8,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "measure-corpus": "vite-node scripts/measure-corpus.ts"
+    "measure-corpus": "vite-node scripts/measure-corpus.ts",
+    "kumbuka-dcr": "vite-node scripts/kumbuka-dcr.ts"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
