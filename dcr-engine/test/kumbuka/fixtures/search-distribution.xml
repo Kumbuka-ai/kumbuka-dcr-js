@@ -1,0 +1,149 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A parallel distribution (C 7) with k:max 3 and sys.v.length from 0 to 3: the -->
+<!-- opening v, the next element v/more with the next-element guard, v/spawn, the body -->
+<!-- v/body with its end, the collector v/collect. The collector reads sys.v.length -->
+<!-- outside the next-element guard: with 3 it makes w1 pending, with 2 w2; w1 and h1 -->
+<!-- (w2 and h2) wait for each other, and the collector excludes what could still act. -->
+<!-- For search-distribution.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Verteilung">
+  <specification>
+    <resources>
+      <events>
+        <event id="v" k:id="v" k:class="platform"/>
+        <event id="v__more" k:id="v/more" k:class="platform"/>
+        <event id="v__spawn" k:id="v/spawn" k:class="platform"/>
+        <event id="v__collect" k:id="v/collect" k:class="platform"/>
+        <event id="w1" k:id="w1" k:class="activity"/>
+        <event id="h1" k:id="h1" k:class="activity"/>
+        <event id="w2" k:id="w2" k:class="activity"/>
+        <event id="h2" k:id="h2" k:class="activity"/>
+      </events>
+      <subProcesses>
+        <subProcess id="v__body" multiInstance="true" k:id="v/body" k:multiplicity="distribution" k:over="case.liste" k:element="eintrag" k:mode="parallel" k:max="3" k:spawned-by="v/spawn">
+          <dcrgraph title="v/body">
+            <specification>
+              <resources>
+                <events>
+                  <event id="v__body__s" k:id="v/body/s" k:class="activity"/>
+                  <event id="v__body__end" k:id="v/body/end" k:class="platform"/>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                  <variable id="sys___v___completed" k:name="sys.v.completed" k:domain="int" k:min="0" k:max="3"/>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                    <writeAccess variableId="sys___v___completed" eventId="v__body__end"/>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                  <condition sourceId="v__body__s" targetId="v__body__end"/>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                  <milestone sourceId="v__body__s" targetId="v__body__end"/>
+                </milestones>
+                <spawns>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="v__body__s"/>
+                  <event id="v__body__end"/>
+                </included>
+                <pendingResponses>
+                  <event id="v__body__s"/>
+                  <event id="v__body__end"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <expressions>
+        <expression id="g1" value="sys___v___length &gt; 0"/>
+        <expression id="g2" value="sys___v___started &lt; sys___v___length"/>
+        <expression id="g3" value="sys___v___length = 3"/>
+        <expression id="g4" value="sys___v___length = 2"/>
+      </expressions>
+      <variables>
+        <variable id="sys___v___length" k:name="sys.v.length" k:domain="int" k:min="0" k:max="3"/>
+        <variable id="sys___v___started" k:name="sys.v.started" k:domain="int" k:min="0" k:max="3"/>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess variableId="sys___v___length" eventId="v"/>
+          <writeAccess variableId="sys___v___started" eventId="v__spawn"/>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="v" targetId="v__collect"/>
+        <condition sourceId="h1" targetId="w1"/>
+        <condition sourceId="w1" targetId="h1"/>
+        <condition sourceId="h2" targetId="w2"/>
+        <condition sourceId="w2" targetId="h2"/>
+      </conditions>
+      <responses>
+        <response sourceId="v" targetId="v__more" expressionId="g1"/>
+        <response sourceId="v__more" targetId="v__spawn" expressionId="g2"/>
+        <response sourceId="v__spawn" targetId="v__more"/>
+        <response sourceId="v__collect" targetId="w1" expressionId="g3"/>
+        <response sourceId="v__collect" targetId="w2" expressionId="g4"/>
+      </responses>
+      <excludes>
+        <exclude sourceId="v" targetId="v"/>
+        <exclude sourceId="v__collect" targetId="v__more"/>
+        <exclude sourceId="v__collect" targetId="v__spawn"/>
+        <exclude sourceId="v__collect" targetId="v__body"/>
+        <exclude sourceId="v__collect" targetId="v__collect"/>
+      </excludes>
+      <includes>
+      </includes>
+      <milestones>
+        <milestone sourceId="v" targetId="v__collect"/>
+        <milestone sourceId="v__more" targetId="v__collect"/>
+        <milestone sourceId="v__spawn" targetId="v__collect"/>
+        <milestone sourceId="v__body" targetId="v__collect"/>
+      </milestones>
+      <spawns>
+        <spawn sourceId="v__spawn" targetId="v__body"/>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="v"/>
+        <event id="v__more"/>
+        <event id="v__spawn"/>
+        <event id="v__collect"/>
+        <event id="w1"/>
+        <event id="h1"/>
+        <event id="w2"/>
+        <event id="h2"/>
+        <event id="v__body"/>
+      </included>
+      <pendingResponses>
+        <event id="v"/>
+        <event id="v__collect"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

@@ -1,0 +1,99 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A sub-process t without k:max outside a distribution, spawned by the activity -->
+<!-- a, pending; t/x makes a pending again, so a spawns once more after each -->
+<!-- instance; z, excluded and included by nothing. For search-limits.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Unbeschraenkt">
+  <specification>
+    <resources>
+      <events>
+        <event id="a" k:id="a" k:class="activity"/>
+        <event id="z" k:id="z" k:class="activity"/>
+      </events>
+      <subProcesses>
+        <subProcess id="t" multiInstance="true" k:id="t" k:multiplicity="event-path" k:spawned-by="a">
+          <dcrgraph title="t">
+            <specification>
+              <resources>
+                <events>
+                  <event id="t__x" k:id="t/x" k:class="activity"/>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                </milestones>
+                <spawns>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="t__x"/>
+                </included>
+                <pendingResponses>
+                  <event id="t__x"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+      </conditions>
+      <responses>
+        <response sourceId="t__x" targetId="a"/>
+      </responses>
+      <excludes>
+      </excludes>
+      <includes>
+      </includes>
+      <milestones>
+      </milestones>
+      <spawns>
+        <spawn sourceId="a" targetId="t"/>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="a"/>
+        <event id="t"/>
+      </included>
+      <pendingResponses>
+        <event id="a"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

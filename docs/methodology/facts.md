@@ -240,3 +240,75 @@ An entry has these fields:
   `rules-r11.test.ts`, `rules-imported.test.ts`, `rules-errors.test.ts`,
   `rules-check.test.ts`.
 - **Commit:** `142ce0ab25dce80aab915b34d1675c317b2a2f37`.
+
+### E5.1 The abstractions of the search and what they mean for a verdict
+
+- **Kind:** abstraction.
+- **Statement:** The search (`docs/facts/search.md`) explores the reachable
+  markings of the runs of the fork (DCR graphs with nesting, spawned
+  sub-processes and data) with these abstractions: of the executable events only
+  those someone may perform happen (a platform event and an error event of a
+  reserved code when pending; an activity when pending or not yet executed; the
+  error event of another code of an activity while that activity may be
+  performed, and that of a call only in the act on the error in the section; a
+  clock, external, control or call event, an event without a class, and an
+  unchecked error event, while executable), in any order and at any time, so
+  that times, the fixpoint of the platform events, admission and scheduling are
+  absent; a value an act writes and a start value are a free choice within the
+  domain of the variable; a distribution is explored with zero, one and two
+  instances, and every counter of a distribution read outside the next-element
+  guard is a free choice within its domain; a sub-process without `k:max`
+  outside a distribution is unfolded up to an instance limit, and the states up
+  to a state limit. An unchecked error event is one of class `error` whose code
+  is not reserved and whose step the search cannot check: the `k:id` has none of
+  the forms `errorName` reads; or the step `<s>` of `<s>/err/<c>` stands in no
+  event of its graph; or that event is a sub-process; or it is neither a call
+  nor an `activity` (`docs/facts/search.md` S7). The search lets it happen while
+  it is executable, although in the system only the act on its step delivers it
+  (M 5.3, row `error`; C 12).
+
+  For a verdict this means, as M 11.3 states it under its two rules for
+  distributions, where the search is complete:
+  - What it reports as never happening does not happen in any run of the
+    model: a dead event and an accepting marking reported unreachable, for every
+    model. "No deadlock" holds this way only for a model without an unchecked
+    error event: such an event counts as performable and can stand in the way of
+    a deadlock the system has. A deadlock is a state in which the run has not
+    ended and no address is performable (a state in which addresses are
+    performable but every act is refused for an undecided guard is no deadlock
+    and is reported apart, as `stuck`).
+  - What it reports as reachable is reachable for some choice of times, inputs
+    and values within their domains, except where its witness trace rests on an
+    act on an unchecked error event (that event itself, everything after it,
+    and an accepting marking reached through it), and except where the trace
+    rests on a free reading of a distribution (after the collector), where it
+    may report as reachable what no real list produces; such a trace carries the
+    assumptions it rests on.
+
+  The reduction of an `int` domain to representatives is exact for the answers
+  where every comparison reads the variable alone, or the domain has at most 64
+  values; otherwise the search reports the limit `values`
+  (`docs/facts/search.md` S5). Two further departures from what a model check
+  of the whole state space would give: the search holds at most two instances
+  of a distribution, which M 11.3 grounds in rule R9 and the free readings, and
+  reports the limit `instances` where a third would arise; and one free value of
+  a counter serves every instance that reads it in a state, which the search
+  reports as the limit `free-reading` where a condition or milestone into an
+  event of a sub-process reads such a value beside another variable
+  (`docs/facts/search.md` S4). Where a limit is reached, nothing is claimed
+  dead, unreachable or free of deadlock.
+- **Published source:** Hildebrandt, Mukkamala: Declarative Event-Based Workflow
+  as Distributed Dynamic Condition Response Graphs, PLACES 2010, EPTCS 69
+  (markings, enabledness and acceptance of DCR graphs, the ground of the
+  reachable markings); Hildebrandt, Mukkamala, Slaats, FSEN 2011, as in E1.1
+  (nests); Debois, Hildebrandt, Slaats, BPM 2014, as in E1.1 (spawned
+  sub-processes, which make the state space unbounded without a maximum); Slaats
+  2015 as in E1.2 (data, whose values the search chooses freely); the model
+  concept M 11.1 and 11.3 for the abstractions themselves.
+- **Source:** `dcr-engine/src/kumbuka/search.ts`, `searchModel.ts`,
+  `searchPerformable.ts`, `searchWitness.ts`; tests
+  `dcr-engine/test/kumbuka/search-answers.test.ts`, `search-classes.test.ts`,
+  `search-errors.test.ts`,
+  `search-distribution.test.ts`, `search-free-write.test.ts`,
+  `search-spawn.test.ts`, `search-limits.test.ts`, `search-open-test.test.ts`.
+- **Commit:** `7828971ca1657a8bbd61affaf15d7fd09366d614`.

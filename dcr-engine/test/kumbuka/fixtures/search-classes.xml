@@ -1,0 +1,57 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- The class of an event and who may perform it (M 5.3, 7.1, 7.2): d, pending, and -->
+<!-- e wait for each other, so nothing but p can happen; p is included, not pending, -->
+<!-- executable at any time, of class platform. search-classes.test.ts changes its -->
+<!-- class, its k:id and whether it is pending. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Klassen">
+  <specification>
+    <resources>
+      <events>
+        <event id="d" k:id="d" k:class="activity"/>
+        <event id="e" k:id="e" k:class="activity"/>
+        <event id="p" k:id="p" k:class="platform"/>
+      </events>
+      <subProcesses>
+      </subProcesses>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="d" targetId="e"/>
+        <condition sourceId="e" targetId="d"/>
+      </conditions>
+      <responses>
+      </responses>
+      <excludes>
+      </excludes>
+      <includes>
+      </includes>
+      <milestones>
+      </milestones>
+      <spawns>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="d"/>
+        <event id="e"/>
+        <event id="p"/>
+      </included>
+      <pendingResponses>
+        <event id="d"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

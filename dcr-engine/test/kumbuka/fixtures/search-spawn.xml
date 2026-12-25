@@ -1,0 +1,115 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A sub-process s with k:max 2, spawned by one spawn relation from the nest n of -->
+<!-- the optional activities a and b (no distribution), each of which counts -->
+<!-- sys.s.started; f, pending, keeps the run open. The second spawn includes h and -->
+<!-- makes it pending; h waits for s (pre), and s/x waits for h: a deadlock that -->
+<!-- needs two instances of s. For search-spawn.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Spawn">
+  <specification>
+    <resources>
+      <events>
+        <event id="n" type="nesting" k:id="n">
+          <event id="a" k:id="a" k:class="activity"/>
+          <event id="b" k:id="b" k:class="activity"/>
+        </event>
+        <event id="h" k:id="h" k:class="activity"/>
+        <event id="f" k:id="f" k:class="activity"/>
+      </events>
+      <subProcesses>
+        <subProcess id="s" multiInstance="true" k:id="s" k:multiplicity="event-path" k:max="2" k:spawned-by="n">
+          <dcrgraph title="s">
+            <specification>
+              <resources>
+                <events>
+                  <event id="s__x" k:id="s/x" k:class="activity"/>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                </milestones>
+                <spawns>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="s__x"/>
+                </included>
+                <pendingResponses>
+                  <event id="s__x"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <expressions>
+        <expression id="g1" value="sys___s___started = 2"/>
+      </expressions>
+      <variables>
+        <variable id="sys___s___started" k:name="sys.s.started" k:domain="int" k:min="0" k:max="2"/>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess variableId="sys___s___started" eventId="a"/>
+          <writeAccess variableId="sys___s___started" eventId="b"/>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="s" targetId="h"/>
+        <condition sourceId="h" targetId="s__x"/>
+      </conditions>
+      <responses>
+        <response sourceId="n" targetId="h" expressionId="g1"/>
+      </responses>
+      <excludes>
+      </excludes>
+      <includes>
+        <include sourceId="n" targetId="h" expressionId="g1"/>
+      </includes>
+      <milestones>
+        <milestone sourceId="s" targetId="h"/>
+      </milestones>
+      <spawns>
+        <spawn sourceId="n" targetId="s"/>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="a"/>
+        <event id="b"/>
+        <event id="f"/>
+        <event id="s"/>
+      </included>
+      <pendingResponses>
+        <event id="f"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

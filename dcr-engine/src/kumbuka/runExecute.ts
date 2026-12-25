@@ -75,7 +75,7 @@ function executeEvent(index: RunIndex, state: RunState, key: string, event: stri
 // include (error tab) and no spawn (catcher) among its outgoing relations,
 // whose call `b` has the event `<b>/err/<c>`. Returns that event in the
 // instance the call stands in, or null.
-function leavesSection(index: RunIndex, state: RunState, key: string, event: string): { key: string; event: string } | null {
+export function leavesSection(index: RunIndex, state: RunState, key: string, event: string): { key: string; event: string } | null {
   const k = index.graph.kumbuka;
   const info = ownValue(k.events, event)!;
   const name = errorName(info.kumbukaId);

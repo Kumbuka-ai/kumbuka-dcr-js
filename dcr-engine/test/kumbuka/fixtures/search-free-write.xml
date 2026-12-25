@@ -1,0 +1,70 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A write the search cannot compute: p writes p.wahl, an int from 0 to 1000, and -->
+<!-- excludes itself. With p.wahl = 1 it includes w1 and h1 and makes w1 pending, -->
+<!-- with p.wahl = 2 the same for w2 and h2; w1 and h1 (w2 and h2) wait for each -->
+<!-- other: one deadlock per value, none for any other value. For search-free-write.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Freie Wahl">
+  <specification>
+    <resources>
+      <events>
+        <event id="p" k:id="p" k:class="activity"/>
+        <event id="w1" k:id="w1" k:class="activity"/>
+        <event id="h1" k:id="h1" k:class="activity"/>
+        <event id="w2" k:id="w2" k:class="activity"/>
+        <event id="h2" k:id="h2" k:class="activity"/>
+      </events>
+      <subProcesses>
+      </subProcesses>
+      <expressions>
+        <expression id="g1" value="p___wahl = 1"/>
+        <expression id="g2" value="p___wahl = 2"/>
+      </expressions>
+      <variables>
+        <variable id="p___wahl" k:name="p.wahl" k:domain="int" k:min="0" k:max="1000"/>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess variableId="p___wahl" eventId="p"/>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="h1" targetId="w1"/>
+        <condition sourceId="w1" targetId="h1"/>
+        <condition sourceId="h2" targetId="w2"/>
+        <condition sourceId="w2" targetId="h2"/>
+      </conditions>
+      <responses>
+        <response sourceId="p" targetId="w1" expressionId="g1"/>
+        <response sourceId="p" targetId="w2" expressionId="g2"/>
+      </responses>
+      <excludes>
+        <exclude sourceId="p" targetId="p"/>
+      </excludes>
+      <includes>
+        <include sourceId="p" targetId="w1" expressionId="g1"/>
+        <include sourceId="p" targetId="h1" expressionId="g1"/>
+        <include sourceId="p" targetId="w2" expressionId="g2"/>
+        <include sourceId="p" targetId="h2" expressionId="g2"/>
+      </includes>
+      <milestones>
+      </milestones>
+      <spawns>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="p"/>
+      </included>
+      <pendingResponses>
+        <event id="p"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>
