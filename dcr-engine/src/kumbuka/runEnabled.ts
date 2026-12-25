@@ -61,7 +61,8 @@ export function spawnBeyondBound(index: RunIndex, state: RunState, instance: Ins
   }
   for (const { sub, at, n } of counts.values()) {
     const max = index.max.get(sub);
-    if (max !== undefined && (at.children.get(sub)?.length ?? 0) + n > max) return sub;
+    // written as "not within", so that a k:max that is no number bounds every spawn
+    if (max !== undefined && !((at.children.get(sub)?.length ?? 0) + n <= max)) return sub;
   }
   return undefined;
 }
