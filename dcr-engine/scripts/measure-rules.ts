@@ -6,7 +6,7 @@
 // line per file: folder, file, the identifiers of the rules found with the
 // number of findings of each, and whether the file is as expected; then the
 // sums per folder and per rule. The corpus is read where it lies; nothing of
-// it is copied. Not part of CI and not a test (docs/facts/rules.md, U12).
+// it is copied. Not part of CI and not a test (docs/facts/rules.md, R-F10).
 //
 // Measured: every *.xml that is no *.canonical.xml of
 // design/process-corpus/v2/models/ and design/process-corpus/v2/measurement/.

@@ -165,13 +165,15 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   the resolution of nests, or when it stands in a called model, carries no
   include and no spawn at all (guarded or not, after the resolution of nests),
   and its call `b` has, in the graph of the call event, an event `<b>/err/<c>`
-  of class `error` with the code `errorName` gives (reading t of the
-  commissioner). Otherwise it is a finding. Reason of reading t: the section
+  of class `error` with the code `errorName` gives (reading t, a decision of
+  the commissioner in the first round of review, beside the readings n to s
+  of the order). Otherwise it is a finding. Reason of reading t: the section
   passes on only an error it does not handle itself (C 8), and the run leaves
   the section only from an error event without include and spawn (X14); an
   error event with guarded handlings alone stays in the section when the
   guards are false, the error at the call is not executed, and the error is
-  unhandled. The finding names this reason (commit `{h}`). The event at the
+  unhandled. The finding names this reason (commit
+  `758f33d64dcedb19b456eb276823adc9ddf2bb1d`). The event at the
   call is an error event of the calling model and is checked there in its turn.
   A called model is checked at each place of its call. An include or spawn with
   a guard is no handling. The run is not touched by this reading: it leaves a
@@ -186,7 +188,7 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   event of another class at the call, the error at the call unhandled).
 - **Spec:** C 8 ("Errors"), C 12 ("Unhandled: refused at putting into force");
   M 8.2; FORMAT 10a (S15x), 16.1 T6; the order, point 2 and reading s; reading
-  t of the first round of review.
+  t (the first round of review).
 
 ## R-F7 No duplicate spawn
 
