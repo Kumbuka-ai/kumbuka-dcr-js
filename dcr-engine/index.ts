@@ -99,6 +99,7 @@ import type {
 } from "./src/kumbuka/runTypes";
 import { checkRules, RULES, type RuleFinding, type RuleId } from "./src/kumbuka/rules";
 import { searchKumbukaModel, DEFAULT_STATE_LIMIT, DEFAULT_INSTANCE_LIMIT } from "./src/kumbuka/search";
+import { replayWitness, openTestEmptyPositive } from "./src/kumbuka/searchWitness";
 import type {
   SearchOptions,
   SearchLimit,
@@ -108,6 +109,9 @@ import type {
   EventAnswer,
   Assumption,
   Witness,
+  WitnessClaim,
+  ReplayResult,
+  OpenTestResult,
 } from "./src/kumbuka/searchTypes";
 import { readCase } from "./src/kumbuka/caseRead";
 import { runCase, compareTraces } from "./src/kumbuka/caseRun";
@@ -260,6 +264,8 @@ export {
   searchKumbukaModel,
   DEFAULT_STATE_LIMIT,
   DEFAULT_INSTANCE_LIMIT,
+  replayWitness,
+  openTestEmptyPositive,
   type SearchOptions,
   type SearchLimit,
   type SearchResult,
@@ -268,6 +274,9 @@ export {
   type EventAnswer,
   type Assumption,
   type Witness,
+  type WitnessClaim,
+  type ReplayResult,
+  type OpenTestResult,
   readCase,
   runCase,
   compareTraces,

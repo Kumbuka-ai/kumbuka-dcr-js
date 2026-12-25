@@ -1,0 +1,56 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- Two steps a, b with pre(a, b), both included and pending, and z, excluded and -->
+<!-- included by nothing (as the control graphs G0 and G0-dead of the measurement, -->
+<!-- written anew). search-basic.test.ts adds the condition b -> a for a deadlock. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Suche">
+  <specification>
+    <resources>
+      <events>
+        <event id="a" k:id="a" k:class="activity"/>
+        <event id="b" k:id="b" k:class="activity"/>
+        <event id="z" k:id="z" k:class="activity"/>
+      </events>
+      <subProcesses>
+      </subProcesses>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="a" targetId="b"/>
+      </conditions>
+      <responses>
+      </responses>
+      <excludes>
+      </excludes>
+      <includes>
+      </includes>
+      <milestones>
+        <milestone sourceId="a" targetId="b"/>
+      </milestones>
+      <spawns>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="a"/>
+        <event id="b"/>
+      </included>
+      <pendingResponses>
+        <event id="a"/>
+        <event id="b"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>
