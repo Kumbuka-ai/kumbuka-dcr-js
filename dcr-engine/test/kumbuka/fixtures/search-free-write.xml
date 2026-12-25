@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 <!-- A write the search cannot compute: p writes p.wahl, an int from 0 to 1000, and -->
 <!-- excludes itself. With p.wahl = 1 it includes w1 and h1 and makes w1 pending, -->
 <!-- with p.wahl = 2 the same for w2 and h2; w1 and h1 (w2 and h2) wait for each -->
-<!-- other: one deadlock per value, none for any other value. For search-free.test.ts. -->
+<!-- other: one deadlock per value, none for any other value. For search-free-write.test.ts. -->
 <dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Freie Wahl">
   <specification>
     <resources>

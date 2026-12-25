@@ -41,10 +41,11 @@ describe("search: a distribution with zero, one and two instances (M 11.3)", () 
     expect([...lengths].sort()).toEqual([0, 1, 2, null]);
   });
 
-  it("reaches v/body/s of a second instance and replays every trace without assumptions", async () => {
+  it("reaches v/body/s in an instance and replays every trace without assumptions", async () => {
     const { graph, result } = await searched(DISTRIBUTION);
     const s = result.events.find((e) => e.id === "v/body/s")!;
     expect(s.reachable).toBe(true);
+    expect(s.witness).toEqual({ start: {}, acts: [{ event: "v/spawn" }, { event: "v/body[1]/v/body/s" }], assumptions: [], replayable: true });
     expect(replaysAll(graph, result)).toBeGreaterThan(0);
   });
 });
@@ -94,5 +95,19 @@ describe("search: values read from a distribution are a free choice (M 11.3, rea
       replayable: false,
     });
     replaysAll(graph, result);
+  });
+
+  it("reports the limit free-reading where a condition into the body reads a counter beside another variable", async () => {
+    // v/body/end waits for v/body/s where sys.v.length = 2 and v/body/s.ok
+    const xml = variants("search-distribution.xml", [
+      ["<expressions>\n                </expressions>", '<expressions>\n                  <expression id="b1" value="sys___v___length = 2 &amp;&amp; v__body__s___ok"/>\n                </expressions>'],
+      ["<variables>\n                  <variable", '<variables>\n                  <variable id="v__body__s___ok" k:name="v/body/s.ok" k:domain="bool"/>\n                  <variable'],
+      ["<writeAccesses>\n                    <writeAccess", '<writeAccesses>\n                    <writeAccess variableId="v__body__s___ok" eventId="v__body__s"/>\n                    <writeAccess'],
+      ['<condition sourceId="v__body__s" targetId="v__body__end"/>', '<condition sourceId="v__body__s" targetId="v__body__end" expressionId="b1"/>'],
+    ]);
+    const { result } = await searched(xml);
+    expect(result.complete).toBe(false);
+    expect(result.limits).toEqual(["free-reading"]);
+    expect(result.deadEvents).toEqual([]);
   });
 });

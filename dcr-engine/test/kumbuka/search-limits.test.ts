@@ -8,7 +8,9 @@
 // of deadlock. Fixtures: search-unbounded.xml, search-free-write.xml.
 
 import { describe, expect, it } from "vitest";
+import { searchKumbukaModel, viewKumbukaRun } from "../../index";
 import { fixture } from "./helpers";
+import { graphOf } from "./run-helpers";
 import { reachable, replaysAll, searched, variants } from "./search-helpers";
 
 describe("search: the instance limit (reading x)", () => {
@@ -23,11 +25,20 @@ describe("search: the instance limit (reading x)", () => {
     replaysAll(graph, result);
   });
 
-  it("holds as many instances of it as the limit says", async () => {
-    const one = await searched(fixture("search-unbounded.xml"), { instanceLimit: 1 });
-    const three = await searched(fixture("search-unbounded.xml"));
-    expect(one.result.limits).toEqual(["instances"]);
-    expect(one.result.states).toBeLessThan(three.result.states);
+  it("holds as many instances of it as the limit says, 3 by default", async () => {
+    const graph = await graphOf(fixture("search-unbounded.xml"));
+    const most = (instanceLimit?: number) => {
+      let n = 0;
+      const result = searchKumbukaModel(graph, {
+        ...(instanceLimit ? { instanceLimit } : {}),
+        onState: (run) => (n = Math.max(n, Object.keys(viewKumbukaRun(run).instances).filter((k) => k.startsWith("t[")).length)),
+      });
+      expect(result).toMatchObject({ complete: false, limits: ["instances"] });
+      return n;
+    };
+    expect(most(1)).toBe(1);
+    expect(most()).toBe(3);
+    expect(most(5)).toBe(5);
   });
 });
 

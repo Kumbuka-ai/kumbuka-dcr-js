@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT
 -->
 <!-- Two steps a, b with pre(a, b), both included and pending, and z, excluded and -->
 <!-- included by nothing (as the control graphs G0 and G0-dead of the measurement, -->
-<!-- written anew). search-basic.test.ts adds the condition b -> a for a deadlock. -->
+<!-- written anew). search-answers.test.ts adds the condition b -> a for a deadlock. -->
 <dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Suche">
   <specification>
     <resources>
