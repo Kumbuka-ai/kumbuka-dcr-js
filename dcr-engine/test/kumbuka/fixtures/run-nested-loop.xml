@@ -1,0 +1,239 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A loop k nested in the body of a loop l (M 4.3: the counters of a loop nested -->
+<!-- in another loop start at 0 in every instance of the outer loop), for -->
+<!-- run-loop.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Verschachtelt">
+  <k:process id="verschachtelt" language="de" name="Verschachtelt" version="1">
+    <k:context ref="test" schema="test/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="l__spawn" k:class="platform" k:id="l/spawn">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="fertig" k:class="platform" k:id="fertig">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="l__body" multiInstance="true" k:max="2" k:spawned-by="l/spawn" k:id="l/body" k:multiplicity="rounds">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <dcrgraph title="l/body">
+            <specification>
+              <resources>
+                <events>
+                  <event id="k__spawn" k:class="platform" k:id="k/spawn">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                  <event id="l__body__end" k:class="platform" k:id="l/body/end">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                </events>
+                <subProcesses>
+                  <subProcess id="k__body" multiInstance="true" k:max="2" k:spawned-by="k/spawn" k:id="k/body" k:multiplicity="rounds">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                    <dcrgraph title="k/body">
+                      <specification>
+                        <resources>
+                          <events>
+                            <event id="k__body__end" k:class="platform" k:id="k/body/end">
+                              <custom>
+                                <visualization>
+                                  <location xLoc="0" yLoc="0"></location>
+                                  <size height="150" width="130"></size>
+                                </visualization>
+                                <eventData></eventData>
+                              </custom>
+                            </event>
+                          </events>
+                          <subProcesses>
+                          </subProcesses>
+                          <labels></labels>
+                          <labelMappings></labelMappings>
+                          <expressions>
+                          </expressions>
+                          <variables>
+                            <variable id="sys___k___completed" k:domain="int" k:max="2" k:min="0" k:name="sys.k.completed"></variable>
+                          </variables>
+                          <variableAccesses>
+                            <writeAccesses>
+                              <writeAccess eventId="k__body__end" variableId="sys___k___completed"></writeAccess>
+                            </writeAccesses>
+                          </variableAccesses>
+                        </resources>
+                        <constraints>
+                          <conditions></conditions>
+                          <responses></responses>
+                          <coresponses></coresponses>
+                          <excludes></excludes>
+                          <includes></includes>
+                          <milestones></milestones>
+                          <updates></updates>
+                          <spawns></spawns>
+                          <templateSpawns></templateSpawns>
+                        </constraints>
+                      </specification>
+                      <runtime>
+                        <marking>
+                          <globalStore></globalStore>
+                          <executed></executed>
+                          <included>
+                            <event id="k__body__end"></event>
+                          </included>
+                          <pendingResponses>
+                            <event id="k__body__end"></event>
+                          </pendingResponses>
+                        </marking>
+                      </runtime>
+                    </dcrgraph>
+                  </subProcess>
+                </subProcesses>
+                <labels></labels>
+                <labelMappings></labelMappings>
+                <expressions>
+                </expressions>
+                <variables>
+                  <variable id="sys___k___started" k:domain="int" k:max="2" k:min="0" k:name="sys.k.started"></variable>
+                  <variable id="sys___l___completed" k:domain="int" k:max="2" k:min="0" k:name="sys.l.completed"></variable>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                    <writeAccess eventId="k__spawn" variableId="sys___k___started"></writeAccess>
+                    <writeAccess eventId="l__body__end" variableId="sys___l___completed"></writeAccess>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions></conditions>
+                <responses></responses>
+                <coresponses></coresponses>
+                <excludes></excludes>
+                <includes></includes>
+                <milestones>
+                  <milestone sourceId="k__body" targetId="l__body__end">
+                    <custom>
+                      <id id="milestone_k__body_l__body__end"></id>
+                    </custom>
+                  </milestone>
+                </milestones>
+                <updates></updates>
+                <spawns>
+                  <spawn sourceId="k__spawn" targetId="k__body">
+                    <custom>
+                      <id id="spawn_k__spawn_k__body"></id>
+                    </custom>
+                  </spawn>
+                </spawns>
+                <templateSpawns></templateSpawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <globalStore></globalStore>
+                <executed></executed>
+                <included>
+                  <event id="k__spawn"></event>
+                  <event id="l__body__end"></event>
+                  <event id="k__body"></event>
+                </included>
+                <pendingResponses>
+                  <event id="l__body__end"></event>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+      </expressions>
+      <variables>
+        <variable id="sys___l___started" k:domain="int" k:max="2" k:min="0" k:name="sys.l.started"></variable>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess eventId="l__spawn" variableId="sys___l___started"></writeAccess>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions></conditions>
+      <responses></responses>
+      <coresponses></coresponses>
+      <excludes></excludes>
+      <includes></includes>
+      <milestones>
+        <milestone sourceId="l__body" targetId="fertig">
+          <custom>
+            <id id="milestone_l__body_fertig"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="l__spawn" targetId="l__body">
+          <custom>
+            <id id="spawn_l__spawn_l__body"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="l__spawn"></event>
+        <event id="fertig"></event>
+        <event id="l__body"></event>
+      </included>
+      <pendingResponses>
+        <event id="fertig"></event>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

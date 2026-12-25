@@ -1,0 +1,312 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A quorum 2 of 3 at stage 1 of a checked step b, in the round b/round, after -->
+<!-- C 9 (ballots spawned like a parallel distribution, the vote writing its value -->
+<!-- and raising approve or refuse, the end of a ballot requesting ok or fail), -->
+<!-- reduced to what the counters need, for run-quorum.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Quorum">
+  <k:process id="quorum" language="de" name="Quorum" version="1">
+    <k:context ref="test" schema="test/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="b__spawn" k:class="platform" k:id="b/spawn">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="b__take" k:class="platform" k:id="b/take">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="b__round" multiInstance="true" k:max="2" k:spawned-by="b/spawn" k:id="b/round" k:multiplicity="rounds">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+          <dcrgraph title="b/round">
+            <specification>
+              <resources>
+                <events>
+                  <event id="b__check__1__spawn" k:class="platform" k:id="b/check/1/spawn">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                  <event id="b__check__1__ok" k:class="platform" k:id="b/check/1/ok">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                  <event id="b__check__1__fail" k:class="platform" k:id="b/check/1/fail">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                  <event id="b__round__end" k:class="platform" k:id="b/round/end">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                  </event>
+                </events>
+                <subProcesses>
+                  <subProcess id="b__check__1__ballot" multiInstance="true" k:max="3" k:spawned-by="b/check/1/spawn" k:id="b/check/1/ballot" k:multiplicity="distribution" k:mode="parallel">
+                    <custom>
+                      <visualization>
+                        <location xLoc="0" yLoc="0"></location>
+                        <size height="150" width="130"></size>
+                      </visualization>
+                      <eventData></eventData>
+                    </custom>
+                    <dcrgraph title="b/check/1/ballot">
+                      <specification>
+                        <resources>
+                          <events>
+                            <event id="b__check__1__vote" k:class="activity" k:id="b/check/1/vote">
+                              <custom>
+                                <visualization>
+                                  <location xLoc="0" yLoc="0"></location>
+                                  <size height="150" width="130"></size>
+                                </visualization>
+                                <eventData></eventData>
+                              </custom>
+                            </event>
+                            <event id="b__check__1__ballot__end" k:class="platform" k:id="b/check/1/ballot/end">
+                              <custom>
+                                <visualization>
+                                  <location xLoc="0" yLoc="0"></location>
+                                  <size height="150" width="130"></size>
+                                </visualization>
+                                <eventData></eventData>
+                              </custom>
+                            </event>
+                          </events>
+                          <subProcesses>
+                          </subProcesses>
+                          <labels></labels>
+                          <labelMappings></labelMappings>
+                          <expressions>
+                            <expression id="g1" value="sys___b__check__1___approve &gt;= 2"></expression>
+                            <expression id="g2" value="sys___b__check__1___refuse &gt;= 2"></expression>
+                            <expression id="g3" value="sys___b__check__1___refuse &gt;= 2"></expression>
+                          </expressions>
+                          <variables>
+                            <variable id="b__check__1__vote___value" k:domain="enum" k:values="approve refuse" k:name="b/check/1/vote.value"></variable>
+                            <variable id="sys___b__check__1___approve" k:domain="int" k:max="3" k:min="0" k:name="sys.b/check/1.approve"></variable>
+                            <variable id="sys___b__check__1___refuse" k:domain="int" k:max="3" k:min="0" k:name="sys.b/check/1.refuse"></variable>
+                            <variable id="sys___b__check__1___completed" k:domain="int" k:max="3" k:min="0" k:name="sys.b/check/1.completed"></variable>
+                          </variables>
+                          <variableAccesses>
+                            <writeAccesses>
+                              <writeAccess eventId="b__check__1__vote" variableId="b__check__1__vote___value"></writeAccess>
+                              <writeAccess eventId="b__check__1__vote" variableId="sys___b__check__1___approve"></writeAccess>
+                              <writeAccess eventId="b__check__1__vote" variableId="sys___b__check__1___refuse"></writeAccess>
+                              <writeAccess eventId="b__check__1__ballot__end" variableId="sys___b__check__1___completed"></writeAccess>
+                            </writeAccesses>
+                          </variableAccesses>
+                        </resources>
+                        <constraints>
+                          <conditions>
+                            <condition sourceId="b__check__1__vote" targetId="b__check__1__ballot__end">
+                              <custom>
+                                <id id="condition_b__check__1__vote_b__check__1__ballot__end"></id>
+                              </custom>
+                            </condition>
+                          </conditions>
+                          <responses>
+                            <response expressionId="g1" sourceId="b__check__1__ballot__end" targetId="b__check__1__ok">
+                              <custom>
+                                <id id="response_b__check__1__ballot__end_b__check__1__ok"></id>
+                              </custom>
+                            </response>
+                            <response expressionId="g3" sourceId="b__check__1__ballot__end" targetId="b__check__1__fail">
+                              <custom>
+                                <id id="response_b__check__1__ballot__end_b__check__1__fail"></id>
+                              </custom>
+                            </response>
+                          </responses>
+                          <coresponses></coresponses>
+                          <excludes></excludes>
+                          <includes>
+                            <include expressionId="g2" sourceId="b__check__1__ballot__end" targetId="b__check__1__fail">
+                              <custom>
+                                <id id="include_b__check__1__ballot__end_b__check__1__fail"></id>
+                              </custom>
+                            </include>
+                          </includes>
+                          <milestones>
+                            <milestone sourceId="b__check__1__vote" targetId="b__check__1__ballot__end">
+                              <custom>
+                                <id id="milestone_b__check__1__vote_b__check__1__ballot__end"></id>
+                              </custom>
+                            </milestone>
+                          </milestones>
+                          <updates></updates>
+                          <spawns></spawns>
+                          <templateSpawns></templateSpawns>
+                        </constraints>
+                      </specification>
+                      <runtime>
+                        <marking>
+                          <globalStore></globalStore>
+                          <executed></executed>
+                          <included>
+                            <event id="b__check__1__vote"></event>
+                            <event id="b__check__1__ballot__end"></event>
+                          </included>
+                          <pendingResponses>
+                            <event id="b__check__1__vote"></event>
+                            <event id="b__check__1__ballot__end"></event>
+                          </pendingResponses>
+                        </marking>
+                      </runtime>
+                    </dcrgraph>
+                  </subProcess>
+                </subProcesses>
+                <labels></labels>
+                <labelMappings></labelMappings>
+                <expressions>
+                </expressions>
+                <variables>
+                  <variable id="sys___b__check__1___started" k:domain="int" k:max="3" k:min="0" k:name="sys.b/check/1.started"></variable>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                    <writeAccess eventId="b__check__1__spawn" variableId="sys___b__check__1___started"></writeAccess>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                  <condition sourceId="b__check__1__ok" targetId="b__round__end">
+                    <custom>
+                      <id id="condition_b__check__1__ok_b__round__end"></id>
+                    </custom>
+                  </condition>
+                </conditions>
+                <responses></responses>
+                <coresponses></coresponses>
+                <excludes></excludes>
+                <includes></includes>
+                <milestones>
+                  <milestone sourceId="b__check__1__ok" targetId="b__round__end">
+                    <custom>
+                      <id id="milestone_b__check__1__ok_b__round__end"></id>
+                    </custom>
+                  </milestone>
+                </milestones>
+                <updates></updates>
+                <spawns>
+                  <spawn sourceId="b__check__1__spawn" targetId="b__check__1__ballot">
+                    <custom>
+                      <id id="spawn_b__check__1__spawn_b__check__1__ballot"></id>
+                    </custom>
+                  </spawn>
+                </spawns>
+                <templateSpawns></templateSpawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <globalStore></globalStore>
+                <executed></executed>
+                <included>
+                  <event id="b__check__1__spawn"></event>
+                  <event id="b__check__1__ok"></event>
+                  <event id="b__round__end"></event>
+                  <event id="b__check__1__ballot"></event>
+                </included>
+                <pendingResponses>
+                  <event id="b__round__end"></event>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+      </expressions>
+      <variables>
+        <variable id="sys___b___started" k:domain="int" k:max="2" k:min="0" k:name="sys.b.started"></variable>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess eventId="b__spawn" variableId="sys___b___started"></writeAccess>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions></conditions>
+      <responses></responses>
+      <coresponses></coresponses>
+      <excludes></excludes>
+      <includes></includes>
+      <milestones>
+        <milestone sourceId="b__round" targetId="b__take">
+          <custom>
+            <id id="milestone_b__round_b__take"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="b__spawn" targetId="b__round">
+          <custom>
+            <id id="spawn_b__spawn_b__round"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="b__spawn"></event>
+        <event id="b__take"></event>
+        <event id="b__round"></event>
+      </included>
+      <pendingResponses>
+        <event id="b__take"></event>
+      </pendingResponses>
+    </marking>
+  </runtime>
+</dcrgraph>

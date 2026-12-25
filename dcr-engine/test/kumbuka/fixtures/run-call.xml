@@ -1,0 +1,414 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A call c of the embedded model pruefen (FORMAT 10a, C 8): the return; the error -->
+<!-- e1, which leaves the section (no include, no spawn at s/err/e1, and c/err/e1 at -->
+<!-- the call); the error e2, which the called model handles with its error tab -->
+<!-- (C 12), although c/err/e2 stands at the call; sperre excludes c/err/e1. For -->
+<!-- run-call.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Aufruf">
+  <k:process id="aufruf" language="de" name="Aufruf" version="1">
+    <k:context ref="test" schema="test/1"></k:context>
+    <k:start mode="person"></k:start>
+  </k:process>
+  <specification>
+    <resources>
+      <events>
+        <event id="c" k:class="platform" k:id="c">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="c__return" k:class="platform" k:id="c/return">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="c__err__e1" k:class="error" k:id="c/err/e1">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="c__err__e2" k:class="error" k:id="c/err/e2">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="c__tab" k:class="activity" k:id="c/tab">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="sperre" k:class="activity" k:id="sperre">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+        <event id="ende" k:class="platform" k:id="ende">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </event>
+      </events>
+      <subProcesses>
+        <subProcess id="c__section" k:spawned-by="c" k:id="c/section" k:multiplicity="section">
+          <custom>
+            <visualization>
+              <location xLoc="0" yLoc="0"></location>
+              <size height="150" width="130"></size>
+            </visualization>
+            <eventData></eventData>
+          </custom>
+        </subProcess>
+      </subProcesses>
+      <labels></labels>
+      <labelMappings></labelMappings>
+      <expressions>
+      </expressions>
+      <variables>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="c" targetId="c__return">
+          <custom>
+            <id id="condition_c_c__return"></id>
+          </custom>
+        </condition>
+        <condition sourceId="c__return" targetId="ende">
+          <custom>
+            <id id="condition_c__return_ende"></id>
+          </custom>
+        </condition>
+        <condition sourceId="c__tab" targetId="ende">
+          <custom>
+            <id id="condition_c__tab_ende"></id>
+          </custom>
+        </condition>
+      </conditions>
+      <responses></responses>
+      <coresponses></coresponses>
+      <excludes>
+        <exclude sourceId="c__err__e1" targetId="c__section">
+          <custom>
+            <id id="exclude_c__err__e1_c__section"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="c__err__e1" targetId="c__return">
+          <custom>
+            <id id="exclude_c__err__e1_c__return"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="c__err__e1" targetId="c__err__e1">
+          <custom>
+            <id id="exclude_c__err__e1_c__err__e1"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="c__err__e1" targetId="c__err__e2">
+          <custom>
+            <id id="exclude_c__err__e1_c__err__e2"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="c__err__e2" targetId="c__section">
+          <custom>
+            <id id="exclude_c__err__e2_c__section"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="sperre" targetId="c__err__e1">
+          <custom>
+            <id id="exclude_sperre_c__err__e1"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="c">
+          <custom>
+            <id id="exclude_ende_c"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="c__return">
+          <custom>
+            <id id="exclude_ende_c__return"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="c__err__e1">
+          <custom>
+            <id id="exclude_ende_c__err__e1"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="c__err__e2">
+          <custom>
+            <id id="exclude_ende_c__err__e2"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="c__tab">
+          <custom>
+            <id id="exclude_ende_c__tab"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="sperre">
+          <custom>
+            <id id="exclude_ende_sperre"></id>
+          </custom>
+        </exclude>
+        <exclude sourceId="ende" targetId="c__section">
+          <custom>
+            <id id="exclude_ende_c__section"></id>
+          </custom>
+        </exclude>
+      </excludes>
+      <includes>
+        <include sourceId="c__err__e1" targetId="c__tab">
+          <custom>
+            <id id="include_c__err__e1_c__tab"></id>
+          </custom>
+        </include>
+      </includes>
+      <milestones>
+        <milestone sourceId="c" targetId="c__return">
+          <custom>
+            <id id="milestone_c_c__return"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="c__section" targetId="c__return">
+          <custom>
+            <id id="milestone_c__section_c__return"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="c__return" targetId="ende">
+          <custom>
+            <id id="milestone_c__return_ende"></id>
+          </custom>
+        </milestone>
+        <milestone sourceId="c__tab" targetId="ende">
+          <custom>
+            <id id="milestone_c__tab_ende"></id>
+          </custom>
+        </milestone>
+      </milestones>
+      <updates></updates>
+      <spawns>
+        <spawn sourceId="c" targetId="c__section">
+          <custom>
+            <id id="spawn_c_c__section"></id>
+          </custom>
+        </spawn>
+      </spawns>
+      <templateSpawns></templateSpawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <globalStore></globalStore>
+      <executed></executed>
+      <included>
+        <event id="c"></event>
+        <event id="c__return"></event>
+        <event id="c__err__e1"></event>
+        <event id="c__err__e2"></event>
+        <event id="sperre"></event>
+        <event id="ende"></event>
+        <event id="c__section"></event>
+      </included>
+      <pendingResponses>
+        <event id="c"></event>
+        <event id="c__return"></event>
+        <event id="c__tab"></event>
+        <event id="ende"></event>
+      </pendingResponses>
+    </marking>
+  </runtime>
+  <k:schedule>
+    <k:call event="c" process="pruefen" sha256="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" version="1"></k:call>
+  </k:schedule>
+  <k:embedded>
+    <k:model process="pruefen" sha256="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" version="1">
+      <dcrgraph title="Pruefen">
+        <k:process id="pruefen" language="de" name="Pruefen" version="1">
+          <k:context ref="test" schema="test/1"></k:context>
+          <k:start mode="person"></k:start>
+        </k:process>
+        <specification>
+          <resources>
+            <events>
+              <event id="s__region" type="nesting" k:id="s/region">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+                <event id="s" k:class="activity" k:id="s">
+                  <custom>
+                    <visualization>
+                      <location xLoc="0" yLoc="0"></location>
+                      <size height="150" width="130"></size>
+                    </visualization>
+                    <eventData></eventData>
+                  </custom>
+                </event>
+                <event id="s__err__e1" k:class="error" k:id="s/err/e1">
+                  <custom>
+                    <visualization>
+                      <location xLoc="0" yLoc="0"></location>
+                      <size height="150" width="130"></size>
+                    </visualization>
+                    <eventData></eventData>
+                  </custom>
+                </event>
+                <event id="s__err__e2" k:class="error" k:id="s/err/e2">
+                  <custom>
+                    <visualization>
+                      <location xLoc="0" yLoc="0"></location>
+                      <size height="150" width="130"></size>
+                    </visualization>
+                    <eventData></eventData>
+                  </custom>
+                </event>
+              </event>
+              <event id="s__tab__e2" k:class="activity" k:id="s/tab/e2">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+              <event id="fertig" k:class="platform" k:id="fertig">
+                <custom>
+                  <visualization>
+                    <location xLoc="0" yLoc="0"></location>
+                    <size height="150" width="130"></size>
+                  </visualization>
+                  <eventData></eventData>
+                </custom>
+              </event>
+            </events>
+            <subProcesses>
+            </subProcesses>
+            <labels></labels>
+            <labelMappings></labelMappings>
+            <expressions>
+            </expressions>
+            <variables>
+            </variables>
+            <variableAccesses>
+              <writeAccesses>
+              </writeAccesses>
+            </variableAccesses>
+          </resources>
+          <constraints>
+            <conditions>
+              <condition sourceId="s" targetId="fertig">
+                <custom>
+                  <id id="condition_s_fertig"></id>
+                </custom>
+              </condition>
+              <condition sourceId="s__tab__e2" targetId="fertig">
+                <custom>
+                  <id id="condition_s__tab__e2_fertig"></id>
+                </custom>
+              </condition>
+            </conditions>
+            <responses></responses>
+            <coresponses></coresponses>
+            <excludes>
+              <exclude sourceId="s__err__e1" targetId="s__region">
+                <custom>
+                  <id id="exclude_s__err__e1_s__region"></id>
+                </custom>
+              </exclude>
+              <exclude sourceId="s__err__e2" targetId="s__region">
+                <custom>
+                  <id id="exclude_s__err__e2_s__region"></id>
+                </custom>
+              </exclude>
+              <exclude sourceId="fertig" targetId="s__region">
+                <custom>
+                  <id id="exclude_fertig_s__region"></id>
+                </custom>
+              </exclude>
+              <exclude sourceId="fertig" targetId="s__tab__e2">
+                <custom>
+                  <id id="exclude_fertig_s__tab__e2"></id>
+                </custom>
+              </exclude>
+            </excludes>
+            <includes>
+              <include sourceId="s__err__e2" targetId="s__tab__e2">
+                <custom>
+                  <id id="include_s__err__e2_s__tab__e2"></id>
+                </custom>
+              </include>
+            </includes>
+            <milestones>
+              <milestone sourceId="s" targetId="fertig">
+                <custom>
+                  <id id="milestone_s_fertig"></id>
+                </custom>
+              </milestone>
+              <milestone sourceId="s__tab__e2" targetId="fertig">
+                <custom>
+                  <id id="milestone_s__tab__e2_fertig"></id>
+                </custom>
+              </milestone>
+            </milestones>
+            <updates></updates>
+            <spawns></spawns>
+            <templateSpawns></templateSpawns>
+          </constraints>
+        </specification>
+        <runtime>
+          <marking>
+            <globalStore></globalStore>
+            <executed></executed>
+            <included>
+              <event id="s"></event>
+              <event id="s__err__e1"></event>
+              <event id="s__err__e2"></event>
+              <event id="fertig"></event>
+            </included>
+            <pendingResponses>
+              <event id="s"></event>
+              <event id="s__tab__e2"></event>
+              <event id="fertig"></event>
+            </pendingResponses>
+          </marking>
+        </runtime>
+      </dcrgraph>
+    </k:model>
+  </k:embedded>
+</dcrgraph>
