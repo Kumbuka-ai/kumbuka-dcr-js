@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
     "measure-corpus": "vite-node scripts/measure-corpus.ts",
+    "measure-rules": "vite-node scripts/measure-rules.ts",
     "kumbuka-dcr": "vite-node scripts/kumbuka-dcr.ts"
   },
   "devDependencies": {

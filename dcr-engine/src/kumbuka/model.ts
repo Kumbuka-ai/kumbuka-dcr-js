@@ -74,6 +74,10 @@ interface ModelRead {
   expressions: ExpressionRead[];
   marking: { executed: string[]; included: string[]; pending: string[] };
   calls: ReadCall[];
+  // k:blocks with at least one element at the root of the model (FORMAT 10:
+  // an empty k:blocks says nothing an absent one does not); its content is
+  // read past
+  blocks: boolean;
 }
 
 const RELATION_KINDS: { [container: string]: RelationKind } = {
@@ -103,6 +107,7 @@ function readModel(root: XElement, findings: Finding[]): ModelRead {
     expressions: [],
     marking: { executed: [], included: [], pending: [] },
     calls: [],
+    blocks: children(root, "k:blocks").some((el) => el.children.length > 0),
   };
   const writeAccesses: Array<{ el: XElement; variable: string; event: string }> = [];
   const pendingRelations: Array<{ el: XElement; relation: DeclaredRelation; expressions: Map<string, ExpressionRead> }> = [];
@@ -373,6 +378,7 @@ function emptyGraph(): KumbukaGraph {
       variables: ownRecord([]),
       writes: ownRecord([]),
       calls: [],
+      blocks: ownRecord([]),
     },
   };
 }
@@ -393,6 +399,7 @@ function place(
   const id = (x: string) => prefix + x;
   const groups = new Map<string | null, SubProcess | DCRGraphS>([[null, group]]);
   const groupOf = (item: Item): SubProcess | DCRGraphS => groups.get(item.container)!;
+  graph.kumbuka.blocks[prefix] = model.blocks;
 
   const addEvent = (item: Item) => {
     const eventId = id(item.id);

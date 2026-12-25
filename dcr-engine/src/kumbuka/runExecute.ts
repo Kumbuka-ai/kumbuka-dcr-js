@@ -6,6 +6,7 @@
 // section (M 5.2, C 8 "Errors"). The act works on a copy of the state and
 // returns it only when it is accepted, so a refused act changes nothing.
 
+import { errorName } from "./errorEvent";
 import { ownValue } from "./guards";
 import type { Instance, RunState } from "./runInstances";
 import {
@@ -68,23 +69,22 @@ function executeEvent(index: RunIndex, state: RunState, key: string, event: stri
   return { ok: true };
 }
 
-const ERROR = /^(.*)\/err\/([^/]+)$/;
-
-// Where an error event leaves the section of a call (M 5.2, C 8 "Errors"): an
-// event of class `error` named `<s>/err/<c>` in a called model, with no
+// Where an error event leaves the section of a call (M 5.2, C 8 "Errors", C 12
+// "Reserved codes"): an event of class `error` in a called model, named
+// `<s>/err/<c>` or `<b>/forced` (code `forced_exit`, errorEvent.ts), with no
 // include (error tab) and no spawn (catcher) among its outgoing relations,
 // whose call `b` has the event `<b>/err/<c>`. Returns that event in the
 // instance the call stands in, or null.
 function leavesSection(index: RunIndex, state: RunState, key: string, event: string): { key: string; event: string } | null {
   const k = index.graph.kumbuka;
   const info = ownValue(k.events, event)!;
-  const name = ERROR.exec(info.kumbukaId);
+  const name = errorName(info.kumbukaId);
   if (info.model === "" || info.class !== "error" || name === null) return null;
   if ((index.effects.get(event) ?? []).some((r) => r.kind === "include" || r.kind === "spawn")) return null;
   const section = info.model.slice(0, -1);
   const call = ownValue(k.subProcesses, section)!.call!;
   const graph = index.container.get(call.event)!;
-  const atCall = index.ids.get(graph)!.get(`${kumbukaId(index, call.event)}/err/${name[2]}`);
+  const atCall = index.ids.get(graph)!.get(`${kumbukaId(index, call.event)}/err/${name.code}`);
   if (atCall === undefined || isSubProcess(index, atCall)) return null;
   const sectionInstance = instanceOf(state, key, section)!;
   return { key: sectionInstance.parent!, event: atCall };

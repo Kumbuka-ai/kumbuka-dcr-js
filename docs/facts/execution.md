@@ -347,7 +347,9 @@ under `dcr-engine/test/kumbuka/`.
 ## X14 An error that leaves a section
 
 - **Statement:** An act on an atomic event of class `error` named
-  `<s>/err/<c>` in a called model, with no include and no spawn among its
+  `<s>/err/<c>`, or `<b>/forced` with the code `forced_exit` (the forced exit
+  thrown as error, C 12 "Reserved codes"), in a called model, with no include
+  and no spawn among its
   outgoing relations, whose call `b` has the atomic event `<b>/err/<c>` in its
   graph, executes in the same act directly after it `<b>/err/<c>` in the instance
   the call stands in; where that event leaves the section of its own call in the
@@ -355,14 +357,23 @@ under `dcr-engine/test/kumbuka/`.
   executable in the marking before the act, otherwise the act is refused with
   `not_executable` and nothing happens; the events after the first are executed
   without values. An error event with an include (error tab) or a spawn
-  (catcher) is handled in its model and leaves nothing.
-- **Source:** `runExecute.ts` `leavesSection`, `act`. Tests: `run-call.test.ts`
+  (catcher) is handled in its model and leaves nothing. Step and code come from
+  `errorName` (`errorEvent.ts`), which the rules use too (`docs/facts/rules.md`
+  R-F5). Extended in stage V3 at commit
+  `91c8c586508f66859d79bd5cb3d813064267ec9a`: before, `<b>/forced` left no
+  section.
+- **Source:** `runExecute.ts` `leavesSection`, `act`; `errorEvent.ts`
+  `errorName`. Tests: `run-call-forced.test.ts` "executes c/err/forced_exit at
+  the call in the same act as s/forced", "refuses s/forced when
+  c/err/forced_exit is not executable, and changes nothing"; `run-call.test.ts`
   "executes the error at the call in the same act when an error leaves the
   section", "refuses the error in the section when its error at the call is not
   executable, and changes nothing", "does not leave the section with an error the
   called model handles with an error tab ...", "executes the error at each call
   in the same act".
-- **Spec:** M 5.2 steps 1 and 3; C 8 "Errors", C 12; the order, point 8.
+- **Spec:** M 5.2 steps 1 and 3; C 8 "Errors", C 12 (with "Reserved codes":
+  "Otherwise both are error events like any other ...: the handling below
+  applies to them unchanged"); the order, point 8; the order of stage V3, point 3.
 
 ## X15 The end of a run
 

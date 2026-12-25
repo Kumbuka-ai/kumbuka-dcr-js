@@ -1,0 +1,205 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- A quorum after C 9, reduced to the counters: the rounds b/round of the checked step -->
+<!-- b, spawned by b/spawn, ended by b/round/end; in the round the ballots -->
+<!-- b/check/1/ballot, spawned by b/check/1/spawn, ended by b/check/1/ballot/end; guards -->
+<!-- read sys.b.started and sys.b/check/1.started. No finding. For rules-r11.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Quorum">
+  <specification>
+    <resources>
+      <events>
+        <event id="b__region" type="nesting" k:id="b/region">
+          <event id="b__start" k:id="b/start" k:class="platform"/>
+          <event id="b__spawn" k:id="b/spawn" k:class="platform"/>
+          <event id="b__take" k:id="b/take" k:class="platform"/>
+        </event>
+        <event id="b__done" k:id="b/done" k:class="platform"/>
+      </events>
+      <subProcesses>
+        <subProcess id="b__round" k:id="b/round" k:multiplicity="rounds" k:max="2" k:spawned-by="b/spawn">
+          <dcrgraph title="b/round">
+            <specification>
+              <resources>
+                <events>
+                  <event id="b__work" k:id="b/work" k:class="activity"/>
+                  <event id="b__check__1__open" k:id="b/check/1/open" k:class="platform"/>
+                  <event id="b__check__1__more" k:id="b/check/1/more" k:class="platform"/>
+                  <event id="b__check__1__spawn" k:id="b/check/1/spawn" k:class="platform"/>
+                  <event id="b__check__1" k:id="b/check/1" k:class="platform"/>
+                  <event id="b__round__end" k:id="b/round/end" k:class="platform"/>
+                </events>
+                <subProcesses>
+                  <subProcess id="b__check__1__ballot" k:id="b/check/1/ballot" k:multiplicity="distribution" k:mode="parallel" k:max="3" k:spawned-by="b/check/1/spawn">
+                    <dcrgraph title="b/check/1/ballot">
+                      <specification>
+                        <resources>
+                          <events>
+                            <event id="b__check__1__vote" k:id="b/check/1/vote" k:class="activity"/>
+                            <event id="b__check__1__ballot__end" k:id="b/check/1/ballot/end" k:class="platform"/>
+                          </events>
+                          <subProcesses>
+                          </subProcesses>
+                          <expressions>
+                          </expressions>
+                          <variables>
+                            <variable id="sys___b__check__1___completed" k:name="sys.b/check/1.completed" k:domain="int" k:min="0" k:max="3"/>
+                          </variables>
+                          <variableAccesses>
+                            <writeAccesses>
+                              <writeAccess variableId="sys___b__check__1___completed" eventId="b__check__1__ballot__end"/>
+                            </writeAccesses>
+                          </variableAccesses>
+                        </resources>
+                        <constraints>
+                          <conditions>
+                            <condition sourceId="b__check__1__vote" targetId="b__check__1__ballot__end"/>
+                          </conditions>
+                          <responses>
+                          </responses>
+                          <excludes>
+                          </excludes>
+                          <includes>
+                          </includes>
+                          <milestones>
+                            <milestone sourceId="b__check__1__vote" targetId="b__check__1__ballot__end"/>
+                          </milestones>
+                          <spawns>
+                          </spawns>
+                        </constraints>
+                      </specification>
+                      <runtime>
+                        <marking>
+                          <included>
+                            <event id="b__check__1__vote"/>
+                            <event id="b__check__1__ballot__end"/>
+                          </included>
+                          <pendingResponses>
+                            <event id="b__check__1__vote"/>
+                            <event id="b__check__1__ballot__end"/>
+                          </pendingResponses>
+                        </marking>
+                      </runtime>
+                    </dcrgraph>
+                  </subProcess>
+                </subProcesses>
+                <expressions>
+                  <expression id="g1" value="sys___b__check__1___started &lt; 3"/>
+                  <expression id="g2" value="sys___b__check__1___approve &gt;= 2"/>
+                </expressions>
+                <variables>
+                  <variable id="sys___b__check__1___started" k:name="sys.b/check/1.started" k:domain="int" k:min="0" k:max="3"/>
+                  <variable id="sys___b__check__1___approve" k:name="sys.b/check/1.approve" k:domain="int" k:min="0" k:max="3"/>
+                  <variable id="sys___b___completed" k:name="sys.b.completed" k:domain="int" k:min="0" k:max="2"/>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                    <writeAccess variableId="sys___b__check__1___started" eventId="b__check__1__spawn"/>
+                    <writeAccess variableId="sys___b__check__1___approve" eventId="b__check__1__vote"/>
+                    <writeAccess variableId="sys___b___completed" eventId="b__round__end"/>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                  <condition sourceId="b__work" targetId="b__check__1__open"/>
+                  <condition sourceId="b__check__1" targetId="b__round__end"/>
+                </conditions>
+                <responses>
+                  <response sourceId="b__check__1__open" targetId="b__check__1__more"/>
+                  <response sourceId="b__check__1__more" targetId="b__check__1__spawn" expressionId="g1"/>
+                  <response sourceId="b__check__1__spawn" targetId="b__check__1__more"/>
+                  <response sourceId="b__check__1__ballot__end" targetId="b__check__1" expressionId="g2"/>
+                </responses>
+                <excludes>
+                  <exclude sourceId="b__check__1" targetId="b__check__1__ballot"/>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                  <milestone sourceId="b__work" targetId="b__check__1__open"/>
+                  <milestone sourceId="b__check__1" targetId="b__round__end"/>
+                </milestones>
+                <spawns>
+                  <spawn sourceId="b__check__1__spawn" targetId="b__check__1__ballot"/>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="b__work"/>
+                  <event id="b__check__1__open"/>
+                  <event id="b__check__1__more"/>
+                  <event id="b__check__1__spawn"/>
+                  <event id="b__check__1"/>
+                  <event id="b__round__end"/>
+                  <event id="b__check__1__ballot"/>
+                </included>
+                <pendingResponses>
+                  <event id="b__work"/>
+                  <event id="b__check__1__open"/>
+                  <event id="b__round__end"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <expressions>
+        <expression id="g1" value="sys___b___started &lt; 2"/>
+      </expressions>
+      <variables>
+        <variable id="sys___b___started" k:name="sys.b.started" k:domain="int" k:min="0" k:max="2"/>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess variableId="sys___b___started" eventId="b__spawn"/>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="b__start" targetId="b__take"/>
+        <condition sourceId="b__take" targetId="b__done"/>
+      </conditions>
+      <responses>
+        <response sourceId="b__start" targetId="b__spawn"/>
+        <response sourceId="b__round__end" targetId="b__spawn" expressionId="g1"/>
+      </responses>
+      <excludes>
+      </excludes>
+      <includes>
+      </includes>
+      <milestones>
+        <milestone sourceId="b__spawn" targetId="b__take"/>
+        <milestone sourceId="b__round" targetId="b__take"/>
+        <milestone sourceId="b__start" targetId="b__take"/>
+        <milestone sourceId="b__take" targetId="b__done"/>
+      </milestones>
+      <spawns>
+        <spawn sourceId="b__spawn" targetId="b__round"/>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="b__start"/>
+        <event id="b__spawn"/>
+        <event id="b__take"/>
+        <event id="b__done"/>
+        <event id="b__round"/>
+      </included>
+      <pendingResponses>
+        <event id="b__start"/>
+        <event id="b__take"/>
+        <event id="b__done"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+  <k:blocks>
+    <k:block id="quorum" template="step" name="Quorum"/>
+  </k:blocks>
+</dcrgraph>

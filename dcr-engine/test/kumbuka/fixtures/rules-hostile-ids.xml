@@ -1,0 +1,307 @@
+<!--
+Copyright (c) 2026 JBAConsult - Architekturberatung Johannes Bayer-Albert
+SPDX-License-Identifier: MIT
+-->
+<!-- rules-base.xml with identifiers that are names of members of Object.prototype: -->
+<!-- the steps toString and valueOf (no identifiers of FORMAT 10b, whose grammar the -->
+<!-- fork does not check), the codes constructor, toString and valueOf, the loop -->
+<!-- constructor with its counters. No finding. For rules-errors.test.ts. -->
+<dcrgraph xmlns:k="urn:kumbuka:process-model:1" title="Basis">
+  <specification>
+    <resources>
+      <events>
+        <event id="toString__region" type="nesting" k:id="toString/region">
+          <event id="toString" k:id="toString" k:class="activity"/>
+          <event id="toString__err__constructor" k:id="toString/err/constructor" k:class="error"/>
+        </event>
+        <event id="toString__tab__constructor" k:id="toString/tab/constructor" k:class="activity"/>
+        <event id="o" type="nesting" k:id="o">
+          <event id="valueOf" k:id="valueOf" k:class="activity"/>
+          <event id="valueOf__err__toString" k:id="valueOf/err/toString" k:class="error"/>
+        </event>
+        <event id="valueOf__tab__toString" k:id="valueOf/tab/toString" k:class="activity"/>
+        <event id="n" type="nesting" k:id="n">
+          <event id="m" k:id="m" k:class="activity"/>
+        </event>
+        <event id="constructor__start" k:id="constructor/start" k:class="platform"/>
+        <event id="constructor__spawn" k:id="constructor/spawn" k:class="platform"/>
+        <event id="constructor" k:id="constructor" k:class="platform"/>
+        <event id="constructor__forced" k:id="constructor/forced" k:class="error"/>
+        <event id="constructor__done" k:id="constructor/done" k:class="platform"/>
+      </events>
+      <subProcesses>
+        <subProcess id="constructor__body" k:id="constructor/body" k:multiplicity="rounds" k:max="2" k:spawned-by="constructor/spawn">
+          <dcrgraph title="constructor/body">
+            <specification>
+              <resources>
+                <events>
+                  <event id="constructor__body__w" k:id="constructor/body/w" k:class="activity"/>
+                  <event id="constructor__body__w__err__valueOf" k:id="constructor/body/w/err/valueOf" k:class="error"/>
+                  <event id="constructor__body__end" k:id="constructor/body/end" k:class="platform"/>
+                  <event id="constructor__body__n" type="nesting" k:id="constructor/body/n">
+                    <event id="constructor__body__m" k:id="constructor/body/m" k:class="activity"/>
+                  </event>
+                </events>
+                <subProcesses>
+                  <subProcess id="constructor__body__inner" k:id="constructor/body/inner" k:multiplicity="rounds" k:max="1">
+                    <dcrgraph title="constructor/body/inner">
+                      <specification>
+                        <resources>
+                          <events>
+                            <event id="constructor__body__inner__t" k:id="constructor/body/inner/t" k:class="activity"/>
+                          </events>
+                          <subProcesses>
+                          </subProcesses>
+                          <expressions>
+                          </expressions>
+                          <variables>
+                          </variables>
+                          <variableAccesses>
+                            <writeAccesses>
+                            </writeAccesses>
+                          </variableAccesses>
+                        </resources>
+                        <constraints>
+                          <conditions>
+                          </conditions>
+                          <responses>
+                          </responses>
+                          <excludes>
+                          </excludes>
+                          <includes>
+                          </includes>
+                          <milestones>
+                          </milestones>
+                          <spawns>
+                          </spawns>
+                        </constraints>
+                      </specification>
+                      <runtime>
+                        <marking>
+                          <included>
+                            <event id="constructor__body__inner__t"/>
+                          </included>
+                          <pendingResponses>
+                            <event id="constructor__body__inner__t"/>
+                          </pendingResponses>
+                        </marking>
+                      </runtime>
+                    </dcrgraph>
+                  </subProcess>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                  <variable id="sys___constructor___completed" k:name="sys.constructor.completed" k:domain="int" k:min="0" k:max="2"/>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                    <writeAccess variableId="sys___constructor___completed" eventId="constructor__body__end"/>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                  <condition sourceId="constructor__body__w" targetId="constructor__body__end"/>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                  <exclude sourceId="constructor__body__w__err__valueOf" targetId="constructor__body"/>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                  <milestone sourceId="constructor__body__w" targetId="constructor__body__end"/>
+                </milestones>
+                <spawns>
+                  <spawn sourceId="constructor__body__w__err__valueOf" targetId="f__catch__valueOf"/>
+                  <spawn sourceId="constructor__body__m" targetId="constructor__body__inner"/>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="constructor__body__w"/>
+                  <event id="constructor__body__w__err__valueOf"/>
+                  <event id="constructor__body__end"/>
+                  <event id="constructor__body__m"/>
+                  <event id="constructor__body__inner"/>
+                </included>
+                <pendingResponses>
+                  <event id="constructor__body__w"/>
+                  <event id="constructor__body__end"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+        <subProcess id="f__catch__valueOf" k:id="f/catch/valueOf" k:multiplicity="catch">
+          <dcrgraph title="f/catch/valueOf">
+            <specification>
+              <resources>
+                <events>
+                  <event id="f__catch__valueOf__w" k:id="f/catch/valueOf/w" k:class="activity"/>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                </milestones>
+                <spawns>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="f__catch__valueOf__w"/>
+                </included>
+                <pendingResponses>
+                  <event id="f__catch__valueOf__w"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+        <subProcess id="f__catch__forced_exit" k:id="f/catch/forced_exit" k:multiplicity="catch">
+          <dcrgraph title="f/catch/forced_exit">
+            <specification>
+              <resources>
+                <events>
+                  <event id="f__catch__forced_exit__w" k:id="f/catch/forced_exit/w" k:class="activity"/>
+                </events>
+                <subProcesses>
+                </subProcesses>
+                <expressions>
+                </expressions>
+                <variables>
+                </variables>
+                <variableAccesses>
+                  <writeAccesses>
+                  </writeAccesses>
+                </variableAccesses>
+              </resources>
+              <constraints>
+                <conditions>
+                </conditions>
+                <responses>
+                </responses>
+                <excludes>
+                </excludes>
+                <includes>
+                </includes>
+                <milestones>
+                </milestones>
+                <spawns>
+                </spawns>
+              </constraints>
+            </specification>
+            <runtime>
+              <marking>
+                <included>
+                  <event id="f__catch__forced_exit__w"/>
+                </included>
+                <pendingResponses>
+                  <event id="f__catch__forced_exit__w"/>
+                </pendingResponses>
+              </marking>
+            </runtime>
+          </dcrgraph>
+        </subProcess>
+      </subProcesses>
+      <expressions>
+        <expression id="g1" value="constructor___cond &amp;&amp; sys___constructor___started &lt; 2"/>
+        <expression id="g2" value="constructor___cond &amp;&amp; sys___constructor___started = 2"/>
+      </expressions>
+      <variables>
+        <variable id="constructor___cond" k:name="constructor.cond" k:domain="bool"/>
+        <variable id="sys___constructor___started" k:name="sys.constructor.started" k:domain="int" k:min="0" k:max="2"/>
+      </variables>
+      <variableAccesses>
+        <writeAccesses>
+          <writeAccess variableId="constructor___cond" eventId="constructor"/>
+          <writeAccess variableId="sys___constructor___started" eventId="constructor__spawn"/>
+        </writeAccesses>
+      </variableAccesses>
+    </resources>
+    <constraints>
+      <conditions>
+        <condition sourceId="constructor__start" targetId="constructor"/>
+        <condition sourceId="constructor" targetId="constructor__done"/>
+      </conditions>
+      <responses>
+        <response sourceId="constructor__start" targetId="constructor__spawn"/>
+        <response sourceId="constructor" targetId="constructor__spawn" expressionId="g1"/>
+        <response sourceId="constructor" targetId="constructor__forced" expressionId="g2"/>
+      </responses>
+      <excludes>
+        <exclude sourceId="toString__err__constructor" targetId="toString__region"/>
+      </excludes>
+      <includes>
+        <include sourceId="toString__err__constructor" targetId="toString__tab__constructor"/>
+        <include sourceId="valueOf__err__toString" targetId="valueOf__tab__toString"/>
+        <include sourceId="constructor" targetId="constructor__forced" expressionId="g2"/>
+      </includes>
+      <milestones>
+        <milestone sourceId="constructor__spawn" targetId="constructor"/>
+        <milestone sourceId="constructor__body" targetId="constructor"/>
+        <milestone sourceId="constructor__body" targetId="constructor__done"/>
+        <milestone sourceId="constructor__start" targetId="constructor"/>
+        <milestone sourceId="constructor" targetId="constructor__done"/>
+      </milestones>
+      <spawns>
+        <spawn sourceId="constructor__spawn" targetId="constructor__body"/>
+        <spawn sourceId="constructor__forced" targetId="f__catch__forced_exit"/>
+      </spawns>
+    </constraints>
+  </specification>
+  <runtime>
+    <marking>
+      <included>
+        <event id="toString"/>
+        <event id="toString__err__constructor"/>
+        <event id="valueOf"/>
+        <event id="valueOf__err__toString"/>
+        <event id="m"/>
+        <event id="constructor__start"/>
+        <event id="constructor__spawn"/>
+        <event id="constructor"/>
+        <event id="constructor__done"/>
+        <event id="constructor__body"/>
+        <event id="f__catch__valueOf"/>
+        <event id="f__catch__forced_exit"/>
+      </included>
+      <pendingResponses>
+        <event id="toString"/>
+        <event id="valueOf"/>
+        <event id="toString__tab__constructor"/>
+        <event id="valueOf__tab__toString"/>
+        <event id="constructor__start"/>
+        <event id="constructor"/>
+        <event id="constructor__done"/>
+      </pendingResponses>
+    </marking>
+  </runtime>
+  <k:blocks>
+    <k:block id="basis" template="step" name="Basis"/>
+  </k:blocks>
+</dcrgraph>

@@ -110,6 +110,11 @@ export interface KumbukaData {
   variables: { [id: string]: Variable };
   writes: EventMap;
   calls: CallInfo[];
+  // per model of the document, by its prefix ("" for the main model, as in
+  // EventInfo): whether the root of the model holds `k:blocks` with at least
+  // one element; an absent and an empty `k:blocks` both give false (FORMAT
+  // 10). The content of `k:blocks` is not read.
+  blocks: { [model: string]: boolean };
 }
 
 export type KumbukaGraph = DCRGraphS & { kumbuka: KumbukaData };

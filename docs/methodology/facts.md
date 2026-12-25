@@ -208,3 +208,35 @@ An entry has these fields:
   `dcr-engine/test/kumbuka/run-guards.test.ts`, `run-relations.test.ts`; facts
   `docs/facts/guards.md` G-F13, `docs/facts/execution.md` X12.
 - **Commit:** `dbf393de3b655ba0d9bc6d4f955552bcc0e2b21d`.
+
+### E4.1 Rules of the model that are no rules of DCR
+
+- **Kind:** extension (rules of well-formedness on top of DCR graphs).
+- **Statement:** The fork checks rules of an imported Kumbuka model that DCR
+  graphs do not have (`docs/facts/rules.md`): R9, no relation between a
+  sub-process and an element in it except an exclude from inside onto it,
+  which M 11.3 names as the first of the two rules under which a search with
+  zero, one and two instances of a distribution stands for every number of
+  instances (the search is stage V4); R11, for a block whose counter a guard
+  reads, the counters `started` and `completed` of the repeated sub-process
+  written by `<b>/spawn` and `<S>/end` alone, part of the form M 4.4 gives the
+  counting of instances (what R11 does not check: `docs/facts/rules.md` R-F8);
+  the handling of a business error by an error tab, a catcher or its error at
+  the call, and the error event in the region of its step (M 8.2, C 12); and no
+  platform events in an imported graph, which M 7.1 names as the ground of the
+  termination of the fixpoint in a graph without templates (M 4.7). The check
+  stands beside the import and the run and refuses nothing there (reading n of
+  the order of stage V3).
+- **Published source:** Debois, Hildebrandt, Slaats: Hierarchical Declarative
+  Modelling with Refinement and Sub-processes, BPM 2014, LNCS 8659 (sub-processes
+  spawned by an event, each instance with its own marking), on which R9 and R11
+  build; Slaats 2015 as in E3.2 (data written by events), on which the counters
+  build; Hildebrandt, Mukkamala, Slaats, FSEN 2011, as in E1.1 (nests resolved
+  onto their members), by which the rules read relations. The rules themselves
+  are those of the model concept (M 4.4, 4.7, 7.1, 8.2, 11.3) and the catalogue
+  (C 0 R9, R11; C 8, C 12); FORMAT 16.1 T6.
+- **Source:** `dcr-engine/src/kumbuka/rules.ts`, `checkRules`;
+  `errorEvent.ts`, `errorName`; tests `dcr-engine/test/kumbuka/rules-r9.test.ts`,
+  `rules-r11.test.ts`, `rules-imported.test.ts`, `rules-errors.test.ts`,
+  `rules-check.test.ts`.
+- **Commit:** `142ce0ab25dce80aab915b34d1675c317b2a2f37`.

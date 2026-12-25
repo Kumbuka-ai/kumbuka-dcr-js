@@ -5,7 +5,10 @@
 // repository and prints one line per case: the file, its id, the outcome
 // (green; a deviation with its first place; not layer A; an input error with
 // its rule or reason) and the number of fields not measured; then the sums.
-// Exit 1 when a case deviates or a case file is no valid input, 0 otherwise.
+// A case file or model file that cannot be read (rights, a directory instead
+// of a file) is a row `input error` with the reason, and the other cases run
+// on. Exit 1 when a case deviates or a case file is no valid input or cannot
+// be read, 0 otherwise.
 // The corpus is read where it lies; nothing of it is copied. Not part of CI and
 // not a test. Run from dcr-engine/:
 //
@@ -42,6 +45,14 @@ function row(file: string, outcome: CaseOutcome): Row {
   }
 }
 
+function readBytes(file: string): { ok: true; bytes: Uint8Array } | { ok: false; reason: string } {
+  try {
+    return { ok: true, bytes: new Uint8Array(readFileSync(file)) };
+  } catch (e) {
+    return { ok: false, reason: (e as Error).message };
+  }
+}
+
 async function main(): Promise<number> {
   const [spec] = process.argv.slice(2);
   if (!spec) {
@@ -53,15 +64,26 @@ async function main(): Promise<number> {
   const rows: Row[] = [];
   for (const name of readdirSync(dir).filter((n) => n.endsWith(".json")).sort()) {
     const file = `cases/${name}`;
-    const bytes = new Uint8Array(readFileSync(path.join(dir, name)));
+    // a file that cannot be read (rights, a directory) is a row of its own,
+    // and the other cases run on
+    const bytes = readBytes(path.join(dir, name));
+    if (!bytes.ok) {
+      rows.push({ file, id: "", outcome: "input error", detail: `the case file cannot be read: ${bytes.reason}`, notMeasured: 0 });
+      continue;
+    }
     // the model is the case's own field, read first by the reader
-    const read = readCase(bytes);
+    const read = readCase(bytes.bytes);
     const model = read.ok ? path.join(v2, read.case.model) : undefined;
     if (model !== undefined && !existsSync(model)) {
       rows.push({ file, id: read.ok ? read.case.id : "", outcome: "input error", detail: `the model ${read.ok ? read.case.model : ""} does not exist`, notMeasured: 0 });
       continue;
     }
-    rows.push(row(file, await playCaseFiles(model ? new Uint8Array(readFileSync(model)) : new Uint8Array(), bytes)));
+    const modelBytes = model ? readBytes(model) : { ok: true as const, bytes: new Uint8Array() };
+    if (!modelBytes.ok) {
+      rows.push({ file, id: read.ok ? read.case.id : "", outcome: "input error", detail: `the model ${read.ok ? read.case.model : ""} cannot be read: ${modelBytes.reason}`, notMeasured: 0 });
+      continue;
+    }
+    rows.push(row(file, await playCaseFiles(modelBytes.bytes, bytes.bytes)));
   }
 
   console.log("| file | id | outcome | fields not measured | first place |");
