@@ -176,20 +176,23 @@ under `dcr-engine/test/kumbuka/`.
 - **Statement:** A sub-process with `k:max` has at most that many instances per
   enclosing instance, counted over every instance spawned there, excluded ones
   included (so the bound is the highest ordinal). A section
-  (`k:multiplicity="section"`) has no bound of its own: FORMAT 5.1 (row
+  (`k:multiplicity="section"`) has no bound of its own, only its `k:max` where
+  it carries one, like any sub-process: FORMAT 5.1 (row
   `subProcess`) makes `k:max` optional and gives `section` no bound, C 8 says
   only `b =>> b/section`, and M 4.4 makes every retry of a section a new
   instance of a sub-process; so a call stays executable after its execution
-  (M 2) and every execution spawns one more instance of its section. Corrected
+  (M 2), and an execution of it spawns one more instance of its section, within
+  the `k:max` of the section where it carries one. Corrected
   in the acceptance of stage V2 after C2, at commit
   `5cd0a8547712c3db868069bf6c135b624678c453`: until then a section had the bound 1, which
   left the call out of the list of executable events once it had run, against
   the expected traces of the corpus cases of calls (corpus commit
-  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`). The search is not changed by it:
-  it performs an event of class `platform` only while it is pending
-  (`searchPerformable.ts` `performable`, `docs/facts/search.md` S7), and
-  `measure-search.ts` and `measure-verdict.ts` print the same bytes with and
-  without the bound at that corpus commit. The spawns of one event are
+  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`). In the search a section without
+  `k:max` is since unfolded up to the instance limit (`docs/facts/search.md`
+  S6); the search performs an event of class `platform`, such as a call, only
+  while it is pending (`searchPerformable.ts` `performable`, S7), and at that
+  corpus commit `measure-search.ts` and `measure-verdict.ts` print the same
+  bytes with and without the bound. The spawns of one event are
   counted together, per target sub-process and the instance they spawn into: an
   event is not executable where the existing instances there plus all of its
   spawns into that sub-process go beyond the bound, also where each spawn alone
