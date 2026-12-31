@@ -12,14 +12,17 @@ Kumbuka specification at commit `70fd4bf47ab1abaadacff68ea2e2041ba6579d05`; the
 files this import reads its names and counts from (`process-model-file-1.xsd`,
 `process-model-k-1.xsd`, `check.py`) are byte-identical there and at
 `4452b70659258ea058026b09c6d2207b45488881`, the commit the corpus was first
-measured at. The corpus is now measured at
-`27f049268be8e7ed3ae7c0257843bd09b930e6e6` (I12); there
+measured at. In stages V1 and V3 the corpus was measured at
+`27f049268be8e7ed3ae7c0257843bd09b930e6e6` (I12, stand of those stages); there
 `process-model-file-1.xsd` is unchanged, `process-model-k-1.xsd` no longer
 declares the attributes `back`, `max` and `forced` of the `output` of a block
 (type `Block`; content the import reads past, I7), and `check.py` counts
 `max-text` as the fork does (`read_safely`, I6) and checks the guards of an
 embedded model against its own variables only (`check_guards`), as the fork
-does (`guards.md` G-F4).
+does (`guards.md` G-F4). In the acceptance of stage V2 after C2 the corpus is
+measured at `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6` (I12, the paragraph of that acceptance), with M, C and FORMAT
+at `6a845a8b2ed2fccdeead6558083c7fe3284304b2`; this file makes no statement about `process-model-file-1.xsd`,
+`process-model-k-1.xsd` or `check.py` at those commits.
 
 Unless a fact names another, **Commit** is
 `8c006e06f32060b95a133afc467a01cb0f8fd923`.
@@ -471,7 +474,8 @@ Unless a fact names another, **Commit** is
   | `measurement/validator-2026-12/graphs` | 12 | 12 | 0 | 0 | 0 |
 
   Measured in the acceptance of stage V2 after C2, on the fork at commit
-  `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`, at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`,
+  `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`, at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6` (build concept and corpus there; M, C and
+  FORMAT at `6a845a8b2ed2fccdeead6558083c7fe3284304b2`),
   with `--measurement` the output of `python3
   design/process-corpus/v2/measurement/make_measurement.py --out <dir>` (G2,
   276607 bytes, sha256 held, and its canonical file) and without the second
@@ -574,7 +578,9 @@ Unless a fact names another, **Commit** is
 
 - **Statement:** Every part of the acceptance of stage V1 (build concept
   section 8, row V1, at `27f049268be8e7ed3ae7c0257843bd09b930e6e6`) is backed by
-  a test of `dcr-engine/test/kumbuka/` or a row of the measurement (I12):
+  a test of `dcr-engine/test/kumbuka/` or a row of the measurement (I12, its
+  stand at that commit; the numbers of the acceptance of V2 after C2 are the
+  later paragraph of I12):
 
   | Part of the acceptance | Backed by |
   |---|---|

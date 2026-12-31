@@ -7,18 +7,19 @@ SPDX-License-Identifier: MIT
 
 Facts about how the fork reads and plays the cases of the process corpus and
 prints their trace (stage V2, part 2). Format: `docs/facts/README.md`.
-**Commit** of every fact: `78b9d3077d8665aa717163d535b9e80d6cd2037c`.
+**Commit** of every fact, unless the fact names its own: `78b9d3077d8665aa717163d535b9e80d6cd2037c`.
 
 "BK" is the build concept `concept-process-kernel-build.md`, "M" the model
 concept `concept-process-model-on-hierarchical-dcr.md`, "the schema"
 `design/process-corpus/v2/case-2.schema.json`, "the fork specification"
 `concept-validator-fork-kumbuka-dcr-js.md`, all of the specification at commit
-`27f049268be8e7ed3ae7c0257843bd09b930e6e6`; "the order" is the build order of
-this stage. K10 to K12 were measured in the acceptance of stage V2 after the
+`27f049268be8e7ed3ae7c0257843bd09b930e6e6`, except for K10 to K12 (below); "the
+order" is the build order of this stage. K10 to K12 were measured in the acceptance of stage V2 after the
 corpus stage C2, on the corpus at commit
 `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6` of the specification ("the corpus
 commit"), with M, C and FORMAT at commit
-`6a845a8b2ed2fccdeead6558083c7fe3284304b2`; "the acceptance order" is the order
+`6a845a8b2ed2fccdeead6558083c7fe3284304b2` and the build concept and the schema
+at the corpus commit; "the acceptance order" is the order
 of that acceptance. Their commit is named in each entry. Code under `dcr-engine/src/kumbuka/`, tests under
 `dcr-engine/test/kumbuka/`, case fixtures under
 `dcr-engine/test/kumbuka/fixtures/cases/`. The execution the cases run on is

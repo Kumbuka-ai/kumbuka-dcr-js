@@ -6,13 +6,16 @@ SPDX-License-Identifier: MIT
 # Execution: runs, instances, counters, variables, gaps
 
 Facts about how the fork executes an imported Kumbuka model (stage V2, part 1;
-fork specification section 3, E3). Format: `docs/facts/README.md`. **Commit** of
-every fact: `df164c5395c5b9008d80413bf38b04d5e7c66822`.
+fork specification section 3, E3). Format: `docs/facts/README.md`. **Commit**
+of every fact, unless the fact names its own: `df164c5395c5b9008d80413bf38b04d5e7c66822`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, all of the
-specification at commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`; "the order"
-is the build order of this stage. Code under `dcr-engine/src/kumbuka/`, tests
+specification at commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`, except where
+a fact names another commit: X8 and X11 were corrected in the acceptance of
+stage V2 after the corpus stage C2 against M, C and FORMAT at commit
+`6a845a8b2ed2fccdeead6558083c7fe3284304b2` and the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`, and name both. "The order" is the build
+order of this stage. Code under `dcr-engine/src/kumbuka/`, tests
 under `dcr-engine/test/kumbuka/`.
 
 ## X1 The run is a value, in the profile `graph`
@@ -233,7 +236,11 @@ under `dcr-engine/test/kumbuka/`.
   execution, the first one kept" (no bound for a section).
 - **Spec:** M 2, M 4.3 ("bounded by the maximum the template declares"), M 4.4,
   C 0 R8, C 8; FORMAT 5.1; the order, point 4; the order of the acceptance
-  after C2, point 5 (answer of the commissioner to the section).
+  after C2, point 5 (answer of the commissioner to the section). M, C and
+  FORMAT at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2` (M 4.3 and C 0 R8 were read for the earlier bound at
+  `27f049268be8e7ed3ae7c0257843bd09b930e6e6`); the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`.
+- **Commit:** `5cd0a8547712c3db868069bf6c135b624678c453` (the code without the bound of a section; facts measured at
+  `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`, the wording at `4fe52a469726c162bb175e8a065ccb91ccbd57c5`).
 
 ## X9 Counters
 
@@ -324,7 +331,10 @@ under `dcr-engine/test/kumbuka/`.
 - **Spec:** M 4.3, 5.4; FORMAT 5.3 (F15, no default declared); the fork
   specification 1 (`k:admission` passed over); the order, point 5; the order of
   the acceptance after C2, point 5 (answer of the commissioner to the values
-  without a variable).
+  without a variable). M 5.4 and the fork specification 1 for the names passed
+  over at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2`, the rest as read at `27f049268be8e7ed3ae7c0257843bd09b930e6e6`;
+  the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`.
+- **Commit:** `5cd0a8547712c3db868069bf6c135b624678c453` (the code that passes the names over; tests at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`).
 
 ## X12 Undecided guards in a run
 

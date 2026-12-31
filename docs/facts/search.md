@@ -7,12 +7,14 @@ SPDX-License-Identifier: MIT
 
 Facts about the search over the runs of an imported Kumbuka model (stage V4,
 first part; fork specification section 3, E5). Format: `docs/facts/README.md`.
-**Commit** of every fact: `7828971ca1657a8bbd61affaf15d7fd09366d614`.
+**Commit** of every fact, unless the fact names its own: `7828971ca1657a8bbd61affaf15d7fd09366d614`.
 
 "M" is the model concept `concept-process-model-on-hierarchical-dcr.md`, "C" the
 catalogue of templates, "FORMAT" the format of the process model file, "the
 fork specification" `concept-validator-fork-kumbuka-dcr-js.md`, all of the
-specification at commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`; "the order"
+specification at commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`, except where a
+fact names another commit (S6, changed in the acceptance of stage V2 after the
+corpus stage C2, against M, C and FORMAT at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2`); "the order"
 is the build order of this stage, whose readings u to z and aa are decisions of
 its commissioner (reading y in the wording of its correction, S7). Code under
 `dcr-engine/src/kumbuka/` (`search.ts`, `searchModel.ts`, `searchPerformable.ts`,
@@ -173,7 +175,12 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   default"; `search-distribution.test.ts` "explores a distribution without
   k:max with zero, one and two instances, completely, whatever the instance
   limit".
-- **Spec:** M 11.1; C R8; the order, reading x.
+- **Spec:** M 11.1; C R8; the order, reading x; for the section without a
+  bound of its own, M 4.4, C 8 and FORMAT 5.1 at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2` and the order of
+  the acceptance after C2, point 5 (`docs/facts/execution.md` X8); M 11.1 and
+  C R8 as read at `27f049268be8e7ed3ae7c0257843bd09b930e6e6`.
+- **Commit:** `4fe52a469726c162bb175e8a065ccb91ccbd57c5` (the section without a bound of its own, code at `5cd0a8547712c3db868069bf6c135b624678c453`); the
+  rest of the fact as measured at `7828971ca1657a8bbd61affaf15d7fd09366d614`.
 
 ## S7 The performable addresses and the answers
 
