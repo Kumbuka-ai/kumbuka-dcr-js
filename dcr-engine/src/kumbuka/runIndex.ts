@@ -132,8 +132,9 @@ export function buildIndex(graph: KumbukaGraph): RunIndex {
     (sub ? index.subProcesses : index.events).get(container)!.push(id);
     if (sub) {
       const info = ownValue(k.subProcesses, id)!;
-      // a section has no bound of its own: every execution of its call is a
-      // new instance (M 4.4, C 8 `b =>> b/section`)
+      // a section has no bound of its own, only its k:max where it carries
+      // one: every execution of its call spawns a new instance (M 4.4, C 8
+      // `b =>> b/section`)
       if (info.max !== undefined) index.max.set(id, Number(info.max));
     }
   }
