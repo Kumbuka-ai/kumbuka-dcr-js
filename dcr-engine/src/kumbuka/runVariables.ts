@@ -34,9 +34,12 @@ export type ResolvedValues =
 
 // The values of an act, by variable. A name `x` stands for the variable
 // `<k:id of the event>.x` the event writes, any other name for the variable of
-// that full k:name the event writes. A name for a variable the event does not
-// write, for a counted counter or with a value outside the domain is the
-// caller's mistake.
+// that full k:name the event writes. A name without a dot for which the event
+// writes no variable is passed over: it may be an output of the activity in
+// k:admission, which the fork does not read (fork specification 1), so the
+// fork can neither confirm nor refuse it. A name with a dot for a variable the
+// event does not write, for a counted counter or with a value outside the
+// domain is the caller's mistake.
 export function resolveValues(index: RunIndex, event: string, values: unknown): ResolvedValues {
   const resolved = new Map<string, RunValue>();
   if (values === undefined) return { ok: true, values: resolved };
@@ -49,6 +52,7 @@ export function resolveValues(index: RunIndex, event: string, values: unknown): 
     const value = (values as { [name: string]: unknown })[name];
     const target =
       writes.find((v) => variable(index, v).name === `${kid}.${name}`) ?? writes.find((v) => variable(index, v).name === name);
+    if (target === undefined && !name.includes(".")) continue;
     if (target === undefined) return fail("value-not-written", `the event ${kid} writes no variable ${name}`);
     const v = variable(index, target);
     if (resolved.has(target)) return fail("value-twice", `the act names ${v.name} twice`);
