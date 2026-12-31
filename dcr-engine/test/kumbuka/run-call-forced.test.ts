@@ -23,7 +23,7 @@ describe("run: a forced exit as error that leaves a section (C 12, C 8)", () => 
     expect(view(run).instances[S]).toMatchObject({ excluded: true });
     expect(marking(run, "c/return").included).toBe(false);
     expect(marking(run, "c/tab")).toEqual({ executed: false, included: true, pending: true });
-    expect(executable(run)).toEqual(["c/tab", "sperre"]);
+    expect(executable(run)).toEqual(["c", "c/tab", "sperre"]);
   });
 
   it("refuses s/forced when c/err/forced_exit is not executable, and changes nothing", async () => {

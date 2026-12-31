@@ -37,7 +37,7 @@ describe("run: variables (M 4.3, order point 5)", () => {
 describe("run: mistakes of the caller (order points 5 and 10)", () => {
   const cases: Array<[string, string, RunValues, string]> = [
     ["a variable the event does not write", "x", { "s.on": true }, "value-not-written"],
-    ["a name that is no variable", "x", { weit: true }, "value-not-written"],
+    ["a name with a dot that is no variable", "x", { "x.weit": true }, "value-not-written"],
     ["a counted counter", "w/extend", { "sys.w.extensions": 1 }, "value-counted"],
     ["a value outside the domain", "x", { go: 1 } as unknown as RunValues, "value-domain"],
     ["the same variable twice", "x", { go: true, "x.go": true }, "value-twice"],
