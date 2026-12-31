@@ -292,8 +292,8 @@ of that acceptance. Their commit is named in each entry. Code under `dcr-engine/
   results"); the schema (`fault` and `resolve` never in a case of the layer
   `A`); the order, point 6; the order of stage V3, point 4; the acceptance
   order, point 2.
-- **Commit:** `f8d9e73912bf4a68ac7c138b5775ff09c44b7212` (measured at the corpus commit
-  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`).
+- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry); measured on the code and scripts at
+  `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`, at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`.
 
 ## K11 The command line over every case with a trace
 
@@ -327,7 +327,8 @@ of that acceptance. Their commit is named in each entry. Code under `dcr-engine/
 - **Spec:** BK 7 (trace format, "compared whole"), BK 8, stage V2 ("for every
   case with an expected `trace` the CLI prints it"); the acceptance order,
   point 3.
-- **Commit:** `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
+- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry); measured on the code and scripts at
+  `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
 
 ## K12 Four cases of the corpus deviate: `executable` without `buchen`
 
@@ -359,4 +360,5 @@ of that acceptance. Their commit is named in each entry. Code under `dcr-engine/
   is read where it lies.
 - **Spec:** M 2, M 5.2; BK 7 (trace "compared whole"); the acceptance order,
   point 5 (answer of the commissioner to the repetition cases).
-- **Commit:** `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
+- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry); measured on the code and scripts at
+  `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.

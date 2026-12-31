@@ -185,8 +185,11 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   bound of its own, M 4.4, C 8 and FORMAT 5.1 at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2` and the order of
   the acceptance after C2, point 5 (`docs/facts/execution.md` X8); M 11.1 and
   C R8 as read at `27f049268be8e7ed3ae7c0257843bd09b930e6e6`.
-- **Commit:** `4fe52a469726c162bb175e8a065ccb91ccbd57c5` (the section without a bound of its own, code at `5cd0a8547712c3db868069bf6c135b624678c453`); the
-  rest of the fact as measured at `7828971ca1657a8bbd61affaf15d7fd09366d614`.
+- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the section without a bound of its own, unfolded up to
+  the instance limit); `c750da7f1cb6205a9d5fa34458876c202e9efe5c` (the sentences on how the limit meets a section
+  and on the unchanged output of `measure-search.ts`); the code at
+  `5cd0a8547712c3db868069bf6c135b624678c453`; the rest of the fact as measured at
+  `7828971ca1657a8bbd61affaf15d7fd09366d614`.
 
 ## S7 The performable addresses and the answers
 
