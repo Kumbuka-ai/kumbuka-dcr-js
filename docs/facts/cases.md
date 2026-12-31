@@ -14,7 +14,12 @@ concept `concept-process-model-on-hierarchical-dcr.md`, "the schema"
 `design/process-corpus/v2/case-2.schema.json`, "the fork specification"
 `concept-validator-fork-kumbuka-dcr-js.md`, all of the specification at commit
 `27f049268be8e7ed3ae7c0257843bd09b930e6e6`; "the order" is the build order of
-this stage. Code under `dcr-engine/src/kumbuka/`, tests under
+this stage. K10 to K12 were measured in the acceptance of stage V2 after the
+corpus stage C2, on the corpus at commit
+`7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6` of the specification ("the corpus
+commit"), with M, C and FORMAT at commit
+`6a845a8b2ed2fccdeead6558083c7fe3284304b2`; "the acceptance order" is the order
+of that acceptance. Their commit is named in each entry. Code under `dcr-engine/src/kumbuka/`, tests under
 `dcr-engine/test/kumbuka/`, case fixtures under
 `dcr-engine/test/kumbuka/fixtures/cases/`. The execution the cases run on is
 `docs/facts/execution.md`.
@@ -243,24 +248,114 @@ this stage. Code under `dcr-engine/src/kumbuka/`, tests under
   each case of the layer `A` on its model (`model` relative to
   `design/process-corpus/v2/`), prints a line per case (green; a deviation with
   its first place; not layer A; an input error) with the number of fields not
-  measured, and the sums; it exits with 1 on a deviation or an input error. A
+  measured, and the sums, with the number of cases played that carry a field
+  `trace` and the fields not measured per field (since the acceptance after
+  C2); it exits with 1 on a deviation or an input error. A
   case file or a model file that cannot be read (rights, a directory in its
   place) is a row `input error` with the reason, and the other cases run on
   (since stage V3, commit `bc94f48d4d12aa7ace62d2580fe46da3e2f5735d`; before,
   the script ended without a row). It
   is no test and not part of CI, since the corpus is not copied into the fork.
-  Measured at corpus commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`: 123
-  cases, 123 of the layer `A`, 123 green, 0 deviations, 0 not layer A, 0 input
-  errors, 236 fields not measured (122 `end.label`, 114
-  `end.journalContains`); no case of the corpus has a field `trace`.
-  Measured again in stage V3 at the same corpus commit, with the same numbers.
+  Measured at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`, on
+  the fork at commit `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`: 166 cases, 152 read as of the layer `A`, all
+  152 with a field `trace`; 148 green, the trace compared whole in each; 4
+  deviations, all four of the corpus (K12); 14 not layer A, all with `layers`
+  `A+B+C`; 0 input errors; 293 fields not measured (150 `end.label`, 143
+  `end.journalContains`); exit 1, for the four deviations. Before the two
+  corrections of this acceptance (X8 and X11 of `docs/facts/execution.md`) the
+  same measurement gave 137 green and 15 deviations: 9 cases of a call
+  (`call-*`, `distribution-call-two`), which expected the call executable after
+  its execution, and `branching-optional-written` (step 2) and
+  `event-on-distribution-nachtrag` (step 11), refused with `value-not-written`,
+  besides the four of K12.
+  Stand of stages V2 part 2 and V3, no longer the corpus of this acceptance: at
+  corpus commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`, 123 cases, 123 of
+  the layer `A`, 123 green, 0 deviations, 0 not layer A, 0 input errors, 236
+  fields not measured (122 `end.label`, 114 `end.journalContains`), no case
+  with a field `trace`.
 - **Source:** `dcr-engine/scripts/measure-cases.ts`, run as
   `yarn vite-node scripts/measure-cases.ts <spec checkout>` in `dcr-engine/`.
-  Guard of the measurement: none, the corpus is read where it lies, and the
-  measurement is repeated when the stage is accepted after C2. Guard of the
+  Guard of the measurement: none, the corpus is read where it lies. Its red
+  probes in the acceptance after C2, each on the checkout of the corpus commit
+  and not committed: an entry `executable` of the trace of
+  `step-sequence-normal.json` (entry 0, `erfassen` made `pruefen`) gave a
+  deviation `step 0 trace.executable` in that case, 147 green and 5
+  deviations; the expectation of its step 0 changed from `refused` with
+  `not_executable` to `accepted` gave a deviation `step 0 result`, 147 green
+  and 5 deviations; both exit 1 (exit 1 also without a probe, for K12). Guard of the
   unreadable file: `measure-cases.test.ts` "is a row input error with its
   reason, the other cases run on, the exit is 1" (the script as a process on a
   corpus in a temporary folder).
-- **Spec:** BK 8, stage V2 ("the corpus cases with `layers` `A` execute in the
-  fork with their predicted results"); the order, point 6; the order of stage
-  V3, point 4.
+- **Spec:** BK 7 (field `layers`, trace "compared whole"), BK 8, stage V2 ("the
+  corpus cases with `layers` `A` execute in the fork with their predicted
+  results"); the schema (`fault` and `resolve` never in a case of the layer
+  `A`); the order, point 6; the order of stage V3, point 4; the acceptance
+  order, point 2.
+- **Commit:** `f8d9e73912bf4a68ac7c138b5775ff09c44b7212` (measured at the corpus commit
+  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`).
+
+## K11 The command line over every case with a trace
+
+- **Statement:** `dcr-engine/scripts/measure-cli.ts`, a script of its own
+  beside `measure-cases.ts` (which plays the cases in its own process), starts
+  the command line `kumbuka-dcr run <model.xml> <case.json>` as a process for
+  every case of `design/process-corpus/v2/cases/` that the reader takes as of
+  the layer `A` and that carries a field `trace`, directly through the
+  `vite-node` of the workspace (`node_modules/.bin/vite-node
+  scripts/kumbuka-dcr.ts`), not through yarn, which writes lines of its own on
+  stdout. It reads stdout as JSON and holds it against the field `trace` of
+  the case with `compareTraces` of the case runner (K7: the same number of
+  entries, per entry the same fields, `executable` as an ordered list,
+  `marking` as a map); stdout that is no JSON or no trace of the format
+  `kumbuka.process-trace/1` counts as different. It prints a line per case
+  with the exit status of the command line, then the sums, then runs the first
+  two equal cases a second time and says whether stdout is the same bytes.
+  Exit 1 when a trace is different or a second run gives other bytes, else 0.
+  Measured at the corpus commit, on the fork at commit `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`: 166 cases,
+  14 not read as of the layer `A` (no case of the layer `A` without a trace),
+  152 of the layer `A` with a trace, 148 printed equal, 4 different (the cases
+  of K12, each with exit status 1 of the command line), the second run of
+  `admission-controls-sequence.json` and of `at-date-reached.json` the same
+  bytes; exit 1, for the four.
+- **Source:** `dcr-engine/scripts/measure-cli.ts`, run as
+  `yarn --silent vite-node scripts/measure-cli.ts <spec checkout>` in
+  `dcr-engine/`; `caseRun.ts` `compareTraces`. Guard: none, a measurement. Its
+  red probe: the changed entry `executable` of `step-sequence-normal.json` of
+  K10 gave that case `different` with `step 0 trace.executable`, 147 equal and
+  5 different, exit 1.
+- **Spec:** BK 7 (trace format, "compared whole"), BK 8, stage V2 ("for every
+  case with an expected `trace` the CLI prints it"); the acceptance order,
+  point 3.
+- **Commit:** `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
+
+## K12 Four cases of the corpus deviate: `executable` without `buchen`
+
+- **Statement:** Four cases of the layer `A` deviate at the corpus commit, and
+  the cause is the corpus, not the fork: after the act on `mahnen/done` (in
+  `models/repetition-until.xml`) or `erinnern/done` (in
+  `models/repetition-max.xml`) the expected entry `executable` of the trace
+  lacks `buchen`, which the condition and the milestone from that event no
+  longer hold (M 2), while the next step of each case acts on `buchen` and
+  expects it accepted, with no act between (profile `graph`, M 5.2). Per case,
+  entry (step index from 0), expected and observed:
+  `repetition-until-no-pass`, entry 5: expected
+  `["erfassen","mahnen","mahnen/done","mahnen/spawn"]`, observed
+  `["buchen","erfassen","mahnen","mahnen/done","mahnen/spawn"]`;
+  `repetition-until-one-pass`, entry 12: expected
+  `["erfassen","mahnen","mahnen/body[1]/mahnen/body/end","mahnen/body[1]/mahnung","mahnen/done","mahnen/spawn"]`,
+  observed the same list with `buchen` first;
+  `repetition-max-tick-during-pass`, entry 16: expected
+  `["erfassen","erinnern","erinnern/body[1]/mahnung","erinnern/body[2]/mahnung","erinnern/done"]`,
+  observed the same list with `buchen` first;
+  `repetition-max-two-passes`, entries 22 and 23: expected as in the case
+  before, observed the same list with `buchen` first. These are the only
+  deviations the runner reports for the four cases. The commissioner confirmed
+  the cause; the correction of the cases is a later order of the corpus stage,
+  after which the acceptance of V2 measures them again. The fork is not
+  changed for them, and the runner reads them as they stand.
+- **Source:** `measure-cases.ts` and `measure-cli.ts` (K10, K11); the
+  deviations as `kumbuka-dcr run` names them on stderr. Guard: none; the corpus
+  is read where it lies.
+- **Spec:** M 2, M 5.2; BK 7 (trace "compared whole"); the acceptance order,
+  point 5 (answer of the commissioner to the repetition cases).
+- **Commit:** `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.

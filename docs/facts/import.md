@@ -374,7 +374,7 @@ Unless a fact names another, **Commit** is
 
 ## I12 Measurement over the corpus
 
-- **Statement:** `yarn workspace dcr-engine measure-corpus <checkout> [<dir>]`
+- **Statement:** `yarn workspace dcr-engine measure-corpus <checkout> [<dir>] [--measurement <dir>]`
   runs the import over the corpus `design/process-corpus/` of a checkout of the
   specification (read where it lies, never copied) and prints one row per file:
   folder, file, class, expected and observed result, `gleich` (`ja`, `nein`,
@@ -395,11 +395,13 @@ Unless a fact names another, **Commit** is
   |---|---|---|
   | `v2/hostile/` | by the field `class` of the `.expected.json` | `reading`: refused; the verdict decides `gleich`, the rule (with the limit of `acceptedWith`) is compared in `Regel gleich`. `content`: not measured, unless the expectation names `G1`, `G1v`, `G1b`, `G1i` or `G1e`: then refused with that rule |
   | `v2/models/`, `v2/measurement/` | `*.xml` without `*.canonical.xml` | accepted, every guard parsed, every call placed |
-  | `v2/generated/<model>/` | every `*.xml` | the `verdict` of its `.expected.json`: accepted as `models/`; refused with a rule the fork checks (`10c-*`, a guard rule): refused with it; refused with another rule: not measured |
+  | `v2/models canonical`, `v2/measurement canonical` | every `*.canonical.xml` of `v2/models/` and `v2/measurement/` (since the acceptance of V2 after C2) | accepted, every guard parsed, every call placed, the calls counted on the canonical file itself |
+  | `v2/generated/<model>/` | every `*.xml` | the `verdict` of its `.expected.json`: accepted as `models/`; refused with a rule the fork checks (`10c-*`, a guard rule): refused with it; refused with the rule `S24m` (a content rule of FORMAT 14): not measured; refused with any other rule or none: refused, the verdict decides (since the acceptance of V2 after C2; before, every rule the fork does not check was not measured) |
   | `v2/limits/` | `*.xml` without `*.canonical.xml` | accepted, with the limits of the `.expected.json` |
   | `v2/hostile/base/`, `format/example-*.xml` | every file | accepted; every guard of the examples parsed |
   | `measurement/validator-2026-12/graphs/` | every `*.xml` | refused (FORMAT 10d); no rule is given, the observed one is shown |
   | second argument | the output of `make_large.py` | as the folder of its `.expected.json`, after the file is held against the `sha256` there where it carries one (all eight at the measured commit); another hash is a row not equal |
+  | `--measurement <dir>` | the output of `make_measurement.py --out <dir>` in `<dir>/measurement/` (since the acceptance of V2 after C2) | for an `.expected.json` of `v2/measurement/` naming `generated` and no file there: the document, held against its `sha256`, as `v2/measurement/`, the calls counted on its canonical file in `<dir>/measurement/`; that canonical file, held against `canonicalSha256`, as `v2/measurement canonical` |
 
   For every accepted file the calls are counted on the document, at the
   `.canonical.xml` its `.expected.json` names (on the file itself in
@@ -440,7 +442,8 @@ Unless a fact names another, **Commit** is
   number, a string, an array) is an error of the measurement naming the file
   and the value; every other is held to the values above. The
   checks of the paired and the orphaned expectations at their rows stay as
-  they were. At the measured commit no file ends in `.canonical.expected.json`
+  they were. At the specification commit
+  `27f049268be8e7ed3ae7c0257843bd09b930e6e6` no file ends in `.canonical.expected.json`
   in these folders, and the values are:
   `class` `reading` 58 times and `content` 14 times; `verdict` `refused` in all
   72 of `v2/hostile/`, `accepted` in all 10 of `v2/limits/`, 44 of
@@ -467,7 +470,28 @@ Unless a fact names another, **Commit** is
   | `format` | 3 | 3 | 0 | 0 | 0 |
   | `measurement/validator-2026-12/graphs` | 12 | 12 | 0 | 0 | 0 |
 
-  One rule differs: `reading-doctype-entity-expansion.xml` is refused with
+  Measured in the acceptance of stage V2 after C2, on the fork at commit
+  `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`, at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`,
+  with `--measurement` the output of `python3
+  design/process-corpus/v2/measurement/make_measurement.py --out <dir>` (G2,
+  276607 bytes, sha256 held, and its canonical file) and without the second
+  argument: 804 rows, 779 equal, 0 not equal, 17 not measured, 8 not present
+  (the large documents of `make_large.py`, not given, in `v2/hostile/` and
+  `v2/limits/`, which do not belong to that acceptance), exit 0. Per folder:
+  `v2/models` 61 of 61 equal; `v2/models canonical` 61 of 61; `v2/measurement`
+  12 of 12 (G2 included); `v2/measurement canonical` 12 of 12;
+  `v2/generated` 559 files, 549 accepted and 10 refused by their
+  `.expected.json`, 555 equal (549 accepted, 4 refused `10c-nfc`, 2 refused
+  `G1`) and 4 not measured (the four `refused-member-twice.xml`, `S24m`,
+  accepted by the fork); `format` 3 of 3; the twelve originals refused;
+  `v2/hostile` 72 (55 equal, 13 not measured, 4 not present), `v2/hostile/base`
+  2 of 2, `v2/limits` 10 (6 equal, 4 not present). Red probe of the narrowed
+  rule of `v2/generated/`, on the checkout and not committed: the `verdict` of
+  `generated/step-sequence/cdata.expected.json` set to `refused` gave the row
+  `cdata.xml` not equal, exit 1; with the rule before, the same probe gave a
+  row not measured, exit 0.
+  Stand of stages V1 and V3, at corpus commit
+  `27f049268be8e7ed3ae7c0257843bd09b930e6e6`, with the table above: one rule differs: `reading-doctype-entity-expansion.xml` is refused with
   `10c-doctype` where `check.py` gives `10c-syntax` (I4); no other. Not
   measured, with the observed result in the table: the thirteen `content`
   documents of `v2/hostile/` that name no guard rule (`S22`, `C1` three times,
@@ -516,7 +540,8 @@ Unless a fact names another, **Commit** is
   stage V1; FORMAT 10a, 10c, 10d, 16.1 T3; fork specification section 1.
 - **Commit:** `585ed03d6524abfb23515a87858ca5ccd35e6735` (measured; first measured at
   `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` and again at
-  `323dd69cbc8349445cb16491f999580dd081471a` with the same rows).
+  `323dd69cbc8349445cb16491f999580dd081471a` with the same rows); `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`
+  for the measurement in the acceptance of stage V2 after C2.
 
 ## I13 Identifiers from the document: S2, and records without prototype
 

@@ -157,9 +157,10 @@ its commissioner (reading y in the wording of its correction, S7). Code under
 ## S6 Spawns and the instance limit
 
 - **Statement:** A spawn acts as the run makes it act, so a sub-process with
-  `k:max` is unfolded up to `k:max` and a section up to one instance
-  (`docs/facts/execution.md` X8). A sub-process without `k:max` outside a
-  distribution is unfolded up to the instance limit per enclosing instance, by
+  `k:max` is unfolded up to `k:max` (`docs/facts/execution.md` X8). A
+  sub-process without `k:max` outside a distribution, a section included (a
+  section has no bound of its own since the acceptance of stage V2 after C2,
+  X8), is unfolded up to the instance limit per enclosing instance, by
   default 3
   (`DEFAULT_INSTANCE_LIMIT`, option `instanceLimit`); a state beyond it is not
   explored and the result is incomplete with the limit `instances`. A

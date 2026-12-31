@@ -175,8 +175,21 @@ under `dcr-engine/test/kumbuka/`.
 
 - **Statement:** A sub-process with `k:max` has at most that many instances per
   enclosing instance, counted over every instance spawned there, excluded ones
-  included (so the bound is the highest ordinal); a section
-  (`k:multiplicity="section"`) has the bound 1. The spawns of one event are
+  included (so the bound is the highest ordinal). A section
+  (`k:multiplicity="section"`) has no bound of its own: FORMAT 5.1 (row
+  `subProcess`) makes `k:max` optional and gives `section` no bound, C 8 says
+  only `b =>> b/section`, and M 4.4 makes every retry of a section a new
+  instance of a sub-process; so a call stays executable after its execution
+  (M 2) and every execution spawns one more instance of its section. Corrected
+  in the acceptance of stage V2 after C2, at commit
+  `5cd0a8547712c3db868069bf6c135b624678c453`: until then a section had the bound 1, which
+  left the call out of the list of executable events once it had run, against
+  the expected traces of the corpus cases of calls (corpus commit
+  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`). The search is not changed by it:
+  it performs an event of class `platform` only while it is pending
+  (`searchPerformable.ts` `performable`, `docs/facts/search.md` S7), and
+  `measure-search.ts` and `measure-verdict.ts` print the same bytes with and
+  without the bound at that corpus commit. The spawns of one event are
   counted together, per target sub-process and the instance they spawn into: an
   event is not executable where the existing instances there plus all of its
   spawns into that sub-process go beyond the bound, also where each spawn alone
@@ -212,9 +225,12 @@ under `dcr-engine/test/kumbuka/`.
   refused and nothing changed", "a spawn whose guard reads the counter the same
   event raises: the new value decides" (fixture `run-bound-guarded.xml`);
   `run-loop.test.ts` "is at its bound after three passes ..." (bound and counter
-  domain together).
-- **Spec:** M 4.3 ("bounded by the maximum the template declares"), C 0 R8; the
-  order, point 4.
+  domain together); `run-section-repeat.test.ts` "stays executable after its
+  execution", "spawns a second instance of the section on its second
+  execution, the first one kept" (no bound for a section).
+- **Spec:** M 2, M 4.3 ("bounded by the maximum the template declares"), M 4.4,
+  C 0 R8, C 8; FORMAT 5.1; the order, point 4; the order of the acceptance
+  after C2, point 5 (answer of the commissioner to the section).
 
 ## X9 Counters
 
@@ -275,19 +291,37 @@ under `dcr-engine/test/kumbuka/`.
   nothing is given a default. Executing an event writes every variable it writes
   that is not counted: the value of the act, or a gap where the act gives none,
   also over an earlier value. `length` is such a variable: the act gives it under
-  its full name (`sys.v.length`), and before that it is a gap. A name for a
-  variable the event does not write (`value-not-written`), for a counted counter
-  (`value-counted`), a value outside the domain (`value-domain`), or two names
-  for one variable (`value-twice`) are mistakes of the caller: typed result, run
-  unchanged. Start values name declared variables of the main graph that are no
-  system variables, by `k:name`.
+  its full name (`sys.v.length`), and before that it is a gap. A name without a
+  dot for which the event writes no variable is passed over: nothing is
+  written and the act is no mistake of the caller. Such a name may be an output
+  of the activity in `k:admission` (M 5.4: the data written by an event
+  includes the outputs of an activity), which the fork does not read (fork
+  specification 1), so the fork can neither confirm nor refuse it; it is not
+  measured, and the case runner does not report it. A name with a dot for a
+  variable the event does not write (`value-not-written`), a name for a counted
+  counter (`value-counted`), a value outside the domain (`value-domain`), or two
+  names for one variable (`value-twice`) are mistakes of the caller: typed
+  result, run unchanged. Start values name declared variables of the main graph
+  that are no system variables, by `k:name`. Corrected in the acceptance of
+  stage V2 after C2, at commit `5cd0a8547712c3db868069bf6c135b624678c453`: until then every
+  name without a variable was `value-not-written`, which refused the acts of
+  `branching-optional-written` (step 2, `skonto`) and
+  `event-on-distribution-nachtrag` (step 11, `ergebnis`) at corpus commit
+  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`.
 - **Source:** `runVariables.ts` `resolveValues`, `writeValues`, `inDomain`;
   `runStartCheck.ts` `startVariable`. Tests: `run-values.test.ts` "variables (M
-  4.3, order point 5)" (three tests), "mistakes of the caller" (five tests);
+  4.3, order point 5)" (three tests), "mistakes of the caller" (five tests; the
+  row of a name that is no variable gives `x.weit`, a name with a dot, since
+  the acceptance after C2); `run-values-unwritten.test.ts` (a name without a
+  dot passed over, alone and beside a written variable; a name with a dot and a
+  value outside the domain beside it stay mistakes);
   `run-instances.test.ts` "is a gap until the act of its writing event gives it
   under its full name ..."; `run-start.test.ts` "sets a declared variable of the
   main graph by its k:name ...".
-- **Spec:** M 4.3, 5.4; FORMAT 5.3 (F15, no default declared); the order, point 5.
+- **Spec:** M 4.3, 5.4; FORMAT 5.3 (F15, no default declared); the fork
+  specification 1 (`k:admission` passed over); the order, point 5; the order of
+  the acceptance after C2, point 5 (answer of the commissioner to the values
+  without a variable).
 
 ## X12 Undecided guards in a run
 
