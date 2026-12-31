@@ -166,7 +166,13 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   default 3
   (`DEFAULT_INSTANCE_LIMIT`, option `instanceLimit`); a state beyond it is not
   explored and the result is incomplete with the limit `instances`. A
-  distribution is bounded by S4, not by this limit.
+  distribution is bounded by S4, not by this limit. The limit applies to a
+  section where its instances arise; the search performs a call of class
+  `platform` only while it is pending (S7), so an executed call that is not
+  pending again spawns no further instance of its section in the search (at
+  the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`,
+  `measure-search.ts` prints the same bytes with and without the bound of a
+  section, `docs/facts/execution.md` X8).
 - **Source:** `search.ts` `beyond`, `DEFAULT_INSTANCE_LIMIT`. Tests:
   `search-spawn.test.ts` "reports the deadlock of two instances of s with k:max
   2", "reports no deadlock with k:max 1"; `search-limits.test.ts` "ends for a
