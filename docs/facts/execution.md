@@ -14,7 +14,9 @@ catalogue of templates, "FORMAT" the format of the process model file, all of th
 specification at commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`, except where
 a fact names another commit: X8 and X11 were corrected in the acceptance of
 stage V2 after the corpus stage C2 against M, C and FORMAT at commit
-`6a845a8b2ed2fccdeead6558083c7fe3284304b2` and the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`, and name both. "The order" is the build
+`6a845a8b2ed2fccdeead6558083c7fe3284304b2` and the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`, and
+measured again at the corpus commit `37ec9da96ed04312f0ee603e44372f4125410740`, and name
+these commits. "The order" is the build
 order of this stage. Code under `dcr-engine/src/kumbuka/`, tests
 under `dcr-engine/test/kumbuka/`.
 
@@ -195,7 +197,10 @@ under `dcr-engine/test/kumbuka/`.
   S6); the search performs an event of class `platform`, such as a call, only
   while it is pending (`searchPerformable.ts` `performable`, S7), and at that
   corpus commit `measure-search.ts` and `measure-verdict.ts` print the same
-  bytes with and without the bound. The spawns of one event are
+  bytes with and without the bound. Measured again at the corpus commit
+  `37ec9da96ed04312f0ee603e44372f4125410740`, on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`: both print the same bytes with and without the
+  bound, and the same bytes as at `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`;
+  the 9 cases of a call stay green (`docs/facts/cases.md` K10). The spawns of one event are
   counted together, per target sub-process and the instance they spawn into: an
   event is not executable where the existing instances there plus all of its
   spawns into that sub-process go beyond the bound, also where each spawn alone
@@ -238,8 +243,10 @@ under `dcr-engine/test/kumbuka/`.
   C 0 R8, C 8; FORMAT 5.1; the order, point 4; the order of the acceptance
   after C2, point 5 (answer of the commissioner to the section). M, C and
   FORMAT at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2` (M 4.3 and C 0 R8 were read for the earlier bound at
-  `27f049268be8e7ed3ae7c0257843bd09b930e6e6`); the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`.
-- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the correction: a section without a bound of its own);
+  `27f049268be8e7ed3ae7c0257843bd09b930e6e6`); the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`,
+  and at `37ec9da96ed04312f0ee603e44372f4125410740` for the measurement again.
+- **Commit:** `<NEW>` (the measurement again at `37ec9da96ed04312f0ee603e44372f4125410740`), measured on the fork at
+  `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the correction: a section without a bound of its own);
   `4fe52a469726c162bb175e8a065ccb91ccbd57c5` (the `k:max` of a section and the sentences on the search); the code at
   `5cd0a8547712c3db868069bf6c135b624678c453`; measured on the code and tests at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
 
@@ -318,7 +325,9 @@ under `dcr-engine/test/kumbuka/`.
   name without a variable was `value-not-written`, which refused the acts of
   `branching-optional-written` (step 2, `skonto`) and
   `event-on-distribution-nachtrag` (step 11, `ergebnis`) at corpus commit
-  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`.
+  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`. At the corpus commit
+  `37ec9da96ed04312f0ee603e44372f4125410740`, on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`, both cases stay green
+  (`docs/facts/cases.md` K10).
 - **Source:** `runVariables.ts` `resolveValues`, `writeValues`, `inDomain`;
   `runStartCheck.ts` `startVariable`. Tests: `run-values.test.ts` "variables (M
   4.3, order point 5)" (three tests), "mistakes of the caller" (five tests; the
@@ -334,8 +343,10 @@ under `dcr-engine/test/kumbuka/`.
   the acceptance after C2, point 5 (answer of the commissioner to the values
   without a variable). M 5.4 and the fork specification 1 for the names passed
   over at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2`, the rest as read at `27f049268be8e7ed3ae7c0257843bd09b930e6e6`;
-  the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`.
-- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the correction: names without a variable passed over);
+  the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`, and at `37ec9da96ed04312f0ee603e44372f4125410740`
+  for the measurement again.
+- **Commit:** `<NEW>` (the two cases green at `37ec9da96ed04312f0ee603e44372f4125410740`), measured on the fork at
+  `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the correction: names without a variable passed over);
   the code at `5cd0a8547712c3db868069bf6c135b624678c453`; measured on the code and tests at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
 
 ## X12 Undecided guards in a run
