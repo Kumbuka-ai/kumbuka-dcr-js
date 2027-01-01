@@ -3,15 +3,20 @@
 
 // Judges the model documents of the process corpus of a checkout of the
 // specification repository with the command line `kumbuka-dcr validate` and
-// the default limits (src/kumbuka/caseCli.ts `kumbukaDcr`, called as a
-// function, not as a process) and prints one line per file: the verdict the
+// the default limits, or the state limit given with --state-limit, which is
+// handed to the command line as it stands (src/kumbuka/caseCli.ts
+// `kumbukaDcr`, called as a function, not as a process) and prints one line
+// per file: the verdict the
 // command prints on stdout, the exit it gives, the identifiers of the defects,
 // the reasons of the points not proven, complete yes/no, the number of states,
 // the dead events, the number of witness traces, of those with assumptions,
 // and of those that failed to replay, and the comparison with the field
 // `search` of the .expected.json beside the file; then every entry not equal
 // and not decided, and the sums per folder. Every witness trace without
-// assumptions is replayed with replayWitness. The corpus is read where it
+// assumptions is replayed with replayWitness, and counted replayed only where
+// the replay succeeds; where the second import, for the replay, refuses the
+// file, no trace is replayed and the row is not as expected, with that error
+// named. The corpus is read where it
 // lies; nothing of it is copied. Not part of CI and not a test
 // (docs/facts/verdict.md V12).
 //
@@ -43,14 +48,14 @@
 // the model, is not equal. No expectation is translated or read otherwise.
 //
 // As expected: in models/, exit 0 without a defect; in every folder, a row
-// with a verdict, no witness trace that failed to replay and no entry of
-// `search` not equal.
+// with a verdict, no witness trace that failed to replay, no import for the
+// replay refused and no entry of `search` not equal.
 //
 // Exit: 1 when a row is not as expected (an entry of `search` not equal
 // included) or is an input error; else 3 when an entry of `search` is not
 // decided; 2 when a folder is missing or holds no file to measure; else 0.
 //
-// Usage, from dcr-engine/: yarn measure-verdict <spec checkout>
+// Usage, from dcr-engine/: yarn measure-verdict <spec checkout> [--state-limit <n>]
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -91,7 +96,11 @@ interface Row {
   exit?: number;
   witnesses: number;
   assumed: number;
+  // the traces whose replay succeeded, and those whose replay failed
+  replayed: number;
   failed: string[];
+  // the second import, for the replay, refused the file
+  replayError?: string;
   // null where the .expected.json carries no field `search`
   search: Compared[] | null;
   searchError?: string;
@@ -194,17 +203,17 @@ function compare(entry: Entry, a: Answers | null, index: RunIndex | null): Compa
   return result("not equal", `no entry of a known form (property ${entry.property}, answer ${entry.answer}${entry.event === undefined ? "" : `, event ${entry.event}`})`);
 }
 
-async function measure(folder: string, dir: string, file: string, noDefect: boolean): Promise<Row> {
+async function measure(folder: string, dir: string, file: string, noDefect: boolean, options: string[]): Promise<Row> {
   const full = path.join(dir, file);
   const expectation = readSearch(full);
-  const row: Row = { folder, file, witnesses: 0, assumed: 0, failed: [], search: null, searchError: expectation.error, expected: false };
+  const row: Row = { folder, file, witnesses: 0, assumed: 0, replayed: 0, failed: [], search: null, searchError: expectation.error, expected: false };
   let bytes: Uint8Array;
   try {
     bytes = new Uint8Array(readFileSync(full));
   } catch (e) {
     return { ...row, error: `cannot be read: ${(e as Error).message}` };
   }
-  const cli = await kumbukaDcr(["validate", full], () => bytes);
+  const cli = await kumbukaDcr(["validate", full, ...options], () => bytes);
   if (cli.stdout === "") return { ...row, error: cli.stderr.trim() };
   const v = JSON.parse(cli.stdout) as Verdict;
   row.verdict = v;
@@ -215,12 +224,13 @@ async function measure(folder: string, dir: string, file: string, noDefect: bool
   // the graph the verdict judged, imported again for the replay and the addresses
   const imported = await importProcessModel(bytes);
   const graph = imported.ok ? (imported as { graph: KumbukaGraph }).graph : null;
-  if (graph === null && traces.length > row.assumed) row.failed.push("the import for the replay refuses the file");
+  if (graph === null && traces.length > row.assumed) row.replayError = "the import for the replay refuses the file";
   if (graph !== null)
     for (const t of traces) {
       if (t.witness.assumptions.length > 0) continue;
       const replay = replayWitness(graph, t.witness, t.claim);
-      if (!replay.replayed) row.failed.push(`${t.name}: ${replay.message}`);
+      if (replay.replayed) row.replayed++;
+      else row.failed.push(`${t.name}: ${replay.message}`);
     }
   if (expectation.entries !== null) {
     const index = graph !== null && v.answers !== null ? buildIndex(graph) : null;
@@ -228,6 +238,7 @@ async function measure(folder: string, dir: string, file: string, noDefect: bool
   }
   row.expected =
     row.failed.length === 0 &&
+    row.replayError === undefined &&
     row.searchError === undefined &&
     !(row.search ?? []).some((c) => c.outcome === "not equal") &&
     (!noDefect || (row.exit === 0 && v.defects.length === 0));
@@ -235,9 +246,9 @@ async function measure(folder: string, dir: string, file: string, noDefect: bool
 }
 
 async function main(): Promise<number> {
-  const [spec] = process.argv.slice(2);
-  if (!spec) {
-    console.error("usage: measure-verdict <spec checkout>");
+  const [spec, ...options] = process.argv.slice(2);
+  if (!spec || !(options.length === 0 || (options.length === 2 && options[0] === "--state-limit"))) {
+    console.error("usage: measure-verdict <spec checkout> [--state-limit <n>]");
     return 2;
   }
   const rows: Row[] = [];
@@ -254,7 +265,7 @@ async function main(): Promise<number> {
       console.error(`error of the measurement: ${V2}/${folder} holds no file to measure`);
       return 2;
     }
-    for (const name of names) rows.push(await measure(folder, dir, name, noDefect));
+    for (const name of names) rows.push(await measure(folder, dir, name, noDefect, options));
   }
 
   const list = (xs: string[]) => [...new Set(xs)].join(", ") || "-";
@@ -274,10 +285,11 @@ async function main(): Promise<number> {
     console.log(
       `| ${r.folder} | ${r.file} | ${v.verdict} | ${r.exit} | ${list(v.defects.map((d) => d.id))} | ${v.unproven === null ? "not searched" : list(v.unproven.map((u) => u.reason))} | ${
         a ? (a.complete ? "yes" : `no (${a.limits.join(", ")})`) : "not searched"
-      } | ${a ? a.states : "-"} | ${dead.join(" ") || "-"} | ${r.witnesses} | ${r.assumed} | ${r.failed.length} | ${searchCell(r)} | ${r.expected ? "yes" : "no"} |`
+      } | ${a ? a.states : "-"} | ${dead.join(" ") || "-"} | ${r.witnesses} | ${r.assumed} | ${r.failed.length}${r.replayError ? ` (${r.replayError})` : ""} | ${searchCell(r)} | ${r.expected ? "yes" : "no"} |`
     );
   }
   for (const r of rows) for (const f of r.failed) console.log(`replay failed: ${r.folder}/${r.file}: ${f}`);
+  for (const r of rows) if (r.replayError) console.log(`replay not run: ${r.folder}/${r.file}: ${r.replayError}`);
   for (const r of rows)
     if (r.assumed > 0) console.log(`witness traces with assumptions: ${r.folder}/${r.file}: ${claims(r.verdict!).filter((t) => t.witness.assumptions.length > 0).map((t) => t.name).join(", ")}`);
   for (const r of rows)
@@ -301,7 +313,7 @@ async function main(): Promise<number> {
         judged.filter((r) => r.exit === 1).length
       } | ${of.length - judged.length} | ${judged.filter((r) => r.verdict!.defects.some((d) => d.kind === "call-dead")).length} | ${sum((r) => r.witnesses)} | ${sum(
         (r) => r.assumed
-      )} | ${sum((r) => r.witnesses - r.assumed - r.failed.length)} | ${sum((r) => r.failed.length)} | ${of.filter((r) => r.search !== null).length} | ${sum(
+      )} | ${sum((r) => r.replayed)} | ${sum((r) => r.failed.length)} | ${of.filter((r) => r.search !== null).length} | ${sum(
         (r) => (r.search ?? []).length
       )} | ${sum((r) => count(r, "equal"))} | ${sum((r) => count(r, "not equal"))} | ${sum((r) => count(r, "not decided"))} | ${
         of.filter((r) => !r.expected || r.error).length
