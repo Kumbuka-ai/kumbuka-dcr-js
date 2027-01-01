@@ -412,7 +412,7 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   corpus, section "Measurement graphs in FORMAT v3";
   `design/process-corpus/measurement/validator-2026-12/README.md` (rows `G0`,
   `G0-deadlock`, `G0-dead`, `G1-deadlock`, `G1-dead`).
-- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106`.
+- **Commit:** `c7dfe6a2a62e93c1eb48a86d67c668181cd9d08a` (measured on the fork there; `measure-search.ts` and the search are unchanged since).
 
 ## S13 What the search does not do
 

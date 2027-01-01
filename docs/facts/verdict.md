@@ -563,7 +563,9 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   reasons of the points not proven, complete, states, the `k:id`s of the dead
   events, the number of witness traces, of those with assumptions, and of those
   whose replay with `replayWitness` failed; every trace without assumptions is
-  replayed; and the comparison with `search`), the failed replays, the witness
+  replayed, and a file whose import for the replay is refused while it has
+  traces without assumptions counts as a failed replay; and the comparison
+  with `search`), the failed replays, the witness
   traces with assumptions by file and answer, every entry of `search` not
   equal or not decided with file, entry, expectation, observation and limit,
   then the sums per folder. A file that cannot be read or is no Kumbuka model
@@ -581,8 +583,9 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   sub-processes that hold it, from the outermost, then its own `k:id`, joined
   by `/`) is the `event` of the entry, `event` `dead` where no such event is
   reachable and the search is complete. An answer found against `none` or
-  `dead`, and none found in a complete search against `reachable`, is not
-  equal. Where the search is not complete and gives no witness trace for the
+  `dead` (with or without a witness trace), one found without a witness trace
+  against `reachable`, and none found in a complete search against
+  `reachable`, is not equal. Where the search is not complete and gives no witness trace for the
   entry, the entry is not decided, with the limits reached as the reason, for
   `reachable` as for `none` and `dead`: an answer "undetermined" is never
   counted equal (reading z). An entry of a file that is not searched, whose
@@ -672,7 +675,7 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   `search` expectations of every model that names them"); M 4.4 (instance
   addresses), 11.1, 11.3; the order of the acceptance of V4 against C2, points
   2, 3 and 5.
-- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106`.
+- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106` (the comparison) and `5ae182abf01981b211270c4cf423264ffa4a9469` (the witness trace required for `reachable`, any answer reached counted against `none` and `dead`, a refused import for the replay counted as a failed replay; measured again there with the same output).
 
 ## V13 What the verdict does not do
 
@@ -692,7 +695,7 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
 - **Statement:** Each statement of the acceptance of stage V4 (BK 8) that the
   measurement over the corpus (V12) does not carry is carried by a test of
   `dcr-engine/test/kumbuka/`, green at commit
-  `e32b48f8ba894dc905cddd05372b0874500fd106`; no test was added for this:
+  `5ae182abf01981b211270c4cf423264ffa4a9469`; no test was added for this:
   - a distribution explored with zero, one and two instances:
     `search-distribution.test.ts` "reaches the end with zero, one and two
     instances, never holds a third, and gives sys.v.length 0, 1 and 2 only";
@@ -732,4 +735,4 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   failed).
 - **Spec:** BK 8 (V4); M 11.1, 11.3; FORMAT 16.1 (T6); fork specification 2;
   the order of the acceptance of V4 against C2, point 4.
-- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106`.
+- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106` (the comparison) and `5ae182abf01981b211270c4cf423264ffa4a9469` (the witness trace required for `reachable`, any answer reached counted against `none` and `dead`, a refused import for the replay counted as a failed replay; measured again there with the same output).
