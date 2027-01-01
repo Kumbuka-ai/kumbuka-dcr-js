@@ -527,8 +527,8 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
     is no defect (M 5.5);
   - that properties of concrete times hold: the search knows no time
     (`docs/facts/search.md` S13);
-  - that the `search` expectations of the corpus are met: they are not compared
-    (V12).
+  - that the `search` expectations of the corpus are met: the verdict does not
+    read them; `measure-verdict` compares them (V12).
 
   `unproven` means: no defect was found, and at least one statement of V4 is
   not proven; it is neither valid nor a defect. `defect` names what is wrong;
@@ -554,71 +554,182 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
 ## V12 The measurement over the corpus
 
 - **Statement:** `yarn measure-verdict <spec checkout>` (from `dcr-engine/`,
-  `dcr-engine/scripts/measure-verdict.ts`) judges, with `validateKumbukaModel`
-  and the default limits, every `*.xml` that is no `*.canonical.xml` of
+  `dcr-engine/scripts/measure-verdict.ts`) runs the command line
+  `kumbuka-dcr validate` (`caseCli.ts` `kumbukaDcr`, called as a function) with
+  the default limits on every `*.xml` that is no `*.canonical.xml` of
   `design/process-corpus/v2/models/` and `design/process-corpus/v2/measurement/`,
-  read where it lies, and prints one row per file (verdict, exit, the `id`s of
-  the defects, the reasons of the points not proven, complete, states, the
-  `k:id`s of the dead events, the number of witness traces, of those with
-  assumptions, and of those whose replay with `replayWitness` failed; every
-  trace without assumptions is replayed), the failed replays, then the sums per
-  folder. A file that cannot be read or is no Kumbuka model is a row with its
-  reason. A `.expected.json` beside a model with a field `search` makes its row
-  say "not compared". As expected: in `models/` exit 0 without a defect, in
-  both folders a verdict and no failed replay. Exit 1 when a row is not as
-  expected, is an input error or has a `search` expectation not compared; 2
-  when a folder is missing or empty; else 0. Not part of CI and not a test.
+  read where it lies, takes the verdict from its stdout and the exit it gives,
+  and prints one row per file (verdict, exit, the `id`s of the defects, the
+  reasons of the points not proven, complete, states, the `k:id`s of the dead
+  events, the number of witness traces, of those with assumptions, and of those
+  whose replay with `replayWitness` failed; every trace without assumptions is
+  replayed; and the comparison with `search`), the failed replays, the witness
+  traces with assumptions by file and answer, every entry of `search` not
+  equal or not decided with file, entry, expectation, observation and limit,
+  then the sums per folder. A file that cannot be read or is no Kumbuka model
+  is a row with its reason.
 
-  Measured at corpus commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`, exit 0:
-  - `models/`: 44 files, every one exit 0, no defect, no dead call; 41 `valid`;
-    `checked-step-quorum.xml` and `checked-step-quorum-threshold.xml`
-    `unproven` with the limit `states` (50000 states), `repetition-until.xml`
-    `unproven` with the limit `instances` (75 states); 544 witness traces, 4 with
-    assumptions (`catcher-aborting.xml`, `distribution-call.xml`,
-    `distribution-parallel.xml`, `distribution-sequential.xml`, one each, all
-    at event answers), 540 replayed, 0 failed. Dead events, no defect:
-    `antwort` (`barrier-choice.xml`, `barrier-choice-time.xml`),
+  The comparison: each entry of the field `search` of the `.expected.json`
+  beside a file is held against the answers of the verdict and is equal, not
+  equal or not decided. `deadlock` `reachable` is equal where at least one
+  deadlock is found (each with its witness trace), `deadlock` `none` where none
+  is found and the search is complete; `accepting` `reachable` where an
+  accepting marking (a state in which the run has ended) is reachable, with its
+  witness trace, `accepting` `none` where it is not and the search is complete;
+  `event` `reachable` where an atomic event is reachable, with its witness
+  trace, whose instance address without ordinals (the `k:id`s of the
+  sub-processes that hold it, from the outermost, then its own `k:id`, joined
+  by `/`) is the `event` of the entry, `event` `dead` where no such event is
+  reachable and the search is complete. An answer found against `none` or
+  `dead`, and none found in a complete search against `reachable`, is not
+  equal. Where the search is not complete and gives no witness trace for the
+  entry, the entry is not decided, with the limits reached as the reason, for
+  `reachable` as for `none` and `dead`: an answer "undetermined" is never
+  counted equal (reading z). An entry of a file that is not searched, whose
+  `event` names no atomic event of the model, or that has no known form, is not
+  equal. The script translates no expectation and reads none otherwise. As
+  expected: in `models/` exit 0 without a defect; in both folders a verdict, no
+  failed replay and no entry not equal. Exit 1 when a row is not as expected or
+  is an input error; else 3 when an entry is not decided; 2 when a folder is
+  missing or empty; else 0. That an entry `reachable` without a witness trace
+  in an incomplete search is not decided (and not "not equal"), and the exit 3,
+  are choices of this implementation: the order names the class "not decided"
+  for `none` and `dead` and demands an exit other than 0 only for an entry not
+  equal. Not part of CI and not a test; the comparison was shown red on two
+  probes in a working copy of the corpus that are not committed (the order,
+  red probes a and b): `accepting` of `models/call.expected.json` set to
+  `none` gave `search not equal: models/call.xml: accepting expected none,
+  observed accepting marking reachable with a witness trace` and exit 1;
+  `event z` of `measurement/G0-dead.expected.json` set to `reachable` gave
+  `search not equal: measurement/G0-dead.xml: event z expected reachable,
+  observed event z not reachable, search complete` and exit 1.
+
+  Measured at corpus commit `37ec9da96ed04312f0ee603e44372f4125410740`, with
+  `measurement/G2.xml`, which is not checked in, written into the working copy
+  by `python3 design/process-corpus/v2/measurement/make_measurement.py --out
+  <dir>` and copied from `<dir>/measurement/` (276607 bytes, SHA-256
+  `c08e1f2551cbc8323d36d545fe69162398cbde5ee25caf47d47d5de55660176b`, as its
+  `.expected.json` names it); exit 3:
+  - `models/`: 61 files, every one exit 0, no defect, no dead call; 56 `valid`;
+    5 `unproven` with the limit `states` (50000 states:
+    `catcher-aborting-checked-quorum.xml`,
+    `catcher-non-aborting-checked-quorum.xml`, `checked-step-quorum.xml`,
+    `checked-step-quorum-threshold.xml`) or `instances` (75 states:
+    `repetition-until.xml`). 791 witness traces, 6 of them with assumptions
+    (reading w), one each, at the answer for the event `v/more`:
+    `catcher-aborting.xml`, `catcher-non-aborting-distribution.xml`,
+    `distribution-call.xml`, `distribution-parallel.xml`,
+    `distribution-sequential.xml`, `event-on-distribution.xml`; 785 replayed,
+    0 failed. Dead events, no defect: `antwort` (`barrier-choice.xml`,
+    `barrier-choice-time.xml`, `barrier-choice-extend-0.xml`),
     `verteilen/2/done` (`block-end.xml`), `verzweigen/2/done`,
     `verzweigen/done`, `ende` (`end-in-branch.xml`), `pruefen/o/o1/done`
-    (`end-in-strand.xml`).
-  - `measurement/`: 12 files. `G0.xml` `valid` (3 states); `G0-dead.xml`
-    `valid` with the dead event `z` in the answers (3 states);
-    `G0-deadlock.xml` `defect` with `deadlock` and `never-accepting` (1 state,
-    dead events `a` and `b`); the 9 files `G1*` and `G2*` `defect`, not
-    searched, with `start-system-variable` and `rule-imported-platform-event`,
-    and the 5 `G1.xml`, `G1-dead.xml`, `G1-deadlock.xml`, `G1-nosubsource.xml`,
-    `G2.xml` with `rule-r9` as well. 7 witness traces, 7 replayed, 0 failed.
-  - No `.expected.json` of either folder carries a field `search`.
+    (`end-in-strand.xml`), `pruefen/o/o2/done` (`step-fail.xml`). `search`: 61
+    files with the field, 239 entries, 236 equal, 0 not equal, 3 not decided:
+    `event eskalieren` `reachable` in `catcher-aborting-checked-quorum.xml`,
+    `catcher-non-aborting-checked-quorum.xml` and `checked-step-quorum.xml`,
+    each undetermined with the limit `states`.
+  - `measurement/`: 12 files; `G0.xml` and `G0-dead.xml` `valid` (exit 0), the
+    other 10 `defect` (exit 1): `G0-deadlock.xml` with `deadlock` and
+    `never-accepting`; every `G1*` and `G2*` with
+    `rule-imported-platform-event`, the four flat graphs with `rule-r11` as
+    well (their `<blk>/spawn` carries no spawn relation and `sys.<blk>.completed`
+    is not declared, rule L8 of the corpus for flat graphs), and
+    `G1-deadlock.xml` (2 deadlocks) and `G1-deadlock-flat.xml` (6 deadlocks)
+    with `deadlock` and `never-accepting`. Every file is searched (the start
+    refuses none); `G2.xml` and `G2-flat.xml` are not complete (limit
+    `states`, 50000 states). 245 witness traces, 0 with assumptions, 245
+    replayed, 0 failed. `search`: 12 files, 20 entries, 16 equal, 0 not equal,
+    4 not decided: `deadlock` `none` and `accepting` `reachable` of `G2.xml`
+    and `G2-flat.xml`, each undetermined with the limit `states`.
 
-  This is right until the specification rewrites the graphs `G1*` and `G2*`.
-  `measure-corpus` (with the output of `make_large.py`), `measure-cases`,
-  `measure-rules` and `measure-search` measure as at the base commit
-  `4f6de53c5c544ea40dc65bbe0154ce88086f3797`. The two quorum models did not
-  become complete under any state limit the measurement could reach: searched
-  once each with the state limit 100000000 (`searchKumbukaModel` directly, a
-  script outside the repository), in a container with 8 GiB of memory,
-  `checked-step-quorum.xml` held 500000 states after 53 s and the process was
-  ended by the memory limit after 166 s (a second run with a heap of 7500 MB:
-  500000 states after 65 s, out of memory after 101 s);
-  `checked-step-quorum-threshold.xml` held 1000000 states after 114 s and was
-  ended after 170 s (second run: 700000 states after 54 s, out of memory after
-  78 s). The state limit at which they become complete is therefore above
-  500000 and above 1000000 states; it was not found, by memory, not by the ten
-  minutes allowed.
-- **Source:** `dcr-engine/scripts/measure-verdict.ts`; the entry
-  `measure-verdict` in `dcr-engine/package.json`. Guard: none; the corpus is
-  read where it lies.
-- **Spec:** BK 8 (V4: "the CLI prints a verdict for every corpus model of C1
-  and C2, with exit code 0 for a valid model and not 0 for a model with a
-  defect"); the order, point 5.
+  The deadlocks of `G1-deadlock.xml` and `G1-deadlock-flat.xml` are no entry of
+  `search` (both name `accepting` `none` and `event l/start` `dead`, equal), but
+  the README of the corpus reads these graphs as no deadlock, since `s1` stays
+  executable after its execution. The search considers the performable
+  addresses (`docs/facts/search.md` S7): an activity executed and not pending
+  again is not performed (M 7.2), so after `s1` and `s1/done` nothing is
+  performable and the run has not ended. Which of the two readings holds is
+  open for the commissioner; the code is unchanged.
+
+  Stand of then, at corpus commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`
+  (commit `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a`, before the comparison was
+  built): 44 files in `models/`, 41 `valid`, 3 `unproven`, 544 witness traces,
+  4 with assumptions; in `measurement/` the 9 files `G1*` and `G2*` not
+  searched, refused by the start with `start-system-variable`; no
+  `.expected.json` of either folder carried a field `search`, and the script
+  reported a field `search` as "not compared". The two quorum models did not
+  become complete under any state limit that measurement could reach (above
+  500000 and above 1000000 states, ended by memory). The default limits are
+  unchanged.
+- **Source:** `dcr-engine/scripts/measure-verdict.ts` (`compare`,
+  `addressWithoutOrdinals`, `readSearch`); the entry `measure-verdict` in
+  `dcr-engine/package.json`, unchanged. Guard: none; the corpus is read where it
+  lies.
+- **Spec:** BK 7 (rows `models/` and `measurement/`: `search`), 8 (V4: "the CLI
+  prints a verdict for every corpus model of C1 and C2, with exit code 0 for a
+  valid model and not 0 for a model with a defect, and its answers equal the
+  `search` expectations of every model that names them"); M 4.4 (instance
+  addresses), 11.1, 11.3; the order of the acceptance of V4 against C2, points
+  2, 3 and 5.
+- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106`.
 
 ## V13 What the verdict does not do
 
-- **Statement:** The verdict does not compare the answers with `search`
-  expectations of the corpus (no corpus model carries them at the measured
-  commit, V12); it does not refuse a version when it is put into force and runs
-  in no container (that is the service's, M 11.2); it does not check whether a
-  run can still end from every state it reaches (V10). It does not change the
-  default limits.
+- **Statement:** The verdict does not read the `search` expectations of the
+  corpus; `measure-verdict` compares its answers with them (V12). It does not
+  refuse a version when it is put into force and runs in no container (that is
+  the service's, M 11.2); it does not check whether a run can still end from
+  every state it reaches (V10). It does not change the default limits.
+  Corrected at commit `e32b48f8ba894dc905cddd05372b0874500fd106` (before: "The
+  verdict does not compare the answers with `search` expectations of the
+  corpus (no corpus model carries them at the measured commit, V12)").
 - **Source:** the absence of these in `dcr-engine/src/kumbuka/`. No test.
 - **Spec:** the order, section "Grenze".
+
+## V14 The criteria of stage V4 that no corpus file measures
+
+- **Statement:** Each statement of the acceptance of stage V4 (BK 8) that the
+  measurement over the corpus (V12) does not carry is carried by a test of
+  `dcr-engine/test/kumbuka/`, green at commit
+  `e32b48f8ba894dc905cddd05372b0874500fd106`; no test was added for this:
+  - a distribution explored with zero, one and two instances:
+    `search-distribution.test.ts` "reaches the end with zero, one and two
+    instances, never holds a third, and gives sys.v.length 0, 1 and 2 only";
+  - two deadlocks, each reachable only through a different value of the same
+    write the checker cannot compute, both reported: `search-free-write.test.ts`
+    "reports both deadlocks, through p.wahl = 1 and through p.wahl = 2, with
+    traces that replay";
+  - two deadlocks, each needing a different value read from a distribution,
+    both reported: `search-distribution.test.ts` "reports both deadlocks, w1
+    through sys.v.length = 3 and w2 through sys.v.length = 2, with the readings
+    as assumptions";
+  - a deadlock that needs two instances of a sub-process spawned by a spawn
+    relation, not a distribution: `search-spawn.test.ts` "reports the deadlock
+    of two instances of s with k:max 2", with its control "reports no deadlock
+    with k:max 1";
+  - for one graph each, reachability of an event and of an accepting marking:
+    `search-answers.test.ts` "finds no deadlock in a, b with pre(a, b): a and b
+    reachable, z dead, an accepting marking reachable" and "finds the deadlock
+    the condition b -> a adds, in the initial state: a and b dead, no accepting
+    marking"; on the corpus, V12;
+  - relations that make a call or its return dead are refused (FORMAT 16.1 T6):
+    `verdict-calls.test.ts` "a relation that makes <b> dead: a defect for c and
+    for c/return, and for the call d in the section that never starts" and "a
+    relation that makes only <b>/return dead: one defect, for c/return", with
+    the exit 1 of a defect in `verdict-cli.test.ts` "a model with a defect: the
+    verdict on stdout, a line per defect on stderr"; on a copy of
+    `models/call.xml` outside the repository with the relation
+    `exclude erfassen -> pruefung` added, `kumbuka-dcr validate` printed
+    `defect: rule-call-dead: the call event pruefung of the call pruefung is
+    dead: the search is complete and no run reaches it` and exited 1 (the
+    unchanged model: exit 0);
+  - an open test with an empty positive part searched and answered (fork
+    specification 2): `search-open-test.test.ts` "passes where an accepting
+    marking is reachable, with a trace that replays" and "fails where no
+    accepting marking is reachable".
+- **Source:** the tests named; `yarn workspace dcr-engine test` (564 tests, 0
+  failed).
+- **Spec:** BK 8 (V4); M 11.1, 11.3; FORMAT 16.1 (T6); fork specification 2;
+  the order of the acceptance of V4 against C2, point 4.
+- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106`.
