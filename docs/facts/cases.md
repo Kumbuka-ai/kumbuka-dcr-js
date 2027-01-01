@@ -20,7 +20,14 @@ corpus stage C2, on the corpus at commit
 commit"), with M, C and FORMAT at commit
 `6a845a8b2ed2fccdeead6558083c7fe3284304b2` and the build concept and the schema
 at the corpus commit; "the acceptance order" is the order
-of that acceptance. Their commit is named in each entry. Code under `dcr-engine/src/kumbuka/`, tests under
+of that acceptance. K10 to K12 were measured again on the corpus at commit
+`37ec9da96ed04312f0ee603e44372f4125410740` ("the corrected corpus"), where the corpus stage corrected the field
+`trace` of the four cases of K12 (commits
+`b205fda85befa7160941eacfd67ebe30309f7552`,
+`a39620d3475c6bde2d910992431b06a065ef6a2e` and `37ec9da96ed04312f0ee603e44372f4125410740`), with M, C and
+FORMAT still at `6a845a8b2ed2fccdeead6558083c7fe3284304b2`; "the order of the
+measurement again" is the order of that measurement. Their commit is named in
+each entry. Code under `dcr-engine/src/kumbuka/`, tests under
 `dcr-engine/test/kumbuka/`, case fixtures under
 `dcr-engine/test/kumbuka/fixtures/cases/`. The execution the cases run on is
 `docs/facts/execution.md`.
@@ -257,7 +264,15 @@ of that acceptance. Their commit is named in each entry. Code under `dcr-engine/
   (since stage V3, commit `bc94f48d4d12aa7ace62d2580fe46da3e2f5735d`; before,
   the script ended without a row). It
   is no test and not part of CI, since the corpus is not copied into the fork.
-  Measured at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`, on
+  Measured at the corrected corpus `37ec9da96ed04312f0ee603e44372f4125410740`, on the fork at commit
+  `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc` (main): 166 cases, 152 read as of the layer `A`, all 152 with a
+  field `trace`; 152 green, the trace compared whole in each, the four cases
+  of K12 included; 0 deviations; 14 not layer A, all with `layers` `A+B+C`; 0
+  input errors; 293 fields not measured (150 `end.label`, 143
+  `end.journalContains`); exit 0. The cases of the two corrections (X8, X11)
+  stay green: the 9 cases of a call and `branching-optional-written` and
+  `event-on-distribution-nachtrag`.
+  Stand at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`, on
   the fork at commit `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`: 166 cases, 152 read as of the layer `A`, all
   152 with a field `trace`; 148 green, the trace compared whole in each; 4
   deviations, all four of the corpus (K12); 14 not layer A, all with `layers`
@@ -292,8 +307,10 @@ of that acceptance. Their commit is named in each entry. Code under `dcr-engine/
   results"); the schema (`fault` and `resolve` never in a case of the layer
   `A`); the order, point 6; the order of stage V3, point 4; the acceptance
   order, point 2.
-- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry); measured on the code and scripts at
-  `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`, at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`.
+- **Commit:** `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the measurement at the corrected corpus), measured on
+  the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry and
+  the stand at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`),
+  measured on the code and scripts at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
 
 ## K11 The command line over every case with a trace
 
@@ -312,7 +329,12 @@ of that acceptance. Their commit is named in each entry. Code under `dcr-engine/
   with the exit status of the command line, then the sums, then runs the first
   two equal cases a second time and says whether stdout is the same bytes.
   Exit 1 when a trace is different or a second run gives other bytes, else 0.
-  Measured at the corpus commit, on the fork at commit `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`: 166 cases,
+  Measured at the corrected corpus, on the fork at commit `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc` (main):
+  166 cases, 14 not read as of the layer `A`, 152 of the layer `A` with a
+  trace, 152 printed equal, 0 different, the second run of
+  `admission-controls-sequence.json` and of `at-date-reached.json` the same
+  bytes; exit 0.
+  Stand at the corpus commit, on the fork at commit `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`: 166 cases,
   14 not read as of the layer `A` (no case of the layer `A` without a trace),
   152 of the layer `A` with a trace, 148 printed equal, 4 different (the cases
   of K12, each with exit status 1 of the command line), the second run of
@@ -327,13 +349,17 @@ of that acceptance. Their commit is named in each entry. Code under `dcr-engine/
 - **Spec:** BK 7 (trace format, "compared whole"), BK 8, stage V2 ("for every
   case with an expected `trace` the CLI prints it"); the acceptance order,
   point 3.
-- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry); measured on the code and scripts at
+- **Commit:** `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the measurement at the corrected corpus), measured on
+  the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry and
+  the stand at the corpus commit), measured on the code and scripts at
   `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
 
-## K12 Four cases of the corpus deviate: `executable` without `buchen`
+## K12 Four cases of the corpus deviated: `executable` without `buchen`
 
-- **Statement:** Four cases of the layer `A` deviate at the corpus commit, and
-  the cause is the corpus, not the fork: after the act on `mahnen/done` (in
+- **Statement:** Four cases of the layer `A` deviated at the corpus commit
+  `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`; at the corrected corpus their
+  field `trace` is corrected and all four are green (K10, K11). At the corpus
+  commit, the cause was the corpus, not the fork: after the act on `mahnen/done` (in
   `models/repetition-until.xml`) or `erinnern/done` (in
   `models/repetition-max.xml`) the expected entry `executable` of the trace
   lacks `buchen`, which the condition and the milestone from that event no
@@ -351,14 +377,20 @@ of that acceptance. Their commit is named in each entry. Code under `dcr-engine/
   observed the same list with `buchen` first;
   `repetition-max-two-passes`, entries 22 and 23: expected as in the case
   before, observed the same list with `buchen` first. These are the only
-  deviations the runner reports for the four cases. The commissioner confirmed
-  the cause; the correction of the cases is a later order of the corpus stage,
-  after which the acceptance of V2 measures them again. The fork is not
-  changed for them, and the runner reads them as they stand.
+  deviations the runner reported for the four cases there. The commissioner confirmed
+  the cause; the corpus stage corrected the cases (the corrected corpus), and
+  the measurement again finds them green on the fork at
+  `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`: `repetition-until-no-pass`, `repetition-until-one-pass`,
+  `repetition-max-tick-during-pass` and `repetition-max-two-passes` each
+  green in `measure-cases.ts` and printed equal by `measure-cli.ts`. The fork
+  was not changed for them, and the runner reads them as they stand.
 - **Source:** `measure-cases.ts` and `measure-cli.ts` (K10, K11); the
   deviations as `kumbuka-dcr run` names them on stderr. Guard: none; the corpus
   is read where it lies.
 - **Spec:** M 2, M 5.2; BK 7 (trace "compared whole"); the acceptance order,
-  point 5 (answer of the commissioner to the repetition cases).
-- **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry); measured on the code and scripts at
+  point 5 (answer of the commissioner to the repetition cases); the order of
+  the measurement again, point 1.
+- **Commit:** `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the four cases green at the corrected corpus), measured
+  on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the
+  deviations at the corpus commit), measured on the code and scripts at
   `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.

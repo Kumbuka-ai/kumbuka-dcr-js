@@ -22,7 +22,12 @@ embedded model against its own variables only (`check_guards`), as the fork
 does (`guards.md` G-F4). In the acceptance of stage V2 after C2 the corpus is
 measured at `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6` (I12, the paragraph of that acceptance), with M, C and FORMAT
 at `6a845a8b2ed2fccdeead6558083c7fe3284304b2`; this file makes no statement about `process-model-file-1.xsd`,
-`process-model-k-1.xsd` or `check.py` at those commits.
+`process-model-k-1.xsd` or `check.py` at those commits. I12 is measured again at
+the corpus commit `37ec9da96ed04312f0ee603e44372f4125410740`. Between the two corpus commits,
+`git diff --stat 7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6 37ec9da96ed04312f0ee603e44372f4125410740 -- design/process-corpus/`
+in the specification names eight files: four case files of `v2/cases/`,
+`v2/README.md`, `v2/check_corpus.py`, `v2/facts.md` and `v2/write_traces.py`;
+no file that I12 imports.
 
 Unless a fact names another, **Commit** is
 `8c006e06f32060b95a133afc467a01cb0f8fd923`.
@@ -494,6 +499,11 @@ Unless a fact names another, **Commit** is
   `generated/step-sequence/cdata.expected.json` set to `refused` gave the row
   `cdata.xml` not equal, exit 1; with the rule before, the same probe gave a
   row not measured, exit 0.
+  Measured again at the corpus commit `37ec9da96ed04312f0ee603e44372f4125410740`, on the fork at commit
+  `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc` (main), in the same form: the same 804 rows, 779 equal, 0 not
+  equal, 17 not measured (the four `refused-member-twice.xml`, S24m, and the
+  thirteen `content` documents of `v2/hostile/`), 8 not present, the same
+  numbers per folder, G2 held against the same sha256; exit 0.
   Stand of stages V1 and V3, at corpus commit
   `27f049268be8e7ed3ae7c0257843bd09b930e6e6`, with the table above: one rule differs: `reading-doctype-entity-expansion.xml` is refused with
   `10c-doctype` where `check.py` gives `10c-syntax` (I4); no other. Not
@@ -546,6 +556,7 @@ Unless a fact names another, **Commit** is
   `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` and again at
   `323dd69cbc8349445cb16491f999580dd081471a` with the same rows); `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b`
   for the paragraph of the measurement in the acceptance of stage V2 after C2,
+  and `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` for its measurement again at `37ec9da96ed04312f0ee603e44372f4125410740` on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`,
   measured on the code and scripts at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
 
 ## I13 Identifiers from the document: S2, and records without prototype

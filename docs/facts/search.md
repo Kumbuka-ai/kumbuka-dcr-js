@@ -170,9 +170,9 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   section where its instances arise; the search performs a call of class
   `platform` only while it is pending (S7), so an executed call that is not
   pending again spawns no further instance of its section in the search (at
-  the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`,
-  `measure-search.ts` prints the same bytes with and without the bound of a
-  section, `docs/facts/execution.md` X8).
+  the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6` and again at
+  `37ec9da96ed04312f0ee603e44372f4125410740` on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`, `measure-search.ts` prints the same bytes with
+  and without the bound of a section, `docs/facts/execution.md` X8).
 - **Source:** `search.ts` `beyond`, `DEFAULT_INSTANCE_LIMIT`. Tests:
   `search-spawn.test.ts` "reports the deadlock of two instances of s with k:max
   2", "reports no deadlock with k:max 1"; `search-limits.test.ts` "ends for a
@@ -188,7 +188,8 @@ its commissioner (reading y in the wording of its correction, S7). Code under
 - **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the section without a bound of its own, unfolded up to
   the instance limit); `c750da7f1cb6205a9d5fa34458876c202e9efe5c` (the sentences on how the limit meets a section
   and on the unchanged output of `measure-search.ts`); the code at
-  `5cd0a8547712c3db868069bf6c135b624678c453`; the rest of the fact as measured at
+  `5cd0a8547712c3db868069bf6c135b624678c453`; `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the measurement again at
+  `37ec9da96ed04312f0ee603e44372f4125410740`), measured on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; the rest of the fact as measured at
   `7828971ca1657a8bbd61affaf15d7fd09366d614`.
 
 ## S7 The performable addresses and the answers
