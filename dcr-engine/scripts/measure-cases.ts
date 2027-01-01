@@ -4,7 +4,9 @@
 // Plays every case of the process corpus of a checkout of the specification
 // repository and prints one line per case: the file, its id, the outcome
 // (green; a deviation with its first place; not layer A; an input error with
-// its rule or reason) and the number of fields not measured; then the sums.
+// its rule or reason) and the number of fields not measured; then the sums,
+// with the cases played that carry a field `trace` and the fields not measured
+// per field.
 // A case file or model file that cannot be read (rights, a directory instead
 // of a file) is a row `input error` with the reason, and the other cases run
 // on. Exit 1 when a case deviates or a case file is no valid input or cannot
@@ -24,7 +26,16 @@ import { readCase } from "../src/kumbuka/caseRead";
 
 const V2 = "design/process-corpus/v2";
 
-type Row = { file: string; id: string; outcome: "green" | "deviation" | "not layer A" | "input error"; detail: string; notMeasured: number };
+type Row = {
+  file: string;
+  id: string;
+  outcome: "green" | "deviation" | "not layer A" | "input error";
+  detail: string;
+  notMeasured: number;
+  // played and carrying a field `trace`
+  trace?: boolean;
+  notMeasuredFields?: string[];
+};
 
 function row(file: string, outcome: CaseOutcome): Row {
   switch (outcome.kind) {
@@ -35,6 +46,8 @@ function row(file: string, outcome: CaseOutcome): Row {
         outcome: outcome.green ? "green" : "deviation",
         detail: outcome.green ? "" : `${describeDeviation(outcome.deviations[0])} (${outcome.deviations.length} in all)`,
         notMeasured: outcome.notMeasured.length,
+        trace: outcome.case.trace !== undefined,
+        notMeasuredFields: outcome.notMeasured.map((n) => n.field),
       };
     case "not-layer-a":
       return { file, id: outcome.id ?? "", outcome: "not layer A", detail: outcome.message, notMeasured: 0 };
@@ -98,7 +111,10 @@ async function main(): Promise<number> {
   console.log(`deviation: ${count("deviation")}`);
   console.log(`not layer A: ${count("not layer A")}`);
   console.log(`input error: ${count("input error")}`);
+  console.log(`played with a field trace: ${rows.filter((r) => r.trace).length}`);
   console.log(`fields not measured: ${rows.reduce((n, r) => n + r.notMeasured, 0)}`);
+  const fields = rows.flatMap((r) => r.notMeasuredFields ?? []);
+  for (const f of [...new Set(fields)].sort()) console.log(`- ${f}: ${fields.filter((x) => x === f).length}`);
   return count("deviation") || count("input error") ? 1 : 0;
 }
 

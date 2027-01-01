@@ -17,10 +17,21 @@
 //   with that rule.
 // - v2/models/*.xml, v2/measurement/*.xml (not .canonical.xml): expected
 //   accepted, every guard parsed, every call placed.
+// - v2/models/*.canonical.xml, v2/measurement/*.canonical.xml: each in a folder
+//   of its own (`v2/models canonical`, `v2/measurement canonical`), expected
+//   accepted, every guard parsed, every call placed, the calls counted on the
+//   canonical file itself; a .canonical.xml has no .expected.json of its own.
+// - with --measurement <dir>, the documents make_measurement.py --out writes
+//   into <dir>/measurement/ (the versions above 256 KiB, G2): each with an
+//   .expected.json in v2/measurement/ that names `generated` and no file there
+//   is held against its sha256 and measured as v2/measurement/ (the calls
+//   counted on its canonical file in <dir>/measurement/), and its canonical
+//   file, held against canonicalSha256, as v2/measurement canonical.
 // - v2/generated/<model>/*.xml: the verdict of the .expected.json next to it.
 //   Accepted: as models/. Refused with a rule the fork checks (10c-*, a guard
-//   rule): expected refused with it. Refused with another rule (S24m, a content
-//   rule of FORMAT 14): not measured.
+//   rule): expected refused with it. Refused with the rule S24m (a content rule
+//   of FORMAT 14 the fork leaves to the kernel and check.py): not measured.
+//   Refused otherwise: expected refused, the verdict decides.
 // - v2/limits/*.xml, v2/hostile/base/*.xml, format/example-*.xml: expected
 //   accepted, with the limits of the .expected.json for limits/; every guard of
 //   the examples parsed.
@@ -66,6 +77,7 @@
 // Exit: 1 when a row does not agree, 2 on an error of the measurement, else 0.
 //
 // Usage: yarn workspace dcr-engine measure-corpus <spec checkout> [<dir of make_large.py output>]
+//          [--measurement <dir of make_measurement.py --out output>]
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -239,7 +251,8 @@ function generatedExpectation(file: string, json: any, roots: string[]): Expecta
   if (json.verdict === "accepted") return acceptedExpectation(file, json, roots, true);
   const rule = [json.rule, ...(json.rules ?? [])].find((r: string) => typeof r === "string" && forkChecks(r));
   if (rule) return { verdict: "refused", rule, decidedBy: "rule" };
-  return { verdict: "not measured", reason: `content rule ${json.rule} of FORMAT 14, the kernel's and check.py's` };
+  if (json.rule === "S24m") return { verdict: "not measured", reason: `content rule ${json.rule} of FORMAT 14, the kernel's and check.py's` };
+  return { verdict: "refused", decidedBy: "verdict" };
 }
 
 const describeCalls = (calls: CountedCall[]) =>
@@ -376,8 +389,12 @@ async function measure(folder: string, file: string, label: string, cls: string,
 }
 
 async function main(): Promise<number> {
-  const [spec, large] = process.argv.slice(2);
-  if (!spec) throw new MeasurementError("usage: measure-corpus <spec checkout> [<make_large output dir>]");
+  const args = process.argv.slice(2);
+  const at = args.indexOf("--measurement");
+  const measurementOut = at >= 0 ? args[at + 1] : undefined;
+  if (at >= 0 && measurementOut === undefined) throw new MeasurementError("--measurement takes a folder");
+  const [spec, large] = at >= 0 ? [...args.slice(0, at), ...args.slice(at + 2)] : args;
+  if (!spec) throw new MeasurementError("usage: measure-corpus <spec checkout> [<make_large output dir>] [--measurement <make_measurement --out dir>]");
   const corpus = path.join(spec, CORPUS);
   const v2 = path.join(corpus, "v2");
 
@@ -451,9 +468,22 @@ async function main(): Promise<number> {
         await measure(`v2/${folder}`, path.join(dir, name), `v2/${folder}/${name}`, "-", acceptedExpectation(path.join(dir, name), j, [dir, v2], true));
       }
     }
+    // the canonical files, each measured on its own
+    for (const name of xmlFiles(dir, (n) => !notCanonical(n)))
+      await measure(`v2/${folder} canonical`, path.join(dir, name), `v2/${folder}/${name}`, "-", acceptedExpectation(path.join(dir, name), undefined, [], true));
+    const out = folder === "measurement" && measurementOut ? path.join(measurementOut, "measurement") : undefined;
     for (const name of orphanedExpectations(dir)) {
-      sideOf(readJson(path.join(dir, name)), "accepted", path.join(dir, name));
-      missingRow(`v2/${folder}`, `v2/${folder}/${name.replace(/\.expected\.json$/, ".xml")}`, "no file for the .expected.json");
+      const j = readJson(path.join(dir, name));
+      sideOf(j, "accepted", path.join(dir, name));
+      const xml = name.replace(/\.expected\.json$/, ".xml");
+      const there = out && j.generated ? path.join(out, xml) : undefined;
+      if (there && existsSync(there)) {
+        await measure(`v2/${folder}`, there, `make_measurement: measurement/${xml}`, "-", acceptedExpectation(there, j, [out!], true, j.sha256));
+        const canonical = typeof j.canonical === "string" ? path.join(out!, j.canonical) : undefined;
+        if (canonical && existsSync(canonical))
+          await measure(`v2/${folder} canonical`, canonical, `make_measurement: measurement/${j.canonical}`, "-", acceptedExpectation(canonical, undefined, [], true, j.canonicalSha256));
+        else missingRow(`v2/${folder} canonical`, `make_measurement: measurement/${j.canonical}`, "no canonical file of the generated document");
+      } else missingRow(`v2/${folder}`, `v2/${folder}/${xml}`, j.generated ? `document of ${j.generated}, not given` : "no file for the .expected.json");
     }
   }
 
