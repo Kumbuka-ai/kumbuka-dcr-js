@@ -622,7 +622,10 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   <dir>` and copied from `<dir>/measurement/` (276607 bytes, SHA-256
   `c08e1f2551cbc8323d36d545fe69162398cbde5ee25caf47d47d5de55660176b`, as its
   `.expected.json` names it); exit 3:
-  - `models/`: 61 files, every one exit 0, no defect, no dead call; 56 `valid`;
+  - `models/`: 61 files (every `*.xml` that is no `*.canonical.xml` in the
+    folder, each with its `.expected.json` carrying `search`; the order of the
+    acceptance names 58, the folder holds 61 at this commit, and all 61 are
+    measured), every one exit 0, no defect, no dead call; 56 `valid`;
     5 `unproven` with the limit `states` (50000 states:
     `catcher-aborting-checked-quorum.xml`,
     `catcher-non-aborting-checked-quorum.xml`, `checked-step-quorum.xml`,
