@@ -23,7 +23,11 @@ does (`guards.md` G-F4). In the acceptance of stage V2 after C2 the corpus is
 measured at `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6` (I12, the paragraph of that acceptance), with M, C and FORMAT
 at `6a845a8b2ed2fccdeead6558083c7fe3284304b2`; this file makes no statement about `process-model-file-1.xsd`,
 `process-model-k-1.xsd` or `check.py` at those commits. I12 is measured again at
-the corpus commit `37ec9da96ed04312f0ee603e44372f4125410740`, where only cases and tools of the corpus changed.
+the corpus commit `37ec9da96ed04312f0ee603e44372f4125410740`. Between the two corpus commits,
+`git diff --stat 7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6 37ec9da96ed04312f0ee603e44372f4125410740 -- design/process-corpus/`
+in the specification names eight files: four case files of `v2/cases/`,
+`v2/README.md`, `v2/check_corpus.py`, `v2/facts.md` and `v2/write_traces.py`;
+no file that I12 imports.
 
 Unless a fact names another, **Commit** is
 `8c006e06f32060b95a133afc467a01cb0f8fd923`.
