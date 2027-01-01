@@ -188,7 +188,7 @@ its commissioner (reading y in the wording of its correction, S7). Code under
 - **Commit:** `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the section without a bound of its own, unfolded up to
   the instance limit); `c750da7f1cb6205a9d5fa34458876c202e9efe5c` (the sentences on how the limit meets a section
   and on the unchanged output of `measure-search.ts`); the code at
-  `5cd0a8547712c3db868069bf6c135b624678c453`; `<NEW>` (the measurement again at
+  `5cd0a8547712c3db868069bf6c135b624678c453`; `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the measurement again at
   `37ec9da96ed04312f0ee603e44372f4125410740`), measured on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; the rest of the fact as measured at
   `7828971ca1657a8bbd61affaf15d7fd09366d614`.
 

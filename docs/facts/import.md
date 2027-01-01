@@ -552,7 +552,7 @@ Unless a fact names another, **Commit** is
   `e1ebf77ec6645464ee8e2bf198a8e5c21c5f7b4d` and again at
   `323dd69cbc8349445cb16491f999580dd081471a` with the same rows); `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b`
   for the paragraph of the measurement in the acceptance of stage V2 after C2,
-  and `<NEW>` for its measurement again at `37ec9da96ed04312f0ee603e44372f4125410740` on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`,
+  and `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` for its measurement again at `37ec9da96ed04312f0ee603e44372f4125410740` on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`,
   measured on the code and scripts at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
 
 ## I13 Identifiers from the document: S2, and records without prototype

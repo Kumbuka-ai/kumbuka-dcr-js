@@ -307,7 +307,7 @@ each entry. Code under `dcr-engine/src/kumbuka/`, tests under
   results"); the schema (`fault` and `resolve` never in a case of the layer
   `A`); the order, point 6; the order of stage V3, point 4; the acceptance
   order, point 2.
-- **Commit:** `<NEW>` (the measurement at the corrected corpus), measured on
+- **Commit:** `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the measurement at the corrected corpus), measured on
   the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry and
   the stand at the corpus commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`),
   measured on the code and scripts at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
@@ -349,7 +349,7 @@ each entry. Code under `dcr-engine/src/kumbuka/`, tests under
 - **Spec:** BK 7 (trace format, "compared whole"), BK 8, stage V2 ("for every
   case with an expected `trace` the CLI prints it"); the acceptance order,
   point 3.
-- **Commit:** `<NEW>` (the measurement at the corrected corpus), measured on
+- **Commit:** `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the measurement at the corrected corpus), measured on
   the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the entry and
   the stand at the corpus commit), measured on the code and scripts at
   `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
@@ -390,7 +390,7 @@ each entry. Code under `dcr-engine/src/kumbuka/`, tests under
 - **Spec:** M 2, M 5.2; BK 7 (trace "compared whole"); the acceptance order,
   point 5 (answer of the commissioner to the repetition cases); the order of
   the measurement again, point 1.
-- **Commit:** `<NEW>` (the four cases green at the corrected corpus), measured
+- **Commit:** `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the four cases green at the corrected corpus), measured
   on the fork at `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the
   deviations at the corpus commit), measured on the code and scripts at
   `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.

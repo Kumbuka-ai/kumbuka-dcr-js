@@ -245,7 +245,7 @@ under `dcr-engine/test/kumbuka/`.
   FORMAT at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2` (M 4.3 and C 0 R8 were read for the earlier bound at
   `27f049268be8e7ed3ae7c0257843bd09b930e6e6`); the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`,
   and at `37ec9da96ed04312f0ee603e44372f4125410740` for the measurement again.
-- **Commit:** `<NEW>` (the measurement again at `37ec9da96ed04312f0ee603e44372f4125410740`), measured on the fork at
+- **Commit:** `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the measurement again at `37ec9da96ed04312f0ee603e44372f4125410740`), measured on the fork at
   `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the correction: a section without a bound of its own);
   `4fe52a469726c162bb175e8a065ccb91ccbd57c5` (the `k:max` of a section and the sentences on the search); the code at
   `5cd0a8547712c3db868069bf6c135b624678c453`; measured on the code and tests at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
@@ -345,7 +345,7 @@ under `dcr-engine/test/kumbuka/`.
   over at commit `6a845a8b2ed2fccdeead6558083c7fe3284304b2`, the rest as read at `27f049268be8e7ed3ae7c0257843bd09b930e6e6`;
   the corpus at commit `7a9ff337041e2fe021e0742a7bf1c6745f0ef9d6`, and at `37ec9da96ed04312f0ee603e44372f4125410740`
   for the measurement again.
-- **Commit:** `<NEW>` (the two cases green at `37ec9da96ed04312f0ee603e44372f4125410740`), measured on the fork at
+- **Commit:** `0f8ba39ae50e5a2c7a55dfd46fb9deddfb6e54c3` (the two cases green at `37ec9da96ed04312f0ee603e44372f4125410740`), measured on the fork at
   `c25a1ab6f34c7b466008e8518fa1bd98dec1ffdc`; `e7eb4cd2ebba73c15fa2206d09ded9039c21a51b` (the correction: names without a variable passed over);
   the code at `5cd0a8547712c3db868069bf6c135b624678c453`; measured on the code and tests at `f8d9e73912bf4a68ac7c138b5775ff09c44b7212`.
 
