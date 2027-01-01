@@ -563,9 +563,11 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   reasons of the points not proven, complete, states, the `k:id`s of the dead
   events, the number of witness traces, of those with assumptions, and of those
   whose replay with `replayWitness` failed; every trace without assumptions is
-  replayed, and a file whose import for the replay is refused while it has
-  traces without assumptions counts as a failed replay; and the comparison
-  with `search`), the failed replays, the witness
+  replayed, and counted replayed only where `replayWitness` succeeds; a file
+  whose second import, for the replay, is refused while it has traces without
+  assumptions replays none, and its row is not as expected, with the error
+  named; and the comparison with `search`), the failed replays, the replays
+  not run, the witness
   traces with assumptions by file and answer, every entry of `search` not
   equal or not decided with file, entry, expectation, observation and limit,
   then the sums per folder. A file that cannot be read or is no Kumbuka model
@@ -585,20 +587,27 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   reachable and the search is complete. An answer found against `none` or
   `dead` (with or without a witness trace), one found without a witness trace
   against `reachable`, and none found in a complete search against
-  `reachable`, is not equal. Where the search is not complete and gives no witness trace for the
-  entry, the entry is not decided, with the limits reached as the reason, for
-  `reachable` as for `none` and `dead`: an answer "undetermined" is never
-  counted equal (reading z). An entry of a file that is not searched, whose
+  `reachable`, is not equal; an answer `reachable` asks for the witness trace
+  (M 11.1; the order, point 2), so one reached without it is a deviation,
+  complete search or not. Where the search is not complete and has not reached
+  the answer at all, the entry is not decided, with the limits reached as the
+  reason, for `reachable` as for `none` and `dead`: an answer "undetermined" is
+  never counted equal (reading z). An entry of a file that is not searched, whose
   `event` names no atomic event of the model, or that has no known form, is not
   equal. The script translates no expectation and reads none otherwise. As
   expected: in `models/` exit 0 without a defect; in both folders a verdict, no
-  failed replay and no entry not equal. Exit 1 when a row is not as expected or
-  is an input error; else 3 when an entry is not decided; 2 when a folder is
-  missing or empty; else 0. That an entry `reachable` without a witness trace
-  in an incomplete search is not decided (and not "not equal"), and the exit 3,
-  are choices of this implementation: the order names the class "not decided"
-  for `none` and `dead` and demands an exit other than 0 only for an entry not
-  equal. Not part of CI and not a test; the comparison was shown red on two
+  failed replay, no import for the replay refused and no entry not equal. Exit
+  1 when a row is not as expected or is an input error; else 3 when an entry is
+  not decided; 2 when a folder is missing or empty, or the arguments are not
+  `<spec checkout> [--state-limit <n>]`; else 0. That an entry `reachable`
+  which the incomplete search has not reached at all is not decided, and the
+  exit 3, are choices of this implementation: the order names the class "not
+  decided" for `none` and `dead` and demands an exit other than 0 only for an
+  entry not equal; an entry not decided is never counted equal and never
+  gives exit 0. Corrected in the follow-up of the acceptance, against the
+  script at commit `902bde717378c9443a54fa05541f6c7bdd030f39` (before: "That an entry `reachable` without a witness trace in an incomplete
+  search is not decided (and not "not equal") ..."), which contradicted the
+  script. Not part of CI and not a test; the comparison was shown red on two
   probes in a working copy of the corpus that are not committed (the order,
   red probes a and b): `accepting` of `models/call.expected.json` set to
   `none` gave `search not equal: models/call.xml: accepting expected none,
@@ -644,16 +653,25 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
     `states`, 50000 states). 245 witness traces, 0 with assumptions, 245
     replayed, 0 failed. `search`: 12 files, 20 entries, 16 equal, 0 not equal,
     4 not decided: `deadlock` `none` and `accepting` `reachable` of `G2.xml`
-    and `G2-flat.xml`, each undetermined with the limit `states`.
+    and `G2-flat.xml`, each undetermined with the limit `states`. The seven
+    entries not decided were measured again with higher state limits (V15);
+    they stay not decided.
 
-  The deadlocks of `G1-deadlock.xml` and `G1-deadlock-flat.xml` are no entry of
-  `search` (both name `accepting` `none` and `event l/start` `dead`, equal), but
-  the README of the corpus reads these graphs as no deadlock, since `s1` stays
-  executable after its execution. The search considers the performable
-  addresses (`docs/facts/search.md` S7): an activity executed and not pending
-  again is not performed (M 7.2), so after `s1` and `s1/done` nothing is
-  performable and the run has not ended. Which of the two readings holds is
-  open for the commissioner; the code is unchanged.
+  The 2 deadlocks of `G1-deadlock.xml` and the 6 of `G1-deadlock-flat.xml` are
+  right, and they are the deadlocks of these graphs that BK 8, row V4, asks to
+  be reported ("the deadlock ... graphs of the measurement ... are reported").
+  A deadlock is a run that has not ended and in which no address is
+  performable (reading y in its corrected wording, built into the search,
+  `docs/facts/search.md` S7): an activity that is executed and not pending
+  again does not count (M 2: "Due means executable and pending"; M 7.2), so
+  after `s1` and `s1/done` nothing is performable. Decided so by the
+  commissioner of this acceptance; the sentence of the order of this
+  acceptance that read a deadlock as "nothing executable", with `s1` staying
+  executable, is withdrawn, and the prose sentence of the README of the corpus
+  is corrected apart from this change. The entries `search` of both graphs
+  (`accepting` `none`, `event l/start` `dead`) are equal and stay; the code is
+  unchanged. Source: `searchKumbukaModel` and `searchPerformable.ts`
+  `performable` (S7); spec: M 2, 7.2.
 
   Stand of then, at corpus commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`
   (commit `e1d21f1a9c8d96f94bcad99bafb1ca42846a946a`, before the comparison was
@@ -675,7 +693,7 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
   `search` expectations of every model that names them"); M 4.4 (instance
   addresses), 11.1, 11.3; the order of the acceptance of V4 against C2, points
   2, 3 and 5.
-- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106` (the comparison) and `5ae182abf01981b211270c4cf423264ffa4a9469` (the witness trace required for `reachable`, any answer reached counted against `none` and `dead`, a refused import for the replay counted as a failed replay; measured again there with the same output).
+- **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106` (the comparison) and `5ae182abf01981b211270c4cf423264ffa4a9469` (the witness trace required for `reachable`, any answer reached counted against `none` and `dead`, a refused import for the replay counted as a failed replay; measured again there with the same output), and `902bde717378c9443a54fa05541f6c7bdd030f39` (replayed counted by successful replays, a refused import for the replay an error of the row, the option `--state-limit`; the measurement with the default limits again, byte-equal).
 
 ## V13 What the verdict does not do
 
@@ -695,7 +713,8 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
 - **Statement:** Each statement of the acceptance of stage V4 (BK 8) that the
   measurement over the corpus (V12) does not carry is carried by a test of
   `dcr-engine/test/kumbuka/`, green at commit
-  `5ae182abf01981b211270c4cf423264ffa4a9469`; no test was added for this:
+  `5ae182abf01981b211270c4cf423264ffa4a9469` and again at
+  `902bde717378c9443a54fa05541f6c7bdd030f39`; no test was added for this:
   - a distribution explored with zero, one and two instances:
     `search-distribution.test.ts` "reaches the end with zero, one and two
     instances, never holds a third, and gives sys.v.length 0, 1 and 2 only";
@@ -736,3 +755,55 @@ answers it reads are those of `docs/facts/search.md`, the findings those of
 - **Spec:** BK 8 (V4); M 11.1, 11.3; FORMAT 16.1 (T6); fork specification 2;
   the order of the acceptance of V4 against C2, point 4.
 - **Commit:** `e32b48f8ba894dc905cddd05372b0874500fd106` (the comparison) and `5ae182abf01981b211270c4cf423264ffa4a9469` (the witness trace required for `reachable`, any answer reached counted against `none` and `dead`, a refused import for the replay counted as a failed replay; measured again there with the same output).
+
+## V15 The entries not decided, measured again with higher state limits
+
+- **Statement:** The seven entries of `search` that the measurement with the
+  default limits leaves not decided (V12) were measured again with the state
+  limit raised explicitly, at 200000, 1000000 and 2000000 states, at most 15
+  minutes per file and stage. The default limits and the main measurement of
+  V12 are unchanged; the limit is handed to `kumbuka-dcr validate` as its
+  option `--state-limit` by the option of the same name of `measure-verdict`,
+  and nothing else changes (no search strategy, no semantics). Per file a tree
+  outside the repository held the file with its `.expected.json`, copied from
+  the corpus at `37ec9da96ed04312f0ee603e44372f4125410740` (`G2.xml` written
+  by `make_measurement.py --out`), and, because the script measures two folders
+  that must hold a file, `measurement/G0.xml` or `models/step-sequence.xml`
+  beside it; those two are measured as in V12 and do not count here. One file
+  at a time, from `dcr-engine/`:
+
+      NODE_OPTIONS=--max-old-space-size=7000 timeout 900 ../node_modules/.bin/vite-node scripts/measure-verdict.ts <tree> --state-limit <n>
+
+  The heap of 7000 MB is what the container the measurement ran in allows
+  (8 GiB of memory in all); it is an option of Node, not of the fork. Results
+  (wall time of the whole run; "not decided" with the reason "undetermined,
+  search not complete (limit states)"):
+
+  | file | entries | 200000 | 1000000 | 2000000 |
+  |---|---|---|---|---|
+  | `models/checked-step-quorum.xml` | `event eskalieren` `reachable` | 200000 states, 32 s, not decided | aborted, out of memory after 124 s | aborted, out of memory after 107 s |
+  | `models/catcher-aborting-checked-quorum.xml` | `event eskalieren` `reachable` | 200000 states, 29 s, not decided | aborted, out of memory after 121 s | aborted, out of memory after 105 s |
+  | `models/catcher-non-aborting-checked-quorum.xml` | `event eskalieren` `reachable` | 200000 states, 29 s, not decided | aborted, out of memory after 115 s | aborted, out of memory after 109 s |
+  | `measurement/G2.xml` | `deadlock` `none`, `accepting` `reachable` | 200000 states, 65 s, both not decided | aborted, out of memory after 81 s | aborted, out of memory after 81 s |
+  | `measurement/G2-flat.xml` | `deadlock` `none`, `accepting` `reachable` | 200000 states, 307 s, both not decided | aborted, out of memory after 139 s | aborted, out of memory after 149 s |
+
+  At 200000 the script ended with exit 3 each time, its row of the file
+  `no (states)`, 200000 states, no entry not equal, no failed replay (30, 30,
+  23, 81 and 47 witness traces), and for each entry a line such as
+  `search not decided: models/checked-step-quorum.xml: event eskalieren
+  expected reachable, observed undetermined, search not complete (limit
+  states)`. At 1000000 and 2000000 every run ended with exit 134 and
+  `FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed -
+  JavaScript heap out of memory` before the limit was reached and before a row
+  was printed; no run reached the 15 minutes. So every one of the seven entries
+  stays not decided, the highest state limit measured to the end being 200000;
+  at 1000000 and 2000000 the search was ended by memory, not by the limit or
+  the time. A first pass at 200000 that ran the five files side by side gave
+  the same results with longer wall times (70 to 681 s); the times above are
+  from a second pass, one file at a time.
+- **Source:** `dcr-engine/scripts/measure-verdict.ts` (`--state-limit`, handed
+  to `caseCli.ts` `kumbukaDcr`); no test; the corpus is read from copies
+  outside the repository.
+- **Spec:** M 11.3 (at a limit no "never", only undetermined); the order of
+  the acceptance of V4 against C2, point 5, and its follow-up, point 4.
+- **Commit:** `902bde717378c9443a54fa05541f6c7bdd030f39`.

@@ -395,12 +395,17 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   `G1-dead` and `G1-dead-flat` the dead event `z`; `G1-deadlock` and
   `G1-deadlock-flat` no accepting marking and `l/start` dead; `G0`, `G1`,
   `G1-nosubsource` and `G1-flat` no deadlock and an accepting marking reachable.
-  Not as the README reads them: `G2` and `G2-flat` are not decided (limit
-  `states`), and `G1-deadlock` and `G1-deadlock-flat` have deadlocks, which the
-  README, by the reading that `s1` stays executable, does not name: after `s1`
-  and `s1/done` no address is performable (S7, M 7.2: an activity executed and
-  not pending again is not performed). Both are open for the commissioner
-  (`docs/facts/verdict.md` V12).
+  `G1-deadlock` and `G1-deadlock-flat` have deadlocks as well (2 and 6): after
+  `s1` and `s1/done` no address is performable, and the run has not ended.
+  They are right: a deadlock is a run not ended in which nothing is
+  performable (reading y as corrected, S7; M 2 "Due means executable and
+  pending", M 7.2: an activity executed and not pending again does not count),
+  as the commissioner of the acceptance decided; the README sentence that
+  reads these graphs as no deadlock, since `s1` stays executable, is corrected
+  by the specification apart from this change (`docs/facts/verdict.md` V12).
+  Not as the README reads them: `G2` and `G2-flat` are not decided under the
+  default limits (limit `states`; measured again with higher state limits,
+  `docs/facts/verdict.md` V15).
 
   Stand of then, at the specification commit
   `27f049268be8e7ed3ae7c0257843bd09b930e6e6`: `G0*` as above; the 9 files
