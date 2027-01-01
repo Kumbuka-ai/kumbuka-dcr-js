@@ -33,8 +33,10 @@
 //   address of the entry;
 // - event dead: equal where no such event is reachable and the search is
 //   complete.
-// A found deadlock, accepting marking or event against `none` or `dead`, and
-// none against `reachable` in a complete search, is not equal. Where the search
+// A deadlock, accepting marking or event found against `none` or `dead`
+// (with or without a witness trace), one found without a witness trace
+// against `reachable`, and none against `reachable` in a complete search, is
+// not equal. Where the search
 // is not complete and gives no witness trace, the answer is undetermined: not
 // decided, with the limits reached as the reason, against any expectation.
 // An entry of a file that is not searched, or whose event names no event of
@@ -147,24 +149,44 @@ function compare(entry: Entry, a: Answers | null, index: RunIndex | null): Compa
   const result = (outcome: Outcome, observed: string): Compared => ({ entry, outcome, observed });
   if (a === null || index === null) return result("not equal", "not searched");
   const limits = `undetermined, search not complete (limit ${a.limits.join(", ")})`;
-  const reachable = (found: boolean, what: string) =>
-    found ? result("equal", `${what} reachable with a witness trace`) : a.complete ? result("not equal", `${what} not reachable, search complete`) : result("not decided", limits);
-  const never = (found: boolean, what: string) =>
-    found ? result("not equal", `${what} reachable with a witness trace`) : a.complete ? result("equal", `${what} not reachable, search complete`) : result("not decided", limits);
+  // `witnessed`: reached with a witness trace; `found`: reached at all
+  const reachable = (witnessed: boolean, found: boolean, what: string) =>
+    witnessed
+      ? result("equal", `${what} reachable with a witness trace`)
+      : found
+      ? result("not equal", `${what} reachable without a witness trace`)
+      : a.complete
+      ? result("not equal", `${what} not reachable, search complete`)
+      : result("not decided", limits);
+  const never = (witnessed: boolean, found: boolean, what: string) =>
+    found
+      ? result("not equal", `${what} reachable${witnessed ? " with a witness trace" : ""}`)
+      : a.complete
+      ? result("equal", `${what} not reachable, search complete`)
+      : result("not decided", limits);
   const known = (answer: string, values: string[]) => values.includes(answer);
   switch (entry.property) {
     case "deadlock":
       if (entry.event !== undefined || !known(entry.answer, ["reachable", "none"])) break;
-      return (entry.answer === "reachable" ? reachable : never)(a.deadlocks.length > 0, `${a.deadlocks.length} deadlock(s)`);
+      return (entry.answer === "reachable" ? reachable : never)(
+        a.deadlocks.some((d) => d.witness !== undefined),
+        a.deadlocks.length > 0,
+        `${a.deadlocks.length} deadlock(s)`
+      );
     case "accepting":
       if (entry.event !== undefined || !known(entry.answer, ["reachable", "none"])) break;
-      return (entry.answer === "reachable" ? reachable : never)(a.accepting.reachable === true, "accepting marking");
+      return (entry.answer === "reachable" ? reachable : never)(
+        a.accepting.reachable === true && a.accepting.witness !== undefined,
+        a.accepting.reachable === true,
+        "accepting marking"
+      );
     case "event": {
       if (entry.event === undefined || !known(entry.answer, ["reachable", "dead"])) break;
       const events = a.events.filter((e) => addressWithoutOrdinals(index, e.event) === entry.event);
       if (events.length === 0) return result("not equal", `no atomic event of the model has the address ${entry.event}`);
       return (entry.answer === "reachable" ? reachable : never)(
         events.some((e) => e.reachable === true && e.witness !== undefined),
+        events.some((e) => e.reachable === true),
         `event ${entry.event}`
       );
     }
@@ -193,6 +215,7 @@ async function measure(folder: string, dir: string, file: string, noDefect: bool
   // the graph the verdict judged, imported again for the replay and the addresses
   const imported = await importProcessModel(bytes);
   const graph = imported.ok ? (imported as { graph: KumbukaGraph }).graph : null;
+  if (graph === null && traces.length > row.assumed) row.failed.push("the import for the replay refuses the file");
   if (graph !== null)
     for (const t of traces) {
       if (t.witness.assumptions.length > 0) continue;
