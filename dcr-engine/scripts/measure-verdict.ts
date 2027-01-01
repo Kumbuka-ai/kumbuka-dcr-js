@@ -14,9 +14,9 @@
 // `search` of the .expected.json beside the file; then every entry not equal
 // and not decided, and the sums per folder. Every witness trace without
 // assumptions is replayed with replayWitness, and counted replayed only where
-// the replay succeeds; where the second import, for the replay, refuses the
-// file, no trace is replayed and the row is not as expected, with that error
-// named. The corpus is read where it
+// the replay succeeds; where the second import, for the replay, refuses a
+// file that has traces without assumptions, none is replayed and the row is
+// not as expected, with that error named. The corpus is read where it
 // lies; nothing of it is copied. Not part of CI and not a test
 // (docs/facts/verdict.md V12).
 //
@@ -41,9 +41,9 @@
 // A deadlock, accepting marking or event found against `none` or `dead`
 // (with or without a witness trace), one found without a witness trace
 // against `reachable`, and none against `reachable` in a complete search, is
-// not equal. Where the search
-// is not complete and gives no witness trace, the answer is undetermined: not
-// decided, with the limits reached as the reason, against any expectation.
+// not equal. Where the search is not complete and has not reached the answer
+// at all, it is undetermined: not decided, with the limits reached as the
+// reason, against any expectation.
 // An entry of a file that is not searched, or whose event names no event of
 // the model, is not equal. No expectation is translated or read otherwise.
 //
