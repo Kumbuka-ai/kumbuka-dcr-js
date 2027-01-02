@@ -51,9 +51,11 @@
 // with a verdict, no witness trace that failed to replay, no import for the
 // replay refused and no entry of `search` not equal.
 //
-// Exit: 1 when a row is not as expected (an entry of `search` not equal
-// included) or is an input error; else 3 when an entry of `search` is not
-// decided; 2 when a folder is missing or holds no file to measure; else 0.
+// Exit: 2 when the arguments are not <spec checkout> [--state-limit <n>]
+// (no checkout given, or other options than exactly --state-limit <n>), or
+// when a folder is missing or holds no file to measure; else 1 when a row is
+// not as expected (an entry of `search` not equal included) or is an input
+// error; else 3 when an entry of `search` is not decided; else 0.
 //
 // Usage, from dcr-engine/: yarn measure-verdict <spec checkout> [--state-limit <n>]
 
