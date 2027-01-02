@@ -364,20 +364,60 @@ its commissioner (reading y in the wording of its correction, S7). Code under
 - **Statement:** `yarn measure-search <spec checkout>` (from `dcr-engine/`)
   imports every `*.xml` that is no `*.canonical.xml` of
   `design/process-corpus/v2/measurement/`, searches it with the default limits
-  and prints one row per file, then the sums. Measured at the specification
-  commit `27f049268be8e7ed3ae7c0257843bd09b930e6e6`: 12 files; `G0.xml`
-  complete, 3 states, no deadlock, no dead event, accepting reachable;
-  `G0-dead.xml` complete, 3 states, no deadlock, the dead event `z`, accepting
-  reachable; `G0-deadlock.xml` complete, 1 state, 1 deadlock (in the initial
-  state), the dead events `a` and `b`, no accepting marking; the 9 files `G1*`
-  and `G2*` not searched, refused by the start with `start-system-variable`
-  (`docs/facts/execution.md` X13). Exit 0. The script is not part of CI and not
-  a test.
-- **Source:** `dcr-engine/scripts/measure-search.ts`; the entry
+  and prints one row per file, then the sums. The script is not part of CI and
+  not a test. Measured at the specification commit
+  `37ec9da96ed04312f0ee603e44372f4125410740`, with `G2.xml` written by
+  `make_measurement.py --out` into the working copy (it is not checked in):
+  12 files, every one searched, 10 complete; exit 0.
+  - `G0.xml`: complete, 3 states, no deadlock, no dead event, accepting
+    reachable;
+  - `G0-dead.xml`: complete, 3 states, no deadlock, the dead event `z`,
+    accepting reachable;
+  - `G0-deadlock.xml`: complete, 1 state, 1 deadlock (in the initial state),
+    the dead events `a` and `b`, no accepting marking;
+  - `G1.xml`: complete, 378 states, no deadlock, no dead event, accepting
+    reachable; `G1-nosubsource.xml`: complete, 11392 states, the same answers;
+  - `G1-dead.xml`: complete, 378 states, no deadlock, the dead event `z`,
+    accepting reachable;
+  - `G1-flat.xml`: complete, 182 states, no deadlock, accepting reachable, the
+    dead events `c/forced/done`, `c/spawn`, `l/forced/done`, `l/spawn` (in the
+    flat graphs the counter never rises and `<blk>/spawn` has no relation,
+    README of the corpus, rule L8); `G1-dead-flat.xml`: the same with `z` dead
+    as well;
+  - `G1-deadlock.xml`: complete, 8 states, 2 deadlocks, no accepting marking,
+    16 dead events among them `l/start`; `G1-deadlock-flat.xml`: complete, 96
+    states, 6 deadlocks, no accepting marking, 10 dead events among them
+    `l/start`;
+  - `G2.xml` and `G2-flat.xml`: not complete (limit `states`, 50000 states), no
+    deadlock found, no dead event, accepting undetermined.
+
+  Against the README of the corpus: `G0-deadlock` has its deadlock; `G0-dead`,
+  `G1-dead` and `G1-dead-flat` the dead event `z`; `G1-deadlock` and
+  `G1-deadlock-flat` no accepting marking and `l/start` dead; `G0`, `G1`,
+  `G1-nosubsource` and `G1-flat` no deadlock and an accepting marking reachable.
+  `G1-deadlock` and `G1-deadlock-flat` have deadlocks as well (2 and 6): after
+  `s1` and `s1/done` no address is performable, and the run has not ended.
+  They are right: a deadlock is a run not ended in which nothing is
+  performable (reading y as corrected, S7; M 2 "Due means executable and
+  pending", M 7.2: an activity executed and not pending again does not count),
+  as the commissioner of the acceptance decided; the README sentence that
+  reads these graphs as no deadlock, since `s1` stays executable, is corrected
+  by the specification apart from this change (`docs/facts/verdict.md` V12).
+  Not as the README reads them: `G2` and `G2-flat` are not decided under the
+  default limits (limit `states`; measured again with higher state limits,
+  `docs/facts/verdict.md` V15).
+
+  Stand of then, at the specification commit
+  `27f049268be8e7ed3ae7c0257843bd09b930e6e6`: `G0*` as above; the 9 files
+  `G1*` and `G2*` not searched, refused by the start with
+  `start-system-variable` (`docs/facts/execution.md` X13).
+- **Source:** `dcr-engine/scripts/measure-search.ts`, unchanged; the entry
   `measure-search` in `dcr-engine/package.json`. No test.
-- **Spec:** the order, point 5;
+- **Spec:** the order of the acceptance of V4 against C2, point 3; README of the
+  corpus, section "Measurement graphs in FORMAT v3";
   `design/process-corpus/measurement/validator-2026-12/README.md` (rows `G0`,
   `G0-deadlock`, `G0-dead`, `G1-deadlock`, `G1-dead`).
+- **Commit:** `c7dfe6a2a62e93c1eb48a86d67c668181cd9d08a` (measured on the fork there; `measure-search.ts` and the search are unchanged since).
 
 ## S13 What the search does not do
 
@@ -385,8 +425,11 @@ its commissioner (reading y in the wording of its correction, S7). Code under
   nothing else. The command line `kumbuka-dcr validate`, the JSON verdict and
   the refusal of dead calls (FORMAT 16.1 T6) are built on top of it in the
   second part of stage V4 (`docs/facts/verdict.md`); they read its answers and
-  change nothing in it. No measurement compares its answers with `search`
-  expectations of the corpus (`docs/facts/verdict.md` V12, V13). The search
+  change nothing in it. The search does not read the `search` expectations of
+  the corpus; `measure-verdict` compares the answers of the verdict with them
+  (`docs/facts/verdict.md` V12; corrected at commit
+  `e32b48f8ba894dc905cddd05372b0874500fd106`, before: "No measurement compares
+  its answers with `search` expectations of the corpus"). The search
   knows no time, no clock
   and no concrete deadline, no admission and no scheduling: a clock or external
   event happens at any time while executable, a platform event whenever it is

@@ -258,6 +258,16 @@ this stage, whose readings n to s are decisions of its commissioner. Code under
   the counters of M 4.4, with a spawn event outside the round. `measure-corpus` (with the output of `make_large.py`) and
   `measure-cases` measure as before: 561 rows, 544 equal, 0 not equal, 17 not
   measured; 123 cases, 123 green, 0 deviations.
+  This is the stand of then, at corpus commit
+  `27f049268be8e7ed3ae7c0257843bd09b930e6e6`; the expectation "in
+  `measurement/` findings of `rule-imported-platform-event` alone" no longer
+  holds at corpus commit `37ec9da96ed04312f0ee603e44372f4125410740`, where
+  the graphs `G1*` and `G2*` follow rule L8 of the corpus: the verdict over
+  them (`docs/facts/verdict.md` V12) names `rule-imported-platform-event` for
+  every `G1*` and `G2*`, no `rule-r9`, and `rule-r11` for the four flat graphs
+  as well, whose `<blk>/spawn` carries no spawn relation and which declare no
+  `sys.<blk>.completed`. The rule is unchanged; `measure-rules` was not run
+  again at that commit.
 - **Source:** `dcr-engine/scripts/measure-rules.ts`, run as
   `yarn measure-rules <spec checkout>` in `dcr-engine/` (commit
   `bc94f48d4d12aa7ace62d2580fe46da3e2f5735d`). Guard: no test; the corpus is
